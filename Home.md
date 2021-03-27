@@ -38,7 +38,7 @@ All of the above is fairly standard for most Data Acquisition Software. What mig
 * Written in Java, so works on windows and linux (not tested on mac) but no java knowledgde required (but can be used as a library) 
 * All setup, from connecting to a port to communicating with a I2C chip is defined in XML
 * There's no GUI, all communication happens through telnet (with Netty)
-* It comes with a scheduler that can connect to everything and issue commands just like telnet and respond to realtime data
+* It comes with a scheduler that can connect to everything and issue commands just like telnet and respond to realtime data, see [TaskManager](taskmanager)
 * It hosts a TCP server on which all the data is made available
 * If it's possible through telnet, it can be done via email
 * It can update itself via email (on linux)
