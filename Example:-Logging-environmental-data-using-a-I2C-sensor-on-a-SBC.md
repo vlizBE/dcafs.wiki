@@ -201,7 +201,7 @@ That's it....
     <mode>normal</mode>
     <databases>
 	  <server id="flux" type="influxdb">
-                <db pass="das" user="das">bmedata</db>
+                <db pass="pass" user="user">bmedata</db>
 		<address>localhost</address>
 	  </server>
     </databases>
