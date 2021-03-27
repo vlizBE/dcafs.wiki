@@ -50,6 +50,6 @@ Below is a list of examples, simple means that someone unfamiliar with dcafs sho
 
 ### Simple
 ### Intermediate
-* [Logging the data from an environmental I2C sensor to an InfludDB](Example: Logging environmental data using a I2C sensor on a SBC)
+* [Logging the data from an environmental I2C sensor to an InfludDB](https://github.com/vlizBE/dcafs/wiki/Example:-Logging-environmental-data-using-a-I2C-sensor-on-a-SBC#introduction)
 ### Advanced
 * 
