@@ -2,40 +2,48 @@
 The end goal is to have the data logged on a database running in the pi and showing it all in Grafana.
 
 ## Dcafs features used
-* I2C connection
-* MathForward
-* TaskManager script
+* [I2CWorker](i2cworker)
+* [MathForward](mathforward)
+* [TaskManager](taskmanager)
 
 ## Used hardware
 * The [BME280](https://www.bosch-sensortec.com/products/environmental-sensors/humidity-sensors-bme280/) measures barometric pressure, humidity and ambiant temperature. 
-* This is connected to a [Neo Pi Air](http://nanopi.io/nanopi-neo-air.html) but any other SBC will do. 
+* This is connected to a [Neo Pi Air](http://nanopi.io/nanopi-neo-air.html) running Arbian Buster but any other SBC will do. 
 
-I won't go into detail on the hardware connections etc because this is primarily meant as a guide to dcafs. But make sure you remember the I2C bus used.
+I won't go into detail on the hardware connections etc because this is to hardware  specific. But make sure you remember the I2C controller used.
 
 ## Used software
-* dcafs 0.8.2 or newer
 * InfluxDB (i followed [this guide](https://pimylifeup.com/raspberry-pi-influxdb/) but pick bmedata as database name)
 * Grafana (i followed [this guide](https://grafana.com/tutorials/install-grafana-on-raspberry-pi/))
 * [Putty](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html) (or ssh/telnet command in linux) 
+* [Winscp](https://winscp.net/eng/download.php) to copy from windows to sbc
+* [AdoptOpenJDK11](https://adoptopenjdk.net/releases.html) and select java11 and appropriate arch, you must use JDK for some reason JRE doesn't work
+* [dcafs 0.8.2](https://github.com/vlizBE/dcafs/releases/tag/0.8.2) or newer 
+
+> Note: On a 500MB ram sbc, InfluxDB will use about 21% ram while MariaDB will use 12% and grafana around 9%. So i memory is thight Mariadb might be a better option. Grafana doesn't support SQLiteDB so that's not an option.
+
+From this point onwards i assume InfluxDB, Grafana, JDK11 are installed on the SBC and optionally putty and Winscp on a windows host machine.
 
 # Initial setup
+1. Start an SSH session to the SBC or connect to it via Winscp (in windows)
+2. In the home folder create a folder names 'scripts' and another on 'java'
 
-What I usually do is create a folder named 'scripts' and one called 'java' in the home folder.
 * scripts: hold the bash script that starts dcafs on boot and will be executed by crontab
 * java: contains the (various) project(s) using dcafs and sometimes the JDK/jre
 
-1. Copy the latest dcafs release to the java folder (and extract it)
-2. Run the jar using 'sudo java -jar dcafs-0.*' a lot of text should start appearing  (sudo is needed to host the telnet server) and finally 
-DAS.main        Barebone boot finished!
-3. Log into the telnet session using putty or telnet command.
+3. Copy the extracted dcafs release to the java folder and move into it on the shell
+4. Run the jar using 'sudo java -jar dcafs-0.*' a lot of text should start appearing  (sudo is needed to host the telnet server) and finally 
+_DAS.main        Barebone boot finished!_
+3. Log into the telnet session using putty or telnet command (default port).
 
 # Setting up dcafs
 
 ## Connecting to the BME280
 0. You can get an overview of all the i2c related commands with i2c:?
-1. First we need to be sure that the device is detected on the bus, the device is connected to bus 0.
+1. First we need to be sure that the device is detected on the controller, in my case this was 0.
 >i2c:detect,0 
-0x76
+_0x76_
+
 2. Given that we know nothing else is connected to this bus and the address matches the datasheets options, next up is registering it.
 The command for that is i2c:adddevice,id,bus,address,script in our case:
  * id = bme  -> this will be used later to refer to it
@@ -43,8 +51,8 @@ The command for that is i2c:adddevice,id,bus,address,script in our case:
  * address = 0x76 -> this is the number found with the previous command
  * script = bme280 -> this is the name for the script that will hold all the communication with the chip (and will be created in the scripts subfolder)
 >i2c:adddevice,bme,0,0x76,bme280
-_Device added, created blank script at devices/bggt.xml_
-To check if this worked 
+_Device added, created blank script at devices/bme280.xml_
+If there would be multiple BME280's connected, they all share the same script. To check if this worked 
 >i2c:list
 ````
 bme -> @0:0x76  using script bme280 with label bme280
@@ -77,7 +85,7 @@ After this, your settings.xml should look like this:
 And a file called bme280.xml will be generated in the devices subfolder with the following content
 ```xml
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<commandset script="bme281">
+<commandset script="bme280">
   <!-- An empty command to start with -->
   <command id="cmdname" info="what this does"/>
 </commandset>
@@ -101,60 +109,76 @@ Alter the bme280.xml to look like this
 The above adds the following info.
 * command attribute bits="16" -> All read operations in this command will return 16bits numbers by default
 * read node -> execute a read operation on the device
-  * reg="0xFA" -> the register to read
+  * reg="0xFA" -> the register to read is 0xFA
   * msbfirst="false" -> the first byte read is the lsb 
   * bits="20"  -> the amount of bits expected in the answer because it doesn't match the default
   * signed="true" -> whether or not the received data is signed 
   * return "3" -> the amount of *bytes* that ought to be received
-> Note: Any attribute in the command node counts for all read nodes, unless overriden by read node, so you could add signed="true"  to the command node and remove all occurences of this in the read nodes. But this depends on personal preference.
+> Note: Any attribute in the command node counts for all read nodes, unless overriden by a read node, so you could add signed="true"  to the command node and remove all occurences of this in the read nodes. But this depends on personal preference.
 
 2. Reload the script to apply it
 > i2c:reload
-_All files (1) read ok.
+_All files (1) read ok._
 
 3. Before we can see the result of the command, we must request the data from the device to be shown in telnet
-> i2c:forward,bme  
+> i2c:forward,bme    (-> Forward the data received from the i2c device with the id bme to whoever issued this command)
 _Added forward_
 4. Run the command  
->i2c:bme,calc_temp 
+>i2c:bme,calc_temp   (-> Check the script associated with the device with id bme for a command with id calc_temp and run it)
 _Command added to the queue._  
 And a little bit later...  
-_bme;calc_temp;518800;28350;26864;50_  
+_bme;calc_temp;518800;28350;26864;50_    (-> default output of a read is deviceid;commandid;values read according to set bits/signed/return)
 
 So now dcafs can interact with the sensor but we'd want a continuous stream of data...
 
 ## Creating the TaskManager
 
 1. Create a blank manager using
-> tm:addblank,scheduler
+> tm:addblank,scheduler    (-> Create an taskmanager with the id scheduler and an default xml script in scripts subfolder called scheduler.xml)
 _Tasks script created, use tm:reload,scheduler to run it._
 
 2. This part hasn't got a telnet interface yet, so we'll have to edit the file directly. So look in the scripts subfolder for scheduler.xml and open it.
 3. You'll see that i contains a lot of info for a first time use and some examples, either read it or just delete all comments and the taskset node.
 4. Alter the task
-<task output="system" trigger="delay:1s">taskset:example</task>
-to
-<task output="system" trigger="interval:5s">i2c:bme,calc_temp</task>
+```xml
+<task output="system" trigger="delay:1s">taskset:example</task> 
+<!-- output="system" means the value is a command -->
+<!-- trigger="delay:1s" means one sec after this task is called (which is during startup of the taskmanager -->
+<!-- taskset:example means it will run the taskset with the id example -->
+# to
+<!-- output stays the same because it should run a command -->
+<!-- trigger should be an interval, normally this would be 5min of more, but for the guide we'll take 5s -->
+<!-- i2c:bme,calc_temp is the same command used earlier to read the temp registers -->
+<task output="system" trigger="interval:5s">i2c:bme,calc_temp</task>  
+<!-- Note that interval can take two periods, an initial delay and an interval by default the initial delay is the interval is not specified -->
+````
 5. Back in telnet, use the earlier suggested command
 > tm:reload,scheduler
 _Tasks:reloaded_
 6. If nothing else happens, then the forward isn't active anymore. To reactive
 > i2c:forward,bme
 
-That's it, now every 5seconds the chip is interrogated for the humidity info. Next step is converting this to actual temperature.
+That's it, now every 5 seconds the chip is interrogated for the temperature info. Next step is converting this to actual temperature.
 
-## Creating the MathForward
+## Converting to degrees celsius
+0. This is done using the MathForward feature
 1. In telnet, create a blank math, command for this is mf:addblank,id,source so...
-> mf:addblank,bmet,i2c:forward,bme
+> mf:addblank,bmet,i2c:forward,bme   (-> Creates a mathforward with id bmet and i2c:forward,bme as source)
 _Blank math with id bmet created._
-And indeed in the settings.xml and empty node was made, below is the already filled in one
+2. Some settings can be altered through commands
+> mf:bmet,alter,delim:;    (-> Change the delimiter to ; from the default ,)
+> mf:bmet,alter,label:generic:bmet  (-> Set the label to use a generic with the id bmet, the label determines what is done with the data afterwards)
+3. You could add the operations with a command, but it's easier to just edit the settings.xml
 ```xml
 <maths>
-    <math id="bmet" label="generic:bmet" src="i2c:forward,bme">
-      <operations>
-        <op giveto="maths:scratchpad,*,$" index="2">( (i2/16384-i3/1024)*i4 + ((i2/131072-i3/8192)*(i2/131072-i3/8192))*i5)</op>
+    <!-- the delimiter is used to convert the dataline into an array, so the first element is at index0 and is referred to with i0, then i1 and so on -->
+    <math id="bmet" delimiter=";" label="generic:bmet" src="i2c:forward,bme">
+      <operations> <!-- add this operations block -->
+        <op cmd="maths:scratchpad,*,$" index="2">( (i2/16384-i3/1024)*i4 + ((i2/131072-i3/8192)*(i2/131072-i3/8192))*i5)</op>
+        <!-- The cmd attribute allows a command to be run with the $ replaced with the result of the operation, in this case
+             It passes the semi raw temperature to the other math instances (*=all other), this is available as o0 in those math -->
         <op index="2">i2/5120</op>
-        <op index="2" type="scale">2</op>
+        <op index="2" type="scale">2</op> <!-- scale to only have two digits -->
       </operations>
     </math>
 </maths>
@@ -174,22 +198,23 @@ _bme;calc_temp;20.76;28350;26864;50_
 
 1. Create a connection to the earlier set up influx db
 > dbm:addinflux,influx,bmedata,localhost,user:pass
-2. Generate a generic that will feed the data to the database. Given that the format of data is temperature at index 2.
-> gens:addblank,bmet,ssr   
+2. Earlier we mentioned the use of a generic, now it will be created. Given that the format of data is temperature at index 2.
+> gens:addblank,bmet,ssr   (-> Add a blank generic with the id bmet and we dont care about the first two array elements (s=skip) but third one is a real)
 
-ssr means that at we skip index 0 and 1 and there's a real on index 2.
 Look in the settings.xml for the generics node and alter accordingly
 ```xml
   <generics>
-    <generic delimiter=";" id="bmet" influx="influx">
-      <real index="2">temperature</real>
+    <generic delimiter=";" id="bmet" influx="influx"> <!-- add influx="influx" attribute to link it to the database -->
+      <real index="2">temperature</real> <!-- replace the . here with temperature -->
     </generic>
   </generics>
 ````
 3. Reload the generic
 > gens:reload
 
-That's it....
+That's it. Now the database should slowly start receiving data.
+This can be check with 
+> st  (-> request the status of dcafs)
 
 ### Full settings.xml 
 ```xml
