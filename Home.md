@@ -44,10 +44,16 @@ All of the above is fairly standard for most Data Acquisition Software. What mig
 * ...
 
 ## Some examples
-Below is a list of examples, simple means that someone unfamiliar with dcafs should be able to do it. Intermediate might require reading some other wikipages while advanced assumes thorough knowlegde.
+Below is a list of examples, of various difficulty levels.
 
 ### Simple
+These examples helps the first time user get familiar with how dcafs works
+* todo
+
 ### Intermediate
+With the knowlegde from the simple examples, below should be possible with the other wiki pages at hand for more indepth information. Meaning the things used are explained but not the full functionality of a component.
 * [Logging the data from an environmental I2C sensor to an InfludDB](https://github.com/vlizBE/dcafs/wiki/Example:-Logging-environmental-data-using-a-I2C-sensor-on-a-SBC#introduction)
+
 ### Advanced
+In contrast to the previous ones, these will just be the settings.xml with some comments.
 * 
