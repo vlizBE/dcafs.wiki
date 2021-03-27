@@ -23,7 +23,7 @@ Now that data has been collected, it needs to be altered to suit the next steps
 
 ## Forward
 * Either to a straight forward eg. data arriving on serialport is forwarded to a tcp port
-* Do a filtered forward eg. i don't want the GPGGA from the GPS but do want all the others
+* Do a filtered forward eg. i don't want the GPGGA from the GPS but do want all the others, see [FilterForward](filterforward)
 * Combine multiple ports eg. make an nmea multiplexer
 * ...
 
