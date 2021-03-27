@@ -36,7 +36,7 @@ Now that data has been collected, it needs to be altered to suit the next steps
 
 All of the above is fairly standard for most Data Acquisition Software. What might set dcafs apart:
 * Written in Java, so works on windows and linux (not tested on mac) but no java knowledgde required (but can be used as a library) 
-* All setup, from connecting to a port to communicating with a I2C chip is defined in XML
+* All setup, from connecting to a port to communicating with a I2C chip is defined in XML, see [I2CWorker](I2CWorker)
 * There's no GUI, all communication happens through telnet (with Netty)
 * It comes with a scheduler that can connect to everything and issue commands just like telnet and respond to realtime data, see [TaskManager](taskmanager)
 * It hosts a TCP server on which all the data is made available
