@@ -7,8 +7,6 @@ dcafs = data collect alter forward store
 * Using [DioZero](https://github.com/mattjlewis/diozero) to collect from I2C and SPI chips.
 * Using [Eclipse Paho](https://www.eclipse.org/paho/) to collect from an MQTT broker
 * Using [Eclipse Tyrus](https://eclipse-ee4j.github.io/tyrus/) to collect from a Websocket server (still to integrate)
-* Option one is cloning the hub, and run it/package it in your preffered IDE.
-* Option two is look at the most recent release and download that. There's no installer involved, just unpack the zip.
 
 Now that data has been collected, it needs to be altered to suit the next steps
 
