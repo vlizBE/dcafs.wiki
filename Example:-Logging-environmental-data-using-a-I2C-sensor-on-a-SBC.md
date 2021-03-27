@@ -131,9 +131,9 @@ _bme;calc_temp;518800;28350;26864;50_    (-> default output of a read is devicei
 
 So now dcafs can interact with the sensor but we'd want a continuous stream of data...
 
-## Creating the TaskManager
+## Schedule asking the values on an interval
 
-1. Create a blank manager using
+1. For this we'll create a blank taskmanager using
 > tm:addblank,scheduler    (-> Create an taskmanager with the id scheduler and an default xml script in scripts subfolder called scheduler.xml)
 _Tasks script created, use tm:reload,scheduler to run it._
 
