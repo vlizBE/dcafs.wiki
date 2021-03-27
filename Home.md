@@ -36,10 +36,20 @@ Now that data has been collected, it needs to be altered to suit the next steps
 
 All of the above is fairly standard for most Data Acquisition Software. What might set dcafs apart:
 * Written in Java, so works on windows and linux (not tested on mac) but no java knowledgde required (but can be used as a library) 
-* All setup, from connecting to a port to communicating with a I2C chip is defined in XML, see [I2CWorker](I2CWorker)
-* There's no GUI, all communication happens through telnet (with Netty)
+* All setup, from connecting to a port to communicating with a source is defined in XML
+* I2C is also an option for a data source, see [I2CWorker](I2CWorker)
+* There's no GUI, all communication happens through telnet
 * It comes with a scheduler that can connect to everything and issue commands just like telnet and respond to realtime data, see [TaskManager](taskmanager)
 * It hosts a TCP server on which all the data is made available
 * If it's possible through telnet, it can be done via email
 * It can update itself via email (on linux)
 * ...
+
+## Some examples
+Below is a list of examples, simple means that someone unfamiliar with dcafs should be able to do it. Intermediate might require reading some other wikipages while advanced assumes thorough knowlegde.
+
+### Simple
+### Intermediate
+* [Logging the data from an environmental I2C sensor to an InfludDB](Example: Logging environmental data using a I2C sensor on a SBC)
+### Advanced
+* 
