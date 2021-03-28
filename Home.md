@@ -29,7 +29,7 @@ I'm still building this wiki and it's far from complete (or in final form) as of
    C. Advanced  
 6. Library features  
    A. MathFab  
-   B. XMLFab  
+   B. [XMLFab](xmlfab)  
 
 ## Collect
 * Using [Netty](https://netty.io/) to allow to collect from TCP and UDP servers
