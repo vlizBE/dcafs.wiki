@@ -5,31 +5,31 @@ I'm still building this wiki and it's far from complete (or in final form) as of
 
 ## Table of content
 
-1. Introduction
-   A. [Basics](basics)
-2. Collect
-   A. Streampool
-   B. MQTT
-   C. [I2C](i2c)
-3. Alter & Forward
-   A. [FilterForward](filterforward)
-   B. [MathForward](mathforward)
-   C. [TextForward](TextForward)
-4. Store
-   A. Generics
-   B. Valmaps
-   C. DatabaseManager
-5. Interact
-   A. [TaskManager](taskmanager)
-   B. [EmailWorker](emailworker)
-   C. [IssueHandler](issuehandler)
-6. Examples
-   A. Simple
-   B. Intermediate
-   C. Advanced
-6. Library features
-   A. MathFab
-   B. XMLFab
+1. Introduction  
+   A. [Basics](basics)  
+2. Collect  
+   A. Streampool  
+   B. MQTT  
+   C. [I2C](i2c) 
+3. Alter & Forward  
+   A. [FilterForward](filterforward)  
+   B. [MathForward](mathforward)  
+   C. [TextForward](TextForward)  
+4. Store  
+   A. [Generics](generics)  
+   B. Valmaps  
+   C. DatabaseManager  
+5. Interact  
+   A. [TaskManager](taskmanager)  
+   B. [EmailWorker](emailworker)  
+   C. [IssueHandler](issuehandler)  
+6. Examples  
+   A. Simple  
+   B. Intermediate  
+   C. Advanced  
+6. Library features  
+   A. MathFab  
+   B. XMLFab  
 
 ## Collect
 * Using [Netty](https://netty.io/) to allow to collect from TCP and UDP servers
