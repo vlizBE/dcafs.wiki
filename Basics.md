@@ -43,7 +43,7 @@ Just like streams, forwards can work with labels.
 
 ### In memory
 Now that data is in the preferred format it should be kept in memory.
-The main label responsible for this is generic. This allows for delimited data to be converted to an array of doubles/strings
+The main label responsible for this is [generic](generics). This allows for delimited data to be converted to an array of doubles/strings
 which in turn are stored as 'rtval' or remain text and stored as 'rttext'. Just like stream and forward, rtval and rttext 
 are sources. The generic will map a value to a rtval/rttext reference.  
 
