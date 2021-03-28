@@ -9,15 +9,15 @@ I'm still building this wiki and it's far from complete (or in final form) as of
    A. [Basics](basics)  
 2. Collect  
    A. Streampool  
-   B. MQTT  
-   C. [I2C](i2c) 
+   B. [MQTT](mqtt)  
+   C. [I2C](i2cworker) 
 3. Alter & Forward  
    A. [FilterForward](filterforward)  
    B. [MathForward](mathforward)  
    C. [TextForward](TextForward)  
 4. Store  
    A. [Generics](generics)  
-   B. Valmaps  
+   B. [Valmaps](valmaps)  
    C. DatabaseManager  
 5. Interact  
    A. [TaskManager](taskmanager)  
