@@ -1,6 +1,36 @@
 Welcome to the dcafs wiki!
 dcafs = data collect alter forward store
 
+I'm still building this wiki and it's far from complete (or in final form) as of 28 march 2021.
+
+## Table of content
+
+1. Introduction
+   A. [Basics](basics)
+2. Collect
+   A. Streampool
+   B. MQTT
+   C. [I2C](i2c)
+3. Alter & Forward
+   A. [FilterForward](filterforward)
+   B. [MathForward](mathforward)
+   C. [TextForward](TextForward)
+4. Store
+   A. Generics
+   B. Valmaps
+   C. DatabaseManager
+5. Interact
+   A. [TaskManager](taskmanager)
+   B. [EmailWorker](emailworker)
+   C. [IssueHandler](issuehandler)
+6. Examples
+   A. Simple
+   B. Intermediate
+   C. Advanced
+6. Library features
+   A. MathFab
+   B. XMLFab
+
 ## Collect
 * Using [Netty](https://netty.io/) to allow to collect from TCP and UDP servers
 * Using [jSerialComm](https://fazecast.github.io/jSerialComm/) to collect from to serialports/tty.
@@ -9,26 +39,6 @@ dcafs = data collect alter forward store
 * Using [Eclipse Tyrus](https://eclipse-ee4j.github.io/tyrus/) to collect from a Websocket server (still to integrate)
 
 Now that data has been collected, it needs to be altered to suit the next steps
-
-## Alter
-
-* Apply edits to the ascii based data, see [TextForward](Textforward) 
-  * Remove/replace/append characters 
-  * Change the order of delimited values 
-  * ...
-* Apply arithmetic operations see [MathForward](MathForward)
-  * Allows for addition, substraction, multiplication, division (and remainder), power following the rules
-
-## Forward
-* Either to a straight forward eg. data arriving on serialport is forwarded to a tcp port
-* Do a filtered forward eg. i don't want the GPGGA from the GPS but do want all the others, see [FilterForward](filterforward)
-* Combine multiple ports eg. make an nmea multiplexer
-* ...
-
-## Store
-* All raw data is stored in log files using [Tinylog](https://tinylog.org/v2/)
-* SQLite is an option for a local filebased database
-* Supported database servers are : MariaDB, MySQL, influxDB and MSSQL
 
 ## What else?
 
