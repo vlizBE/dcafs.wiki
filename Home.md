@@ -18,7 +18,7 @@ I'm still building this wiki and it's far from complete (or in final form) as of
 4. Store  
    A. [Generics](generics)  
    B. [Valmaps](valmaps)  
-   C. DatabaseManager  
+   C. [DatabaseManager](databasemanager)  
 5. Interact  
    A. [TaskManager](taskmanager)  
    B. [EmailWorker](emailworker)  
