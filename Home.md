@@ -26,7 +26,7 @@ I'm still building this wiki and it's far from complete (or in final form) as of
 6. Examples  
    A. Simple  
    B. Intermediate  
-      * [Interacting with a I2C sensor and storing in a InfluxDB](https://github.com/vlizBE/dcafs/wiki/Example:-Logging-environmental-data-using-a-I2C-sensor-on-a-SBC)  
+      * [Interacting with a I2C sensor and storing in a InfluxDB](https://github.com/vlizBE/dcafs/wiki/Example:-Logging-environmental-data-using-a-I2C-sensor-on-a-SBC)   
    C. Advanced  
 6. Library features  
    A. MathFab  
