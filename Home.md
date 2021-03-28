@@ -8,7 +8,7 @@ I'm still building this wiki and it's far from complete (or in final form) as of
 1. Introduction  
    A. [Basics](basics)  
 2. Collect  
-   A. Streampool  
+   A. [Streampool](streampool)    
    B. [MQTT](mqtt)  
    C. [I2C](i2cworker) 
 3. Alter & Forward  
