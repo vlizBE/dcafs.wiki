@@ -3,11 +3,11 @@
     * download the JRE if you plan to use the binaries
     * download the JDK when building the binaries or using it as a library
 * Get the source/binaries
-  * To build the binaries: clone the repo from ...
-  * To use as a library: add ... as a maven dependency or download the binaries
-  * The use standalone, get the binaries from ...
+  * To build the binaries: [clone the repo](https://github.com/vlizBE/dcafs.git)
+  * To use as a library: add (todo) as a maven dependency or download the binaries 
+  * The use standalone, get the binaries from latest release
 * Recommended tools: 
-  * a telnet client eg. [Putty](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html)
+  * a telnet client eg. [Putty](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html) or just telnet in linux
   * a text editor with xml syntax highlighting [Notepad++](https://notepad-plus-plus.org/downloads/)
   * to view/edit SQLite files [DB Browser for SQLite](https://download.sqlitebrowser.org/DB.Browser.for.SQLite-3.12.0-win64.msi) 
   * to test tcp/udp connections [Yat](https://sourceforge.net/projects/y-a-terminal/) 
