@@ -10,6 +10,8 @@ The end goal is to have the data logged on a database running in the pi and show
 * The [BME280](https://www.bosch-sensortec.com/products/environmental-sensors/humidity-sensors-bme280/) measures barometric pressure, humidity and ambiant temperature. 
 * This is connected to a [Neo Pi Air](http://nanopi.io/nanopi-neo-air.html) running Arbian Buster but any other SBC will do. 
 
+[[images/niair.jpg]]
+
 I won't go into detail on the hardware connections etc because this is to hardware  specific. But make sure you remember the I2C controller used.
 
 ## Used software
