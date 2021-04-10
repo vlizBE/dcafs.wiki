@@ -1,5 +1,5 @@
 # Introduction
-The end goal is to have the data logged on a database running in the pi and showing it all in Grafana.
+The end goal is to have the data logged on a database running on the Nano Pi and showing it all with Grafana.
 
 ## Dcafs features used
 * [I2CWorker](i2cworker)
