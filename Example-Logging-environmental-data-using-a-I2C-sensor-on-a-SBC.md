@@ -8,11 +8,18 @@ The end goal is to have the data logged on a database running in the pi and show
 
 ## Used hardware
 * The [BME280](https://www.bosch-sensortec.com/products/environmental-sensors/humidity-sensors-bme280/) measures barometric pressure, humidity and ambiant temperature. 
-* This is connected to a [Neo Pi Air](http://nanopi.io/nanopi-neo-air.html) running Arbian Buster but any other SBC will do. 
+* This is connected to a [Nano Pi Air](http://nanopi.io/nanopi-neo-air.html) running Arbian Buster but any other SBC will do. 
 
 [[images/niair.jpg]]
 
-I won't go into detail on the hardware connections etc because this is to hardware  specific. But make sure you remember the I2C controller used.
+The pinout of the Nano pi looks like this:
+[[images/NanoPinout.png]]
+
+So the pins used are:
+* Pin 1: 3V3
+* Pin 3: I2C0_SDA
+* Pin 5: I2C0_SCL
+* Pin 6: GND
 
 ## Used software
 * InfluxDB (i followed [this guide](https://pimylifeup.com/raspberry-pi-influxdb/) but pick bmedata as database name)
