@@ -8,7 +8,7 @@ The end goal is to have the data logged on a database running on the Nano Pi and
 
 ## Used hardware
 * The [BME280](https://www.bosch-sensortec.com/products/environmental-sensors/humidity-sensors-bme280/) measures barometric pressure, humidity and ambiant temperature. 
-* This is connected to a [Nano Pi Air](http://nanopi.io/nanopi-neo-air.html) running Arbian Buster but any other SBC will do. 
+* This is connected to a [Nano Pi Air](http://nanopi.io/nanopi-neo-air.html) running Armbian Buster but any other SBC will do. 
 
 [[images/niair.jpg]]
 
