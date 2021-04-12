@@ -182,3 +182,11 @@ In order to actually get data in it, the generic must know about it. Given that 
 ```
 Then reload the generic with `gens:reload`. That's it.  
 To check if something is actually happening, check `st` again and you'll see that it's no longer 0/30 (NC) and the sqlite is slowly getting bigger.
+
+Something else changed in the background, try `rtvals` again.  
+>rolled : 17.0  
+>d20s_rolled : 4.0
+
+The tablename was appended to make a difference if you might end up with multiple dies (or temperatures etc). 
+This is caused by the 'alias' functionality and will be explained shortly.
+
