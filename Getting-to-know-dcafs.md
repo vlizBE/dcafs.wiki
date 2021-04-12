@@ -23,6 +23,7 @@ To start of with a glossary:
 1. Download the dummy-sensor package from the releases.
 1. Extract the content into the dummy folder (eg. settings.xml should be on the same level as the .jar)
 1. Start both the regular and dummy dcafs (double click on their respective .jar files)
+1. A settings.xml should be generated (in the regular folder), open it with an editor the updates on external changes (fe. notepad++)
 > Note: Dummy can be accessed via telnet if needed, it's on port 22 instead of the standard 23. DCafs refuses to start if there's a telnet active on port 23 to prevent duplicate instances running.
 
 
