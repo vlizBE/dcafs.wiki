@@ -299,7 +299,7 @@ Given how the data looks, choices are limited...
 
 Lets use that to claim we never roll below 10, the command to add a simple filter `ff:addshort,id,src,rule:value`.  
 We'll use `ff:addshort,cheat,raw:dice,minlength:6`  
-The filter will be named 'cheat', will get the data from 'raw:dice' and has the rule of minimum 6 characters.
+The filter will be named 'cheat', will get the data from 'raw:dice' and has the rule of minimum 6 characters.  
 Now type `filter:cheat` to see the result. If you don't see anything, it either doesn't work, or the rolls are really unlucky.  
 You could open a second telnet session and use `raw:dice` to see the actual results.
 
