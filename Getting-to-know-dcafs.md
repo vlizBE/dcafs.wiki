@@ -179,6 +179,9 @@ In order to actually get data in it, the generic must know about it. Given that 
  <generic delimiter=":" id="dice" table="">
  <!-- to -->
 <generic delimiter=":" id="dice" dbid="diceresults" table="d20s">
+<!-- Note: dbid can contain multiple id's separated with , but the table structure must match.
+           As such, it's easy to have a sqlite as backup for a server without any additional code  
+-->
 ```
 Then reload the generic with `gens:reload`. That's it.  
 To check if something is actually happening, check `st` again and you'll see that it's no longer 0/30 (NC) and the sqlite is slowly getting bigger.
