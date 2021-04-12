@@ -6,8 +6,8 @@ I'm still building this wiki and it's far from complete (or in final form) as of
 ## Table of content
 
 1. Introduction  
-   A. [Basics](basics) 
-   B. [Getting to know dcafs](Getting to know dcafs)
+   A. [Basics](basics)   
+   B. [Getting to know dcafs](Getting_to_know_dcafs)
 2. Collect  
    A. [Streampool](streampool)    
    B. [MQTT](mqtt)  
