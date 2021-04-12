@@ -289,6 +289,12 @@ Which in turn fills in the xml.
 ````
 All the rest is the same as the SQLite. (meaning adding the table and using the generic with the new dbid)
 
+### Nothing happens or something goes wrong?
+
+Congratulations, you found a bug! Or made a typo...  
+Incase of the first, check the subfolder 'logs' it should contain a dated errorlog and a single info.log. Both might give a hint on what went wrong. 
+If this doesn't help, create an issue about it (and maybe attach those logs) and i'll look into it.
+
 ### 6. Altering the raw data
 
 #### FilterForward
