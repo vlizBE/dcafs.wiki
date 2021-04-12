@@ -1,14 +1,5 @@
 The aim of this document is to give a brief overview.
 
-To start of with a glossary:
-* stream: tcp/udp/serial connection that can receive/transmit data
-* source: any possible source of (processed) data
-* command: a readable instruction that can affect any part of the program
-* label: a designation used by a worker thread to determine how to process the data eg. label sysem means the data is a command
-* writable: a reference to a target, this is given to a source to send data from it
-* datagram: an object containing the raw data and metadata like label, writable etc
-* forward: an object that receives data from a source, does something with it and then gives it to a writable
-
 ## Collecting data
 
 The basic entry point for data is a stream (there are others mqtt, i2c, ...).  
