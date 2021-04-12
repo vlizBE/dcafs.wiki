@@ -22,14 +22,14 @@ So the pins used are:
 * Pin 6: GND
 
 ## Used software
-* InfluxDB (i followed [this guide](https://pimylifeup.com/raspberry-pi-influxdb/) but pick bmedata as database name)
-* Grafana (i followed [this guide](https://grafana.com/tutorials/install-grafana-on-raspberry-pi/))
+* InfluxDB (I followed [this guide](https://pimylifeup.com/raspberry-pi-influxdb/) but pick bmedata as database name)
+* Grafana (I followed [this guide](https://grafana.com/tutorials/install-grafana-on-raspberry-pi/))
 * [Putty](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html) (or ssh/telnet command in linux) 
-* [Winscp](https://winscp.net/eng/download.php) to copy from windows to sbc
+* [Winscp](https://winscp.net/eng/download.php) to copy from windows to SBC
 * [AdoptOpenJDK11](https://adoptopenjdk.net/releases.html) and select java11 and appropriate arch, you must use JDK for some reason JRE doesn't work
-* [dcafs 0.8.2](https://github.com/vlizBE/dcafs/releases/tag/0.8.2) or newer 
+* [dcafs 0.8.3](https://github.com/vlizBE/dcafs/releases/tag/0.8.3_N1) or newer 
 
-> Note: On a 500MB ram sbc, InfluxDB will use about 21% ram while MariaDB will use 12% and grafana around 9%. So i memory is thight Mariadb might be a better option. Grafana doesn't support SQLiteDB so that's not an option.
+> Note: On a 500MB ram sbc, InfluxDB will use about 21% ram while MariaDB and dcafs will each use 12% and grafana around 9%. So i memory is tight Mariadb might be a better option. Grafana doesn't support SQLiteDB so that's not an option.
 
 From this point onwards i assume InfluxDB, Grafana, JDK11 are installed on the SBC and optionally putty and Winscp on a windows host machine.
 
@@ -91,7 +91,7 @@ After this, your settings.xml should look like this:
   </streams>
 </das>
 ```
-And a file called bme280.xml will be generated in the devices subfolder with the following content
+A file called bme280.xml will be generated in a devices subfolder with the following content:
 ```xml
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <commandset script="bme280">
@@ -135,16 +135,16 @@ _Added forward_
 4. Run the command  
 `i2c:bme,calc_temp`   (-> Check the script associated with the device with id bme for a command with id calc_temp and run it)
 _Command added to the queue._  
-And a little bit later...  
+And some time later...  
 _bme;calc_temp;518800;28350;26864;50_    (-> default output of a read is deviceid;commandid;values read according to set bits/signed/return)
 
-So now dcafs can interact with the sensor but we'd want a continuous stream of data...
+So now dcafs can interact with the sensor, but we'd want a continuous stream of data...
 
 ## Polling values on an interval
 
 1. For this we'll create a blank taskmanager using  
-`tm:addblank,scheduler`    (-> Create an taskmanager with the id scheduler and an default xml script in scripts subfolder called scheduler.xml) 
-_Tasks script created, use tm:reload,scheduler to run it._
+`tm:addblank,scheduler`    (-> Create a taskmanager with the id scheduler and a default xml script in scripts subfolder called scheduler.xml) 
+_Tasks script created, use `tm:reload,scheduler` to run it._
 
 2. This part doesn't have a telnet interface yet, so we'll have to edit the file directly. Look in the scripts subfolder for scheduler.xml and open it.
 3. You'll see that it contains a lot of info for a first time use and some examples, either read it or just delete all comments and the taskset node.
@@ -162,12 +162,12 @@ _Tasks script created, use tm:reload,scheduler to run it._
 <!-- Note that interval can take two periods, an initial delay and an interval by default the initial delay is the interval is not specified -->
 ````
 5. Back in telnet, use the earlier suggested command  
-`tm:reload,scheduler`
+`tm:reload,scheduler`  
 _Tasks:reloaded_
 6. If nothing else happens, then the forward isn't active anymore. To reactive  
 `i2c:forward,bme`
 
-That's it, now every 5 seconds the chip is interrogated for the temperature info. Next step is converting this to actual temperature.
+That's it, now every five seconds the chip is interrogated for the temperature info. Next step is converting this to actual temperature.
 
 ## Converting to degrees celsius
 0. This is done using the MathForward feature
@@ -192,11 +192,9 @@ _Blank math with id bmet created._
     </math>
 </maths>
 ```
-2. Reload the math
-`mf:reload,bmet`
+2. Reload the math `mf:reload,bmet`  
 _Math reloaded_
-3. Now to see the result in telnet
-`math:bmet`
+3. Now to see the result in telnet `math:bmet`  
 _Request for math:bmet ok._
 
 4. Now every 5 seconds the following will be shown, the first line is the raw and the second one has the result of the math
