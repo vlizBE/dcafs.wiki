@@ -53,6 +53,7 @@ Some things can be changed via command. For this,there's the alter command `ss:a
 Some examples:  
 * `ss:alter,dice,ttl:3s` would change the ttl for the connection to 3 seconds, do note that 3000ms is also allowed (so is 1m or 1h etc)
 * `ss:alter,dice,eol:cr` would change the eol (end-of-line) characters to carriage return (\x13 would also be accepted)
+* `ss:alter,dice,label:newlabel` would change the label of the stream to newlabel
 
 There are more, but those are the most commonly used. 
 All of the above (starting up, connecting to a stream) generated a settings.xml that looks like this (without some of the comments):
@@ -77,7 +78,7 @@ Everything in a stream node can be altered without restart, except the ID. To re
 
 ### 2. Look at the received data
 
-To see the data as it's coming in, use the `raw:streamid` command, so 'raw:dice'.
+To see the data as it's coming in, use the `raw:streamid` command, so `raw:dice`.  
 Result could be (highly unlikely, because its random):
 ```
 d20:9
@@ -86,5 +87,39 @@ d20:7
 d20:19
 d20:12
 ```
+To stop this constant stream of data, send two empty commands (so press enter twice).
+
 The used `raw:dice` is also the source command, so will be used again later in other use cases.
 > Note: By default all data received (but not send) is stored in .log files that can be found in the raw subfolder.
+
+### 3. Store the last value in memory
+
+For now nothing actually happens, we store the data from the dummy sensor but that's it. To actually keep the last value in memory there are two options, but for now we'll stick to the easiest one namely **Generics**.
+
+For a full list of all the related commands use `gens:?`, read about the `gens:addblank,id,format` command we'll be using next.
+So now we need an id and the format. Lets take 'dice' again as id and the format is si because we **s**kip the first part (d20) and the result is **i**nteger.  
+So the command is `gens:addblank,dice,si` and this resulted in the following node added to the settings.xml.  
+
+```xml
+  <generics>
+    <generic delimiter="," id="dice" table="">
+      <integer index="1">.</integer>
+    </generic>
+  </generics>
+```
+For now the delimiter is wrong and no name was given yet to the received integer.  
+So change it:
+```xml
+  <generics>
+    <generic delimiter=":" id="dice" table="">
+      <integer index="1">rolled</integer>
+    </generic>
+  </generics>
+```
+And then use `gens:reload` to apply the changes.
+>Generics:  
+> dice has delimiter ':'  
+> \> At [1] get a INTEGER called rolled  
+
+Now the stream needs to use this generic, that's with the earlier mentioned `ss:alter,dice,label:generic:dice`.  
+You could check this with `st` or go straight with `rtvals`
