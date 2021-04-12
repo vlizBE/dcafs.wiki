@@ -159,11 +159,12 @@ The resulting changes to the xml, with filled in columnnames:
         <table name="d20s">
           <timestamp alias="">timestmap</timestamp> <!-- columnname -> timestamp -->
           <integer alias="">rolled</integer>  <!-- columnname -> rolled -->
+            <!-- alias will be explained later -->
         </table>
       </sqlite>
     </databases>
 ```
-And to apply this `dbm:reload,diceresults`.  
+To apply this `dbm:reload,diceresults`.  
 You can check this with `dbm:tables,diceresults`  
 >Info about diceresults  
 > Table 'd20s'  
@@ -191,6 +192,123 @@ Something else changed in the background, try `rtvals` again.
 >rolled : 17.0  
 >d20s_rolled : 4.0
 
-The tablename was appended to make a difference if you might end up with multiple dies (or temperatures etc). 
+The tablename was appended to make a difference if you might end up with multiple dice (or temperatures etc). 
 This is caused by the 'alias' functionality and will be explained shortly.
 
+#### Alias
+
+This was introduced so that multiple generics can fill a single table. Suppose there's also a GPS connected to the logger, then
+this might have the following generic
+````xml
+    <generic delimiter=":" id="gps">
+        <real index="1">longitude</real>
+        <real index="2">latitude</real>
+    </generic>
+
+<!-- Then the table will look like this -->
+<table name="d20s">
+    <timestamp alias="">timestmap</timestamp> <!-- empty alias means tablename is prepended -->
+    <real alias="longitude">longitude</real>
+    <real alias="latitude">latitude</real>
+    <integer alias="">rolled</integer>   
+</table>
+<!-- Or if it would have its own table like -->
+<generic delimiter=":" id="gps" dbid="diceresults" table="gps">
+    <real index="1">longitude</real>
+    <real index="2">latitude</real>
+    <text index="3">timeoffix</text>
+</generic>
+<!-- Then the table becomes -->
+<table name="d20s">
+    <timestamp alias="">timestmap</timestamp> <!-- empty alias means tablename is prepended -->
+    <real alias="gps_longitude">longitude</real>
+    <real alias="gps_latitude">latitude</real>
+    <integer alias="">rolled</integer>
+</table>
+````
+### 5. What if...
+
+This section will make small changes to the previous setup, mainly to show small variations. 
+
+#### Periodic SQLite?
+
+It's called rollover (db rolls over to the next), the command for it `dbm:addrollover,id,count,unit,pattern`.  
+* id is the SQLite id
+* count is the amount of unit to rollover on
+* unit is the time period of the count, options are minut, hour, day, week, month, year
+* pattern is the text that is added in front of .sqlite of the filename allows for datetime patters.
+
+So as an example a monthly rollover: `dbm:addrollover,diceresults,1,month,_yyyyMM` will result in.  
+To apply it: `dbm:reload,diceresults` (but note that you'll lose the queries in the buffer)
+```xml
+    <databases>
+      <sqlite id="diceresults" path="db\diceresults.sqlite">
+        <rollover count="1" unit="month">yyyy_MM</rollover>
+        <setup batchsize="30" flushtime="30s" idletime="-1"/>
+        <table name="d20s">
+          <timestamp alias="">timestmap</timestamp> 
+          <integer alias="">rolled</integer>  
+        </table>
+      </sqlite>
+    </databases>
+```
+
+#### Using a database server?
+
+Going back to the `dbm:?` command, its shown that database servers are also an option.  
+Let's take MariaDB as an example: `dbm:addmariadb,id,db name,ip:port,user:pass`  
+
+Suppose:
+* Lets give the id diceserver
+* it's running on the same machine and using default port (then you don't need to specify it)
+* It has a database with the same name as the sqlite one made earlier
+* Security isn't great and user is admin and pass stays pass
+
+The command becomes`dbm:addmariadb,diceserver,diceresults,localhost,admin:pass`  
+Which in turn fills in the xml.  
+> Note: Attributes are sorted, that's why it's first pass and then user...
+````xml
+<databases>
+    <server id="diceserver" type="mariadb">
+        <db pass="pass" user="admin">diceresults</db>
+        <setup batchsize="30" flushtime="30s" idletime="-1"/>
+        <address>localhost</address>
+    </server>
+</databases>
+````
+All the rest is the same as the SQLite. (meaning adding the table and using the generic with the new dbid)
+
+### 6. Altering the raw data
+
+#### FilterForward
+There's very little to filter... unless you want to cheat! (in a way to obvious way)   
+Start with the command `ff:?` to get more info on the options.  
+So filtering is based on rules, `ff:rules` might contain something to cheat with.  
+Given how the data looks, choices are limited...  
+> minlength -> The minimum length the message should be    
+
+Lets use that to claim we never roll below 10, the command to add a simple filter `ff:addshort,id,src,rule:value`.  
+We'll use `ff:addshort,cheat,raw:dice,minlength:6`  
+The filter will be named 'cheat', will get the data from 'raw:dice' and has the rule of minimum 6 characters.
+Now type `filter:cheat` to see the result. If you don't see anything, it either doesn't work, or the rolls are really unlucky.  
+You could open a second telnet session and use `raw:dice` to see the actual results.
+
+To use these values instead of he raw ones, we need to do two things:
+1. Remove the label from the raw stream, so the generic no longer gets it `ss:alter,dice,label:void`.  
+1. Add the label to the filter, so the generic gets the 'filtered' data `ff:alter,cheat,label:generic:dice`.  
+
+Now when you check the rtvals or the database, results below 10 shouldn't appear anymore. But in the database, it might
+be obvious that there are gaps... this could be fixed but that's for another section.
+
+> Note: For now, a message much comply with all filters. The only exception to that rule is startswith, you can add multiple
+> of those in a single filter and they will be or'd instead.
+ 
+This is a really short intro into FilterForward, check the dedicated wiki page for more. 
+
+#### TextForward
+> Note: There's no command interface for this forward yet, everything needs to be done in the xml.
+
+So currently the data looks like this 
+>d20:15
+
+Suppose we want to make this better readable.
