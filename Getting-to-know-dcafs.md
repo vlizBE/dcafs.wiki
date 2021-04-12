@@ -122,4 +122,63 @@ And then use `gens:reload` to apply the changes.
 > \> At [1] get a INTEGER called rolled  
 
 Now the stream needs to use this generic, that's with the earlier mentioned `ss:alter,dice,label:generic:dice`.  
-You could check this with `st` or go straight with `rtvals`
+You could check this with `st` or go straight with `rtvals`.  
+>rolled : 4.0
+
+Rtvals are always double precision, even if the value is an integer.
+
+### 4. Store the last value in a database
+
+The code doesn't differ much between SQLite and a server, so we'll go with SQLite.  
+For a full list of database related commands, use `dbm:?`
+The one we are interested in now is `dbm:addsqlite,id,filename`, filename is optional and the default is  id.sqlite inside the db subfolder.  
+So `dbm:addsqlite,diceresults`  
+>Created SQLite at db\diceresults.sqlite and wrote to settings.xml  
+And indeed in the settings.xml (with some added comments)  
+```xml
+    <databases>
+      <sqlite id="diceresults" path="db\diceresults.sqlite">        
+        <setup batchsize="30" flushtime="30s" idletime="-1"/>
+        <!-- batchsize means, store x queries before flushing to db -->
+        <!-- flushtime means, if the oldest query is older than this, flush to db -->
+        <!-- idletime means, if the connection hasn't been used for x period, close it or never if -1 -->
+      </sqlite>
+    </databases>
+```
+Next the database needs a table to store the results `dbm:addtable,id,tablename,format`
+This will be `dbm:addtable,diceresults,d20s,ti`
+* id is the one from the database
+* the tablename will be d20s
+* the format of the columns is a timestamp column (auto-filled) and an integer (for the result)
+
+The resulting changes to the xml, with filled in columnnames:
+```xml
+    <databases>
+      <sqlite id="diceresults" path="db\diceresults.sqlite">
+        <setup batchsize="30" flushtime="30s" idletime="-1"/>
+        <table name="d20s">
+          <timestamp alias="">timestmap</timestamp> <!-- columnname -> timestamp -->
+          <integer alias="">rolled</integer>  <!-- columnname -> rolled -->
+        </table>
+      </sqlite>
+    </databases>
+```
+And to apply this `dbm:reload,diceresults`.  
+You can check this with `dbm:tables,diceresults`  
+>Info about diceresults Table 'd20s'  
+>\> timestamp TEXT (alias=d20s_timestamp)  
+>\> rolled INTEGER (alias=d20s_roll)  
+
+And `st` also got updated
+> Databases  
+> diceresults : db\diceresults.sqlite -> 0/30 (NC)
+
+So now there's a database ready (check the earlier given path if you don't believe me).  
+In order to actually get data in it, the generic must know about it. Given that there's no command for that yet, the only way is to go back to the xml and change
+```xml
+ <generic delimiter=":" id="dice" table="">
+ <!-- to -->
+<generic delimiter=":" id="dice" dbid="diceresults" table="d20s">
+```
+Then reload the generic with `gens:reload`. That's it.  
+To check if something is actually happening, check `st` again and you'll see that it's no longer 0/30 (NC) and the sqlite is slowly getting bigger.
