@@ -165,7 +165,8 @@ The resulting changes to the xml, with filled in columnnames:
 ```
 And to apply this `dbm:reload,diceresults`.  
 You can check this with `dbm:tables,diceresults`  
->Info about diceresults Table 'd20s'  
+>Info about diceresults  
+> Table 'd20s'  
 >\> timestamp TEXT (alias=d20s_timestamp)  
 >\> rolled INTEGER (alias=d20s_roll)  
 
