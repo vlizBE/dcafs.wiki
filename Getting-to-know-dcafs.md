@@ -245,7 +245,7 @@ This section will make small changes to the previous setup, mainly to show small
 It's called rollover (db rolls over to the next), the command for it `dbm:addrollover,id,count,unit,pattern`.  
 * id is the SQLite id
 * count is the amount of unit to rollover on
-* unit is the time period of the count, options are minut, hour, day, week, month, year
+* unit is the time period of the count, options are minute, hour, day, week, month, year
 * pattern is the text that is added in front of .sqlite of the filename allows for datetime patters.
 
 So as an example a monthly rollover: `dbm:addrollover,diceresults,1,month,_yyyyMM` will result in.  
@@ -269,7 +269,7 @@ Going back to the `dbm:?` command, its shown that database servers are also an o
 Let's take MariaDB as an example: `dbm:addmariadb,id,db name,ip:port,user:pass`  
 
 Suppose:
-* Lets give the id diceserver
+* give the id diceserver
 * it's running on the same machine and using default port (then you don't need to specify it)
 * It has a database with the same name as the sqlite one made earlier
 * Security isn't great and user is admin and pass stays pass
@@ -303,7 +303,7 @@ The filter will be named 'cheat', will get the data from 'raw:dice' and has the 
 Now type `filter:cheat` to see the result. If you don't see anything, it either doesn't work, or the rolls are really unlucky.  
 You could open a second telnet session and use `raw:dice` to see the actual results.
 
-To use these values instead of he raw ones, we need to do two things:
+To use these values instead of the raw ones, we need to do two things:
 1. Remove the label from the raw stream, so the generic no longer gets it `ss:alter,dice,label:void`.  
 1. Add the label to the filter, so the generic gets the 'filtered' data `ff:alter,cheat,label:generic:dice`.  
 
@@ -313,7 +313,7 @@ be obvious that there are gaps... this could be fixed but that's for another sec
 > Note: For now, a message much comply with all filters. The only exception to that rule is startswith, you can add multiple
 > of those in a single filter and they will be or'd instead.
  
-This is a really short intro into FilterForward, check the dedicated wiki page for more. 
+This is a really short intro into FilterForward, check the dedicated wiki page for more. ( at some point)
 
 #### TextForward
 > Note: There's no command interface for this forward yet, everything needs to be done in the xml.
