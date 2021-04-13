@@ -1,8 +1,8 @@
 ## Introduction
 The purpose of this (probably in the end very long) page is to slowly introduce the different components in dcafs and how to use them.
-The basis will be interacting with a dummy sensor that simulates rolling a d20 (a 20 sided die). Do note that that practicallity isn't the mean concern, showing what is (or isn't) possible is.
+The basis will be interacting with a dummy sensor that simulates rolling a d20 (a 20 sided die). Do note that that practicallity isn't the mean concern, showing what is (or isn't) possible is.  
 
-The dummy sensor is in fact just dcafs running a purpose made settings.xml and script, nothing in the source code was altered to make it possible so it should be independent of the version used, at the time of writing the version was 0.8.3.
+The dummy sensor is in fact just dcafs running a purpose made settings.xml and script, nothing in the source code was altered to make it possible so it should be independent of the version used, at the time of writing the version was 0.8.3.  
 How the dummy works will not be explained on this page (well, maybe at the end in an addendum or such but it's not a priority). Only thing that matters for now is that it's running a TCP server on port 4000.
 
 >Note: This guide assumes Java and a telnet client have been installed already.
@@ -23,6 +23,7 @@ To start of with a glossary:
 1. Download the dummy-sensor package from the releases.
 1. Extract the content into the dummy folder (eg. settings.xml should be on the same level as the .jar)
 1. Start both the regular and dummy dcafs (double click on their respective .jar files)
+1. A settings.xml should be generated (in the regular folder), open it with an editor the updates on external changes (fe. notepad++)
 > Note: Dummy can be accessed via telnet if needed, it's on port 22 instead of the standard 23. DCafs refuses to start if there's a telnet active on port 23 to prevent duplicate instances running.
 
 
@@ -287,6 +288,12 @@ Which in turn fills in the xml.
 </databases>
 ````
 All the rest is the same as the SQLite. (meaning adding the table and using the generic with the new dbid)
+
+### Nothing happens or something goes wrong?
+
+Congratulations, you found a bug! Or made a typo...  
+Incase of the first, check the subfolder 'logs' it should contain a dated errorlog and a single info.log. Both might give a hint on what went wrong. 
+If this doesn't help, create an issue about it (and maybe attach those logs) and i'll look into it.
 
 ### 6. Altering the raw data
 
