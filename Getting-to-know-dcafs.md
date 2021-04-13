@@ -314,6 +314,14 @@ To use these values instead of the raw ones, we need to do two things:
 1. Remove the label from the raw stream, so the generic no longer gets it `ss:alter,dice,label:void`.  
 1. Add the label to the filter, so the generic gets the 'filtered' data `ff:alter,cheat,label:generic:dice`.  
 
+Below is how the xml will look.
+````xml
+<filters>
+    <!-- Some info on what the cheat filter does -->
+    <filter id="cheat" label="generic:dice" src="raw:dice" type="minlength">6</filter>
+</filters>
+````
+
 Now when you check the rtvals or the database, results below 10 shouldn't appear anymore. But in the database, it might
 be obvious that there are gaps... this could be fixed but that's for another section.
 
@@ -321,6 +329,63 @@ be obvious that there are gaps... this could be fixed but that's for another sec
 > of those in a single filter and they will be or'd instead.
  
 This is a really short intro into FilterForward, check the dedicated wiki page for more. ( at some point)
+
+#### MathForward
+
+So we managed to cheat, but it's way to easy to spot, so we'll make it harder...
+First we'll add another filter that keeps the ones below 10 `ff:addshort,lowroll,raw:dice,maxlength:5`
+
+Next issue the command `mf:?` to get an overview on the MathForward. This component allows to apply mathematical formulas
+on any part of the received data. 
+
+There's no short way (like filter) yet. So start with `mf:addblank,id,source` this becomes:  
+`mf:addblank,improve,filter:lowroll`  
+The new math is called improve. We'll improve the data from the newly created filter lowroll.  
+Below is how it will look in xml.  
+````xml
+  <maths>
+    <!-- Some info on what the improve math does -->
+    <math delimiter=";" id="improve" src="filter:lowroll">
+      <!-- Operations go here, possible types: complex (default) ,scale -->
+    </math>
+  </maths>
+````
+Just like the filter, we'll need to alter the delimiter first:
+1. With a command `mf:alter,improve,delim::` (delimiter:: would have worked to)
+2. Altering the xml and reloading the math with `mf:reload,improve`
+
+Ok so now the math should get the data and be able to split it properly. You could use `math:improve` to see that this
+matches the filter output, but nothing changed yet. 
+
+Next up is added an operation to it with `mf:addop,id,op` op is the formula that you want to apply to the split data. 
+Do note that like java, the first element has index 0. So i0=d20 and i1=roll
+So let us cheat a little and increase all values with 5: `mf:addop,improve,i1=i1+5`.
+
+So now if we use `math:improve` and `filter:cheat` you should see an update every second and never a value below 6.
+Just like filter, to make sure our cheats are also stored in the database, alter the label 
+`mf:alter,improve,label:generic:dice`.  
+As a reminder, send two empty commands to stop the rolls from appearing. 
+
+Now the final xml node should look like this:
+````xml
+  <maths>
+    <!-- Some info on what the improve math does -->
+    <math delimiter=":" id="improve" label="generic:dice" src="filter:lowroll">
+      <!-- Operations go here, possible types: complex (default) ,scale -->
+      <op index="1">i1+5</op> <!-- the result of the operation is stored at index 1 -->
+    </math>
+  </maths>
+ ````
+Some extra info on maths:
+* There's no limit to the amount of op's
+* The op's are executed in order, so if the first one alters index 1 the next one will use the updated value
+* Besides +, other supported ones are -,/,*,^ and %
+* Brackets are allowed but not mandatory because it will follow the priority rules with the minor exception that % has
+lower priority than / and * (who share priority). So 5+2*4 will be 13 and not 28.
+* Both Scientific notation (15E2) and hexadecimal (0xFF) are allowed in both data received and op's.  
+
+There's no function (yet) for logical operations in MathForward nor FilterForward, so that's it for cheating...
+It still might be obvious that 1 to 5 never appear but there's little that can be done about that (for now).
 
 #### TextForward
 > Note: There's no command interface for this forward yet, everything needs to be done in the xml.
