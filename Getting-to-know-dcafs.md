@@ -20,7 +20,7 @@ To start of with a glossary:
 ## Setup & startup
 1. Download latest version of decafs from the releases.
 1. Extract it to a working folder, make a copy of it and rename that one to dummy
-1. Download the dummy-sensor package from the releases.
+1. Download the [Diceroller](examples/Diceroller.zip)
 1. Extract the content into the dummy folder (eg. settings.xml should be on the same level as the .jar)
 1. Start both the regular and dummy dcafs (double click on their respective .jar files)
 1. A settings.xml should be generated (in the regular folder), open it with an editor the updates on external changes (fe. notepad++)
