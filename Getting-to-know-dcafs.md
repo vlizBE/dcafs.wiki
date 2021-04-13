@@ -18,13 +18,13 @@ To start of with a glossary:
 * forward: an object that receives data from a source, does something with it and then gives it to a writable
 
 ## Setup & startup
-1. Download latest version of decafs from the releases.
+1. Download latest prerelease version of decafs from the (releases)[https://github.com/vlizBE/dcafs/releases].
 1. Extract it to a working folder, make a copy of it and rename that one to dummy
-1. Download the dummy-sensor package from the releases.
+1. Download the [Diceroller](examples/Diceroller.zip) package
 1. Extract the content into the dummy folder (eg. settings.xml should be on the same level as the .jar)
 1. Start both the regular and dummy dcafs (double click on their respective .jar files)
-1. A settings.xml should be generated (in the regular folder), open it with an editor the updates on external changes (fe. notepad++)
-> Note: Dummy can be accessed via telnet if needed, it's on port 22 instead of the standard 23. DCafs refuses to start if there's a telnet active on port 23 to prevent duplicate instances running.
+1. A settings.xml should be generated (in the regular folder), open it with an editor which updates on external changes (fe. notepad++)
+> Note: Dummy can be accessed via telnet if needed, it's on port 22 instead of the standard 23. Dcafs refuses to start if there's a telnet active on port 23 to prevent duplicate instances running.
 
 
 ## Interacting with dummy
