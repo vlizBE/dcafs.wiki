@@ -21,7 +21,7 @@ The above is the minimum...
 * table -> the id of the table this generic will write to
 * influx -> id of the influx db to write to
 * delimiter -> the characters used to split the received data
-* startswitch -> only data starting with this will be processed
+* startswith -> only data starting with this will be processed
 
 For example, a meteo sensor outputs two distinct NMEA data lines. One contains the environmentals and the other wind info.
 We want both in the same datatable and know that WIXDR is always received first.
