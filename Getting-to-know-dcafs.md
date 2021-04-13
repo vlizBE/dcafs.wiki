@@ -36,6 +36,8 @@ A normal first steps would suggest typing `help` which would result in the scree
 
 For the sake of consistency, we'll follow the same suggested steps.
 
+## A. Let's take it slow
+
 ### 1. Connect to a datasource  
 The datasource is a TCP server so as suggested, `ss:?` this will give a lot of information but the only line interesting now is:  
 `ss:addtcp,id,ip:port,label` which connects to a tcp server.  
@@ -105,16 +107,27 @@ The used `raw:dice` is also the source command, so will be used again later in o
 
 ### 3. Store the last value in memory
 
-For now nothing actually happens, we store the data from the dummy sensor but that's it. To actually keep the last value in memory there are two options, but for now we'll stick to the easiest one namely **Generics**.
+For now nothing actually happens, we store the data from the dummy sensor but that's it. 
+To actually keep the last value in memory there are two options, but for now we'll stick to the easiest one namely **Generics**.
 
-For a full list of all the related commands use `gens:?`, read about the `gens:addblank,id,format` command we'll be using next.
-So now we need an id and the format. Lets take 'dice' again as id and the format is si because we **s**kip the first part (d20) and the result is **i**nteger.  
+For a full list of all the related commands use `gens:?`, read about the `gens:addblank,id,format` command we'll be using next.  
+
+Generics will split the data according to the given delimiter, this creates an array of objects. The program needs to 
+know what those objects are, so that is what the format is for.
+
+So, for the command we need an id and the format.  
+* Let's take 'dice' again as id
+* the format is a concatenated string which will be **si** 
+  * because we skip the first part (d20) => s(kip)
+  * and the result is an **i**nteger. => i(nteger)  
+
+Why bother with skip? That will become obvious in the xml result.    
 So the command is `gens:addblank,dice,si` and this resulted in the following node added to the settings.xml.  
 
 ```xml
   <generics>
     <generic delimiter="," id="dice" table="">
-      <integer index="1">.</integer>
+      <integer index="1">.</integer> <!-- Without the skip, this index would have been 0 -->
     </generic>
   </generics>
 ```
@@ -136,7 +149,11 @@ Now the stream needs to use this generic, that's with the earlier mentioned `ss:
 You could check this with `st` or go straight with `rtvals`.  
 >rolled : 4.0
 
-Rtvals are always double precision, even if the value is an integer.
+Rtvals are always double precision, even if the value is an integer. So now we got an rtval with the name rolled and 
+value 4.
+
+Extra, you can get updates on specific rtvals using `rtval:name` so in this case `rtval:rolled`. This also supports
+the * wildcard, so `rtval:roll*` or `rtval:*lled` should also work.
 
 ### 4. Store the last value in a database
 
@@ -160,7 +177,7 @@ Next the database needs a table to store the results `dbm:addtable,id,tablename,
 This will be `dbm:addtable,diceresults,d20s,ti`
 * id is the one from the database
 * the tablename will be d20s
-* the format of the columns is a timestamp column (auto-filled) and an integer (for the result)
+* the format of the columns is a timestamp column (auto-filled) and an integer (for the result) hence ti
 
 The resulting changes to the xml, with filled in columnnames:
 ```xml
@@ -168,9 +185,8 @@ The resulting changes to the xml, with filled in columnnames:
       <sqlite id="diceresults" path="db\diceresults.sqlite">
         <setup batchsize="30" flushtime="30s" idletime="-1"/>
         <table name="d20s">
-          <timestamp alias="">timestmap</timestamp> <!-- columnname -> timestamp -->
-          <integer alias="">rolled</integer>  <!-- columnname -> rolled -->
-            <!-- alias will be explained later -->
+          <timestamp>timestmap</timestamp> <!-- columnname -> timestamp -->
+          <integer>rolled</integer>  <!-- columnname -> rolled -->
         </table>
       </sqlite>
     </databases>
@@ -181,6 +197,8 @@ You can check this with `dbm:tables,diceresults`
 > Table 'd20s'  
 >\> timestamp TEXT (alias=d20s_timestamp)  
 >\> rolled INTEGER (alias=d20s_roll)  
+
+Don't mind the alias for now, will be explained later.
 
 And `st` also got updated
 > Databases  
@@ -203,40 +221,10 @@ Something else changed in the background, try `rtvals` again.
 >rolled : 17.0  
 >d20s_rolled : 4.0
 
-The tablename was appended to make a difference if you might end up with multiple dice (or temperatures etc). 
-This is caused by the 'alias' functionality and will be explained shortly.
+Here the earlier seen alias is returned. In order for the table to make the query alias and rtval name must match.  
+Generics takes this in account and that's why it will always append table name in front of the value name.  
+Do note thet the alias can be altered, but that will be used in the next chapter.
 
-#### Alias
-
-This was introduced so that multiple generics can fill a single table. Suppose there's also a GPS connected to the logger, then
-this might have the following generic
-````xml
-    <generic delimiter=":" id="gps">
-        <real index="1">longitude</real>
-        <real index="2">latitude</real>
-    </generic>
-
-<!-- Then the table will look like this -->
-<table name="d20s">
-    <timestamp alias="">timestmap</timestamp> <!-- empty alias means tablename is prepended -->
-    <real alias="longitude">longitude</real>
-    <real alias="latitude">latitude</real>
-    <integer alias="">rolled</integer>   
-</table>
-<!-- Or if it would have its own table like -->
-<generic delimiter=":" id="gps" dbid="diceresults" table="gps">
-    <real index="1">longitude</real>
-    <real index="2">latitude</real>
-    <text index="3">timeoffix</text>
-</generic>
-<!-- Then the table becomes -->
-<table name="d20s">
-    <timestamp alias="">timestmap</timestamp> <!-- empty alias means tablename is prepended -->
-    <real alias="gps_longitude">longitude</real>
-    <real alias="gps_latitude">latitude</real>
-    <integer alias="">rolled</integer>
-</table>
-````
 ### 5. What if...
 
 This section will make small changes to the previous setup, mainly to show small variations. 
@@ -257,8 +245,8 @@ To apply it: `dbm:reload,diceresults` (but note that you'll lose the queries in 
         <rollover count="1" unit="month">yyyy_MM</rollover>
         <setup batchsize="30" flushtime="30s" idletime="-1"/>
         <table name="d20s">
-          <timestamp alias="">timestmap</timestamp> 
-          <integer alias="">rolled</integer>  
+          <timestamp>timestmap</timestamp> 
+          <integer>rolled</integer>  
         </table>
       </sqlite>
     </databases>
@@ -289,11 +277,31 @@ Which in turn fills in the xml.
 ````
 All the rest is the same as the SQLite. (meaning adding the table and using the generic with the new dbid)
 
-### Nothing happens or something goes wrong?
+#### Nothing happens or something goes wrong?
 
 Congratulations, you found a bug! Or made a typo...  
-Incase of the first, check the subfolder 'logs' it should contain a dated errorlog and a single info.log. Both might give a hint on what went wrong. 
+If you suspect a bug, check the subfolder 'logs' it should contain a dated errorlog and a single info.log. Both might give a hint on what went wrong. 
 If this doesn't help, create an issue about it (and maybe attach those logs) and i'll look into it.
+
+#### I first create database and then the generic?
+
+Sure, that's possible and might actually be easier in some cases.
+It's explained the other way around because that explains the workings better (i think).
+
+Suggest you have the database up and running, and the table d20s defined.
+There's even a command for it  `gens:fromtable,dbid,dbtable,gen id(,delimiter)` delimiter is default ','.  
+So in this case this would be `gens:fromtable,diceresults,d20s,dice,:`
+
+This results in :
+````xml
+  <generics>
+    <generic dbid="diceresults" delimiter=":" id="dice" table="d20s">
+        <integer index="0">rolled</integer>
+    </generic>
+</generics>
+````
+Advantage is that you can't miss with the names, but still need to alter the indexes.
+
 
 ### 6. Altering the raw data
 
@@ -387,10 +395,51 @@ lower priority than / and * (who share priority). So 5+2*4 will be 13 and not 28
 There's no function (yet) for logical operations in MathForward nor FilterForward, so that's it for cheating...
 It still might be obvious that 1 to 5 never appear but there's little that can be done about that (for now).
 
-#### TextForward
-> Note: There's no command interface for this forward yet, everything needs to be done in the xml.
+### 7. Summary
 
-So currently the data looks like this 
->d20:15
+#### Repeating the glossary
 
-Suppose we want to make this better readable.
+* stream: tcp/udp/serial connection that can receive/transmit data
+* source: any possible source of (processed) data
+* command: a readable instruction that can affect any part of the program
+* label: a designation used by a worker thread to determine how to process the data eg. label system means the data is a command
+* writable: a reference to a target, this is given to a source to send data from it
+* datagram: an object containing the raw data and metadata like label, writable etc
+* forward: an object that receives data from a source, does something with it and then gives it to a writable
+
+#### About dataflow
+
+A major aspect of dcafs is the concept of source and writable. Source means 'it can provide data' while writable means 
+'it can accept data'. Most components are both, when the raw data was provided to the filter, the stream was the source, and the filter the writable (which in turn became a source).  
+Everytime you want to see data in telnet, that interface acts as a writable.   
+Not that it matters for the user, but for example a filter will only request data from its source if it has a writable for the
+filtered data. 
+
+#### About commands
+* For a general beginners aid, use `help`
+* To get an overview of all the streams,databases and such, use `st`  
+* If you want to collect data from TCP,UDP and serial, `ss:?`
+  * Once you have this data, get it with `raw:id`
+* If you have the data, but it needs filtering, `ff:?`
+  * Once you have this data, get it with `filter:id`
+* If (even after filtering) the data still needs some maths, `mf:?`
+    * Once you have this data, get it with `math:id`  
+* If you are happy with the data, store it in memory with generics, `gens:?`
+  * The resulting data can be seen with `rtvals`
+* And for persistent storage in a database, `dbm:?`
+  * Easiest way to keep track of this is by checking `st` and seeing the */30 go up (if down, increase buffer size)
+
+For consistency's sake, a lot of subcommands are repeated. 
+* `cmd:?` gives info on the command
+* `cmd:list` gives a list of all the elements with some info (fe. `ff:list` will list all the filters)
+* `cmd:addblank` will be the start of creation of a blank element
+* `cmd:reload,id` will reload the element with that id
+
+Bonus!
+* There's a command `cmds` that list ALL available command just as if you'd do `cmd:?` for each one. It does support * 
+  wildcard so `cmds:s*` should only give the ones starting with s.
+* Using the up arrow (and seeing weird symbols in the telnet) and sending this, repeats the last command.
+
+## B. Lets kick it up a notch
+
+Now that we got the basics looked at, lets expand on it.
