@@ -212,6 +212,8 @@ In order to actually get data in it, the generic must know about it. Given that 
 <generic delimiter=":" id="dice" dbid="diceresults" table="d20s">
 <!-- Note: dbid can contain multiple id's separated with , but the table structure must match.
            As such, it's easy to have a sqlite as backup for a server without any additional code  
+           The presence of the dbid attribute is also the reason for the database write, if only table
+           is filled in, rtvals will be the same but no queries will be issued.
 -->
 ```
 Then reload the generic with `gens:reload`. That's it.  
@@ -222,8 +224,10 @@ Something else changed in the background, try `rtvals` again.
 >d20s_rolled : 4.0
 
 Here the earlier seen alias is returned. In order for the table to make the query alias and rtval name must match.  
-Generics takes this in account and that's why it will always append table name in front of the value name.  
-Do note thet the alias can be altered, but that will be used in the next chapter.
+Generics take this in account and that's why it will always append table name in front of the value name.  
+Do note that the alias can be altered, but that will be used in the next chapter.
+
+
 
 ### 5. What if...
 
@@ -283,7 +287,7 @@ Congratulations, you found a bug! Or made a typo...
 If you suspect a bug, check the subfolder 'logs' it should contain a dated errorlog and a single info.log. Both might give a hint on what went wrong. 
 If this doesn't help, create an issue about it (and maybe attach those logs) and i'll look into it.
 
-#### I first create database and then the generic?
+#### I have a table and want the generic?
 
 Sure, that's possible and might actually be easier in some cases.
 It's explained the other way around because that explains the workings better (i think).
@@ -440,7 +444,7 @@ Bonus!
   wildcard so `cmds:s*` should only give the ones starting with s.
 * Using the up arrow (and seeing weird symbols in the telnet) and sending this, repeats the last command.
 
-## B. Let's kick it up a notch
+## B. Lets kick it up a notch
 
 Now that we got the basics looked at, we'll expand on it. 
 
@@ -562,16 +566,153 @@ Problem is that giving actual useful examples is hard because it involves compon
 
 But I think that it's clear what it can be used for...?
 
-### 2. Emails
+### 2. Generics and databases revisited
 
-This actually isn't difficult or anything but only useful if the logger has internet connectivity.
+What was shown so far was when there's a simple one-to-one relationship with a table and a generic.  
+Which is the easiest situation, for which below suffices (but could still be improved).
+````xml
+  <databases>
+    <sqlite id="diceresults" path="db\diceresults.sqlite">
+      <setup batchsize="30" flushtime="30s" idletime="-1"/>
+      <table name="d20s">
+        <timestamp>timestamp</timestamp>
+        <integer>rolled</integer>  
+      </table>
+    </sqlite>
+  </databases>
+  <generics>
+      <generic delimiter=":" id="dice" dbid="diceresults" table="d20s">
+          <integer index="1">rolled</integer>
+      </generic>
+  </generics>
+ ````
+Often it won't be that easy or straightforward...
 
-### 3. TaskManager
+#### What if the table isn't filled with a single generic?
 
-### 4. TextForward
+We'd want to kow where we rolled the 20's, so let's store the position received from a gps.  
+We won't bother with how we got the data into the gps generic, let's just assume it does.  
 
-### 5. Generics & db's 
+Earlier we saw that the presence of the dbid attribute is wat actually triggers a database insert. So this should be omitted 
+in the gps generic.
 
-### 6. I2C
+````xml
+  <databases>
+    <sqlite id="diceresults" path="db\diceresults.sqlite">
+      <setup batchsize="30" flushtime="30s" idletime="-1"/>
+      <table name="d20s">
+        <timestamp>timestamp</timestamp>
+        <real>latitude</real>
+        <real>longitude</real>
+        <integer>rolled</integer>
+      </table>
+    </sqlite>
+  </databases>
+  <generics>
+      <generic delimiter=":" id="dice" dbid="diceresults" table="d20s">
+          <integer index="1">rolled</integer>
+      </generic>
+      <generic delimiter="," id="gps" table="d20s">
+        <real index="1">longitude</real>
+        <real index="2">latitude</real>
+      </generic>
+  </generics>
+ ````
+What will happen:
+ * when the dice generic is called (and the data processed)
+   * it will trigger the database to create an insert 
+   * this will cause the table to look in the rtvals collection for matching values
+   * if everything is found (so d20s_rolled,d20s_latitude,d20s_longitude) a statement will be build
+   * the statement will be put in the buffer
+* when the gps generic is called (and the data processed)
+  * d20s_longitude and d20s_latitude will be updated in the rtvals collection
 
-### 7. Valmaps?
+If the gps generic should be the trigger, just move the dbid to it. If both generics have the dbid attribute, both will 
+trigger a database insert. 
+> **Note:** This is important if a device sends multiple data lines that are processed by multiple generics, if the first message
+> triggers the insert, this will be using 'old' data because the following messages weren't processed yet.  
+> An example would be a GPS, this sends ZDA (timestamp), GGA (position) and VTG (speed) if the order is ZDA,GGA,VTG then 
+> the VTG generic should be the trigger!
+
+#### What if position should also be written to a table?
+Suppose the database changes to this
+````xml
+    <sqlite id="diceresults" path="db\diceresults.sqlite">
+      <setup batchsize="30" flushtime="30s" idletime="-1"/>
+      <table name="d20s">
+        <timestamp>timestamp</timestamp>
+        <real>latitude</real>
+        <real>longitude</real>
+        <integer>rolled</integer>
+      </table>
+      <table name="rtk">
+        <timestamp>timestamp</timestamp>
+        <real>latitude</real>
+        <real>longitude</real>
+      </table>
+    </sqlite>
+````
+This won't work because there's no rtk_latitude nor rtk_longitude in the current rtvals collection which the rtk table needs.
+Here is where the alias comes in.
+````xml
+    <sqlite id="diceresults" path="db\diceresults.sqlite">
+      <setup batchsize="30" flushtime="30s" idletime="-1"/>
+      <table name="d20s">
+        <timestamp>timestamp</timestamp>
+        <real alias="rtk_latitude">latitude</real>
+        <real alias="rtk_longitude">longitude</real>
+        <integer>rolled</integer>
+      </table>
+      <table name="rtk">
+        <timestamp>timestamp</timestamp>
+        <real>latitude</real>
+        <real>longitude</real>
+      </table>
+    </sqlite>
+    <!-- We'll change the generic to write to the new table -->
+    <generic delimiter="," id="gps" dbid="diceresults" table="rtk">
+        <real index="1">longitude</real>
+        <real index="2">latitude</real>
+    </generic>
+````
+So alias is looked for in the rtvals collection, suppose you don't want to store in a gps table... then below will work just fine.
+````xml
+<table>
+    <timestamp>timestamp</timestamp>
+    <real alias="lat">latitude</real>
+    <real alias="lon">longitude</real>
+    <integer>rolled</integer>
+</table>
+
+<generic delimiter="," id="gps">
+    <real index="1">lon</real>
+    <real index="2">lat</real>
+</generic>
+````
+
+#### So database looks in the rtvals collection, can't generic just give the data instead?
+Yes, but only in specific cases (which should be clear because of the examples). 
+For this to be possible, the generic must match the table format exactly.
+
+Exactly means:
+* the order of the columns nodes and generic nodes must match 
+* every column node must be represented in the generic, there are two exceptions handled
+  * timestamp columns normally filled by dcafs need to be mentioned with <filler>timestamp</filler>
+  * columns that have a fixed value must be represented by <filler>the_default_value</filler  
+- the generic converts the value to the matching column
+
+A generic that contains 'filler' nodes will always be considered exactly the same. Without such node
+the attribute 'exact' must be set to 'yes' (or true or 1).
+
+#### What if the column needs a value that isn't always present?
+
+That is done with the def attribute in the columnode.  
+If the corresponding rtval isn't found def will be used instead.
+````xml
+<table>
+    <timestamp>timestamp</timestamp>
+    <real alias="lat">latitude</real>
+    <real alias="lon">longitude</real>
+    <integer def="20">rolled</integer>
+</table>
+````
