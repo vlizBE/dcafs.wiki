@@ -444,7 +444,7 @@ Bonus!
 
 Now that we got the basics looked at, we'll expand on it. 
 
-### 1. Connect to a datasource
+### 1. Interact with a stream
 
 This previously was just connecting to a TCP server and getting the data from it. The actual absolute minimum:   
 ````xml
@@ -561,4 +561,16 @@ Problem is that giving actual useful examples is hard because it involves compon
 
 But I think that it's clear what it can be used for...?
 
-### 2. Look at the received data
+### 2. Emails
+
+This actually isn't difficult or anything but only useful if the logger has internet connectivity.
+
+### 3. TaskManager
+
+### 4. TextForward
+
+### 5. Generics & db's 
+
+### 6. I2C
+
+### 7. Valmaps?
