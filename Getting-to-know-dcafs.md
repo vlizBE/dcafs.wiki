@@ -426,8 +426,8 @@ filtered data.
     * Once you have this data, get it with `math:id`  
 * If you are happy with the data, store it in memory with generics, `gens:?`
   * The resulting data can be seen with `rtvals`
-* And for persistent storage in a database, `dbm:?`
-  * Easiest way to keep track of this is by checking `st` and seeing the */30 go up (if down, increase buffer size)
+* For persistent storage in a database, `dbm:?`
+  * The easiest way to keep track of this is by checking `st` and seeing the */30 go up (if down, increase buffer size)
 
 For consistency's sake, a lot of subcommands are repeated. 
 * `cmd:?` gives info on the command
@@ -440,6 +440,125 @@ Bonus!
   wildcard so `cmds:s*` should only give the ones starting with s.
 * Using the up arrow (and seeing weird symbols in the telnet) and sending this, repeats the last command.
 
-## B. Lets kick it up a notch
+## B. Let's kick it up a notch
 
-Now that we got the basics looked at, lets expand on it.
+Now that we got the basics looked at, we'll expand on it. 
+
+### 1. Connect to a datasource
+
+This previously was just connecting to a TCP server and getting the data from it. The actual absolute minimum:   
+````xml
+    <stream id="dice" type="tcp">   
+      <address>localhost:4000</address>
+    </stream>
+````
+So a lot can be omitted and then dcafs will just assume the default values (which are hard coded).  
+It's up to the user to add these or not (if using the defaults).
+````xml
+<stream id="dice" type="tcp">
+    <log>yes</log> <!-- by default, data is written to the raw logs, note that true/yes/1 are the same-->
+    <label>void</label> <!-- by default, no label is active -->
+    <ttl>-1</ttl>   <!-- by default, no ttl is active --> 
+    <eol>crlf</eol> <!-- default end of line sequence is carriage return + linefeed -->
+    <echo>false</echo> <!-- by default, data isn't looped back to the sender, note that false/no/0 are the same -->
+</stream>
+<!-- For a serial stream -->
+<stream id="dice" type="serial">
+    <serialsettings>19200,8,1,,none</serialsettings> <!-- by default, baudrate is 19200 with 8 databits,one stopbit and no parity -->
+</stream>
+````
+
+So far we only received data from a stream, no transmissions yet.  
+Sending data isn't anything special and certainly not 'kicking it up a notch' but the bit afterwards will be...
+
+Send streams (or ss) to get a list of available streams, this will return a list with currently only **S1:dice**  
+    * `S1:important` to send data to the dice stream  
+    * `ss:send,dice,unimportant` to send data to the dice stream
+
+As always, this has a couple of extras...
+* by default, the earlier defined eol is appended (so the first command actually send important\r\n)
+* hexadecimal escape characters are allowed, so `S1:hello?` and `S1:hello\x3F` send the same thing
+  * alternatively, `S1:\h(0x68,0x65,0x6c,0x6c,0x6f,0x3f,0xd,0xa)` would do the same thing, note that the eol sequence needs to be added manually
+* ending with \0 will signal to dcafs to omit the eol sequence so `S1:hello?\0` won't get crlf appended.
+* If you plan on transmitting multiple lines, you should start with `S1:!!` from then on, everything send via that
+telnet session will have S1: prepended and thus be transmitted to dice. Sending `!!` ends this.   
+  This feature can also be used to repeat a certain command over and over, because then it will just send the prepend part.
+
+So now you know pretty much everything that is to know about manually sending data.
+
+Let's put them to some use.  
+Have two telnet sessions open:
+* `raw:dice` running in one to see the rolls come in  
+* send `S1:dicer:stopd20s` this should stop the d20 rolls to arrive in the first one
+
+The dicer accepts more commands, to test them out first send `S1:dicer:!!` so that is prepended. 
+* `rolld6` rolls a single 6 sided die
+* `rolld20` rolls a single 20 sided die
+* `rolld100` rolls a 100 sided die
+* `stopd20s` stops the continuous d20 stream
+* `rolld20s` starts the continuous d20 stream
+
+(send `!!` to go back to normal)
+
+Next up will introduce a triggered one which is also the final node for the stream. 
+````xml
+<cmd trigger="">data</cmd>
+````
+A stream can have multiple of these cmd nodes and there are a couple trigger options. 
+* To send data
+  * `hello` to send something when upon (re)connecting
+  * `wakeup` to send something when the connection has been idle
+  
+Suggest we don't actually want to receive the d20s, but want a d6 every 5 seconds...
+The xml needs to be altered to (because there's no command to add cmd nodes yet)
+````xml
+    <stream id="dice" type="tcp">   
+        <address>localhost:4000</address>   
+        <cmd trigger="hello">dicer:stopd20s</cmd> <!-- send the text to stop getting the d20s upon connecting -->
+        <ttl>5s</ttl> <!-- because of no longer receiving data this will expire -->
+        <cmd trigger="wakeup">dicer:rolld6</cmd> <!-- and a d6 will be asked because of the ttl -->
+        <!-- After receiving the d6 result, another 10s will trigger another ttl etc... -->
+    </stream>
+````
+Then `ss:reload,dice` and d6 results should appear every 5 seconds.  
+Just to be sure, this is not the proper way to handle this situation and just serves to show the functionality.  
+This should actually be done using the TaskManager, but that's for a later section. Do note that dicer is actually 
+a taskmanager running on dummy...
+
+The cmd node has three more triggers, but those are for issuing commands instead of sending data.
+* `open` executed if on a (re)connection
+* `idle` executed when it becomes idle
+* `close` executed when it's closed
+
+We already mentioned that the dummy can be shutdown with S1:sd, let's use that to cause a chained shutdown...  
+1. First restart the dummy, don't start the regular one yet
+1. open a telnet connection to the dummy on port 24
+1. Send `raw:dummy` to notice the updates stopping
+1. Alter the xml for the regular one
+````xml
+    <stream id="dice" type="tcp">   
+        <address>localhost:4000</address>   
+        <cmd trigger="hello">dicer:stopd20s</cmd> <!-- send the text to stop getting the d20s upon connecting -->
+        <ttl>10s</ttl> <!-- because of no longer receiving data this will expire -->
+        <cmd trigger="wakeup">sd</cmd> <!-- and a d6 will be asked because of the ttl -->
+        <cmd trigger="close">sd</cmd>
+    </stream>
+````
+5. Start the regular one and open a telnet connection on port 23
+1. After about 10 seconds the first telnet will close and shortly after the second one 
+
+Again this is purely to show the functionality, every command that can be issued through the telnet can be used this way.  
+For example,the two nodes below have exactly the same end result:
+````xml
+<cmd trigger="open">ss:send,dicer,hello!</cmd> <!-- execute ss:send,dicer,hello! on connectino established -->
+<cmd trigger="hello">hello!</cmd> <!-- send hello! on connection established-->
+````
+Problem is that giving actual useful examples is hard because it involves components not seen yet...  
+* command a taskmanager to do something on opening or closing a connection (and something is an understatement)
+* email someone on connection loss or gain
+* send data to one device if another one is idle
+* ...
+
+But I think that it's clear what it can be used for...?
+
+### 2. Look at the received data
