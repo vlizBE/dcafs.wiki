@@ -472,8 +472,8 @@ So far we only received data from a stream, no transmissions yet.
 Sending data isn't anything special and certainly not 'kicking it up a notch' but the bit afterwards will be...
 
 Send streams (or ss) to get a list of available streams, this will return a list with currently only **S1:dice**  
-    * `S1:important` to send data to the dice stream  
-    * `ss:send,dice,unimportant` to send data to the dice stream
+    * `S1:important` to send important to the dice stream  
+    * `ss:send,dice,unimportant` to send unimportant to the dice stream
 
 As always, this has a couple of extras...
 * by default, the earlier defined eol is appended (so the first command actually send important\r\n)
@@ -509,7 +509,7 @@ A stream can have multiple of these cmd nodes and there are a couple trigger opt
   * `hello` to send something when upon (re)connecting
   * `wakeup` to send something when the connection has been idle
   
-Suggest we don't actually want to receive the d20s, but want a d6 every 5 seconds...
+Suppose we don't actually want to receive the d20s, but want a d6 every 5 seconds...
 The xml needs to be altered to (because there's no command to add cmd nodes yet)
 ````xml
     <stream id="dice" type="tcp">   
@@ -517,7 +517,7 @@ The xml needs to be altered to (because there's no command to add cmd nodes yet)
         <cmd trigger="hello">dicer:stopd20s</cmd> <!-- send the text to stop getting the d20s upon connecting -->
         <ttl>5s</ttl> <!-- because of no longer receiving data this will expire -->
         <cmd trigger="wakeup">dicer:rolld6</cmd> <!-- and a d6 will be asked because of the ttl -->
-        <!-- After receiving the d6 result, another 10s will trigger another ttl etc... -->
+        <!-- After receiving the d6 result, after  5s another ttl trigger etc... -->
     </stream>
 ````
 Then `ss:reload,dice` and d6 results should appear every 5 seconds.  
@@ -527,13 +527,13 @@ a taskmanager running on dummy...
 
 The cmd node has three more triggers, but those are for issuing commands instead of sending data.
 * `open` executed if on a (re)connection
-* `idle` executed when it becomes idle
+* `idle` executed when the ttl is passed
 * `close` executed when it's closed
 
 We already mentioned that the dummy can be shutdown with S1:sd, let's use that to cause a chained shutdown...  
 1. First restart the dummy, don't start the regular one yet
 1. open a telnet connection to the dummy on port 24
-1. Send `raw:dummy` to notice the updates stopping
+1. Send `raw:dummy` (in the dummy session) to notice the updates stopping
 1. Alter the xml for the regular one
 ````xml
     <stream id="dice" type="tcp">   
@@ -545,9 +545,10 @@ We already mentioned that the dummy can be shutdown with S1:sd, let's use that t
     </stream>
 ````
 5. Start the regular one and open a telnet connection on port 23
-1. After about 10 seconds the first telnet will close and shortly after the second one 
+1. Shortly after no more updates will appear in the dummy session   
+1. After about 10 seconds it will close and shortly after the regular one 
 
-Again this is purely to show the functionality, every command that can be issued through the telnet can be used this way.  
+Again this is purely to show the functionality, every command that can be issued through telnet can be used this way.  
 For example,the two nodes below have exactly the same end result:
 ````xml
 <cmd trigger="open">ss:send,dicer,hello!</cmd> <!-- execute ss:send,dicer,hello! on connectino established -->
