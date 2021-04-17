@@ -2,7 +2,7 @@
 The purpose of this (probably in the end very long) page is to slowly introduce the different components in dcafs and how to use them.
 The basis will be interacting with a dummy sensor that simulates rolling a d20 (a 20 sided die). Do note that that practicallity isn't the mean concern, showing what is (or isn't) possible is.  
 
-The dummy sensor is in fact just dcafs running a purpose made settings.xml and script, nothing in the source code was altered to make it possible so it should be independent of the version used, at the time of writing the version was 0.8.3.  
+The dummy sensor is in fact just dcafs running a purpose made settings.xml and script, nothing in the source code was altered to make it possible so it should be independent of the version used, at the time of writing the version was 0.8.3_N4.  
 How the dummy works will not be explained on this page (well, maybe at the end in an addendum or such but it's not a priority). Only thing that matters for now is that it's running a TCP server on port 4000.
 
 >Note: This guide assumes Java and a telnet client have been installed already.
@@ -18,7 +18,7 @@ To start of with a glossary:
 * forward: an object that receives data from a source, does something with it and then gives it to a writable
 
 ## Setup & startup
-1. Download latest prerelease version of decafs from the (releases)[https://github.com/vlizBE/dcafs/releases].
+1. Download latest prerelease version of decafs from the [prereleases](https://github.com/vlizBE/dcafs/releases).
 1. Extract it to a working folder, make a copy of it and rename that one to dummy
 1. Download the [Diceroller](examples/Diceroller.zip) package
 1. Extract the content into the dummy folder (eg. settings.xml should be on the same level as the .jar)
