@@ -697,8 +697,9 @@ For this to be possible, the generic must match the table format exactly.
 Exactly means:
 * the order of the columns nodes and generic nodes must match 
 * every column node must be represented in the generic, there are two exceptions handled
-  * timestamp columns normally filled by dcafs need to be mentioned with <filler>timestamp</filler>
-  * columns that have a fixed value must be represented by <filler>the_default_value</filler  
+  * timestamp columns normally filled by dcafs need to be mentioned with \<filler>timestamp</filler> 
+  * epoch columns normally filled by dcafs need to be mentioned with \<filler>epoch</filler> 
+  * columns that have a fixed value must be represented by \<filler>the_default_value</filler  
 - the generic converts the value to the matching column
 
 A generic that contains 'filler' nodes will always be considered exactly the same. Without such node
