@@ -162,6 +162,7 @@ For a full list of database related commands, use `dbm:?`
 The one we are interested in now is `dbm:addsqlite,id,filename`, filename is optional and the default is  id.sqlite inside the db subfolder.  
 So `dbm:addsqlite,diceresults`  
 >Created SQLite at db\diceresults.sqlite and wrote to settings.xml  
+
 And indeed in the settings.xml (with some added comments)  
 ```xml
     <databases>
@@ -185,7 +186,7 @@ The resulting changes to the xml, with filled in columnnames:
       <sqlite id="diceresults" path="db\diceresults.sqlite">
         <setup batchsize="30" flushtime="30s" idletime="-1"/>
         <table name="d20s">
-          <timestamp>timestmap</timestamp> <!-- columnname -> timestamp -->
+          <timestamp>timestamp</timestamp> <!-- columnname -> timestamp -->
           <integer>rolled</integer>  <!-- columnname -> rolled -->
         </table>
       </sqlite>
