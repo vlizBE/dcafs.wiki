@@ -1,9 +1,9 @@
 ## Introduction
 The purpose of this (probably in the end very long) page is to slowly introduce the different components in dcafs and how to use them.
-The basis will be interacting with a dummy sensor that simulates rolling a d20 (a 20 sided die). Do note that that practicallity isn't the mean concern, showing what is (or isn't) possible is.  
+The basis will be interacting with a dummy sensor that simulates rolling a d20 (a 20 sided die). Do note that practicality isn't the mean concern, showing what is (or isn't) possible is.  
 
-The dummy sensor is in fact just dcafs running a purpose made settings.xml and script, nothing in the source code was altered to make it possible so it should be independent of the version used, at the time of writing the version was 0.8.3_N4.  
-How the dummy works will not be explained on this page (well, maybe at the end in an addendum or such but it's not a priority). Only thing that matters for now is that it's running a TCP server on port 4000.
+The dummy sensor is in fact just dcafs running a purpose made settings.xml and script, nothing in the source code was altered to make it possible, so it should be independent of the version used, at the time of writing the version was 0.9.3.  
+How the dummy works will not be explained on this page (well, maybe at the end in an addendum or such, but it's not a priority). Only thing that matters for now is that it's running a TCP server on port 4000.
 
 >Note: This guide assumes Java and a telnet client have been installed already.
 
@@ -18,11 +18,11 @@ To start of with a glossary:
 * forward: an object that receives data from a source, does something with it and then gives it to a writable
 
 ## Setup & startup
-1. Download latest prerelease version of decafs from the [prereleases](https://github.com/vlizBE/dcafs/releases).
+1. Download the latest release version of decafs from the [releases](https://github.com/vlizBE/dcafs/releases).
 1. Extract it to a working folder, make a copy of it and rename that one to dummy
 1. Download the [Diceroller](examples/Diceroller.zip) package
-1. Extract the content into the dummy folder (eg. settings.xml should be on the same level as the .jar)
-1. Start both the regular and dummy dcafs (double click on their respective .jar files)
+1. Extract the content into the dummy folder (fe. settings.xml should be on the same level as the .jar)
+1. Start both the regular and dummy dcafs (double-click on their respective .jar files)
 1. A settings.xml should be generated (in the regular folder), open it with an editor which updates on external changes (fe. notepad++)
 > Note: Dummy can be accessed via telnet if needed, it's on port 24 instead of the standard 23. Dcafs refuses to start if there's a telnet active on port 23 to prevent duplicate instances running.
 
@@ -57,8 +57,8 @@ If there's something wrong there are three options:
 
 To explain the whole line:
 * TCP : It's a TCP connection
-* [dice|void] : The ID is dice and the label is void
-* localhost/127.0.0.1:4000 : The hostname is localhost, IP is 127.0.0.1 and we connected to port 4000
+* [dice|void] : The ID is dice, and the label is void
+* localhost/127.0.0.1:4000 : The hostname is localhost, IP is 127.0.0.1, and we connected to port 4000
 * 870ms : It has been 870ms since the last message was received
 * [-1s] : The stream is never considered idle, the term used for this period is ttl or 'Time to live'
 
@@ -69,7 +69,7 @@ Some examples:
 * `ss:alter,dice,label:newlabel` would change the label of the stream to newlabel
 
 There are more, but those are the most commonly used. 
-All of the above (starting up, connecting to a stream) generated a settings.xml that looks like this (without some of the comments):
+All the above (starting up, connecting to a stream) generated a settings.xml that looks like this (without some comments):
 ```xml
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <das>
@@ -159,7 +159,7 @@ the * wildcard, so `rtval:roll*` or `rtval:*lled` should also work.
 
 The code doesn't differ much between SQLite and a server, so we'll go with SQLite.  
 For a full list of database related commands, use `dbm:?`
-The one we are interested in now is `dbm:addsqlite,id,filename`, filename is optional and the default is  id.sqlite inside the db subfolder.  
+The one we are interested in now is `dbm:addsqlite,id,filename`, filename is optional, and the default is  id.sqlite inside the db subfolder.  
 So `dbm:addsqlite,diceresults`  
 >Created SQLite at db\diceresults.sqlite and wrote to settings.xml  
 
