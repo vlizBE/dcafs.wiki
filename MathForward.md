@@ -56,9 +56,9 @@ Easiest way is using a command through the telnet interface.
 
 mf:addblank,id,source  -> Create a blank math in the xml with the given id and optional source
 
-Applied to the problem, this becomes 'mf:addblank,degrees,raw:id:gps' will add the following node to the settings.xml.  
+Applied to the problem, this becomes 'mf:addblank,degrees,raw:gps' will add the following node to the settings.xml.  
 Degrees is the id we use to refer to the operations and data is the raw data from the gps.
->**Note:** raw:id:gps is explained in the Streampool section.
+>**Note:** raw:gps is explained in the Streampool section.
 ```xml
 <maths>
     <!-- Some info on what the test math does -->
