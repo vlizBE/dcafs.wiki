@@ -898,6 +898,9 @@ What should have been done is use the taskmanager for it, like below:
 <tasklist>
   <tasks>
       <task output="stream:dice" trigger="interval:5s">dicer:rolld6</task>
+      <!-- By default the initial delay is taken the same as the interval, so the first run is 5 seconds after start -->
+      <!-- Alternative is trigger="interval:1s,5s" etc to change the initial delay, mean use would be spreading multiple -->
+      <!-- interval tasks with the same interval -->
   </tasks>
 </tasklist>
 ```
@@ -908,13 +911,69 @@ this session to monitor the output and the first one to issue commands.
 
 If you ever forget the name of the taskmanager(s), use `tm:list` to get a list.
 As usual `tm:?` gives a list of all the available taskmanager commands. Furthermore, any task/tasket with an id, can be
-called from telnet using taskmanagerid:taskid/tasksetid.  
+called from telnet using tmid:taskid/tasksetid.
 To test this add the following task:
 ````xml
 <!-- This task has no trigger (just like a taskset) so it will only run when called -->
 <task id="getd100" output="stream:dice" >dicer:rolld100</task>
 ````
 Again, reload with `tm:reload,dicetm` (the other session output will stop briefly).  
-Now send `dicetm:getd100` to test if the addition causes a d100:x to appear in the other session.
+Now send `dicetm:getd100` to test if the addition causes a d100:x to appear in the other session or send `dicetm:?` to get
+an overview of all the tasks/tasksets in the taskmanager.
 
+If for example you want to request a d6,d20 and d100 with one command you'd make a taskset like this.
+```xml
+<taskset id="rollall" run="oneshot" info="Roll a d6, then a d20 and finally a d100">
+  <task output="stream:dice" trigger="delay:0s">dicer:rolld6</task>
+  <task output="stream:dice" trigger="delay:250ms">dicer:rolld20</task>
+  <task output="stream:dice" trigger="delay:500ms">dicer:rolld100</task>
+</taskset>
+```
+This introduces the second trigger 'delay' which just means 'wait the given time before execution'. A delay of 0s is
+the default in tasksets, but for readability it's advised to add it anyway.  
 
+This above taskset could be called with `dicetm:rollall`.   
+Or you could combine the two and have the above on an interval of 5s.
+```xml
+<task output="output:system" trigger="interval:5s">task:rollall</task>
+<!-- Output system is used to signify that the value is a command or a reference to another task(set) -->
+````
+And a last basic example: 
+````xml
+<task output="email:admin" trigger="delay:5s">DCAFS booted;Nothing else to say...</task>
+<!-- This will send an email to admin 5s after startup, subject of the email is DCAFS booted and the content 'Nothing...' -->
+````
+
+Going back to: 
+````xml
+    <stream id="dice" type="tcp">   
+        <address>localhost:4000</address>     
+        <cmd trigger="wakeup">dicer:rolld6</cmd>
+    </stream>
+````
+Dummy has a taskmanager called 'dicer' and 'rolld6' is a task from it..
+````xml
+<task id="rolld6" output="stream:dummy" >d6:@rand6</task>
+````
+
+This is the minimum knowledge you need to use the taskmanager, but this is just brushing the surface...  
+This introduced:
+* triggers: interval and delay
+* output: stream, system and output
+
+Still to show:
+* triggers: while, retry, time
+* output: log, manager
+* Other attributes
+  * req, to verify something before execution
+  * check, the verify something after execution
+  * link, to link the result of this task to another one
+  * state, to limit the execution on a state
+* Other functionality
+  * For the email output, the content can also be a command as if it was send via telnet
+````xml
+<task output="email:admin" trigger="delay:5s">DCAFS booted;st</task>
+<!-- Same as before, but now the content is the result of the st command...  -->
+````
+To get a full overview of all the capabilities check the [reference guide](taskmanager).    
+In later chapters some of this will be introduced. 
