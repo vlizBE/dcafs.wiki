@@ -76,7 +76,7 @@ All the above (starting up, connecting to a stream) generated a settings.xml tha
   <settings>
     <mode>normal</mode>
     <!-- Settings related to the telnet server -->
-    <telnet port="23" title="DAS"/> <!-- The telnet server is available on port 23 and the title presented is DAS
+    <telnet port="23" title="dcafs"/> <!-- The telnet server is available on port 23 and the title presented is DAS
   </settings>
   <streams>
     <!-- Defining the various streams that need to be read -->
@@ -228,8 +228,6 @@ Here the earlier seen alias is returned. In order for the table to make the quer
 Generics take this in account and that's why it will always append table name in front of the value name.  
 Do note that the alias can be altered, but that will be used in the next chapter.
 
-
-
 ### 5. What if...
 
 This section will make small changes to the previous setup, mainly to show small variations. 
@@ -240,13 +238,13 @@ It's called rollover (db rolls over to the next), the command for it `dbm:addrol
 * id is the SQLite id
 * count is the amount of unit to rollover on
 * unit is the time period of the count, options are minute, hour, day, week, month, year
-* pattern is the text that is added in front of .sqlite of the filename allows for datetime patters.
+* pattern is the text that is added in front of .sqlite of the filename, and allows for datetime patters.
 
-So as an example a monthly rollover: `dbm:addrollover,diceresults,1,month,_yyyyMM` will result in.  
+So as an example a monthly rollover: `dbm:addrollover,diceresults,1,month,_yyyyMM`.  
 To apply it: `dbm:reload,diceresults` (but note that you'll lose the queries in the buffer)
 ```xml
     <databases>
-      <sqlite id="diceresults" path="db\diceresults.sqlite">
+      <sqlite id="diceresults" path="db\diceresults.sqlite"> <!-- fe. db\diceresults_2021_05.sqlite -->
         <rollover count="1" unit="month">yyyy_MM</rollover>
         <setup batchsize="30" flushtime="30s" idletime="-1"/>
         <table name="d20s">
@@ -286,15 +284,15 @@ All the rest is the same as the SQLite. (meaning adding the table and using the 
 
 Congratulations, you found a bug! Or made a typo...  
 If you suspect a bug, check the subfolder 'logs' it should contain a dated errorlog and a single info.log. Both might give a hint on what went wrong. 
-If this doesn't help, create an issue about it (and maybe attach those logs) and i'll look into it.
+If this doesn't help, create an [issue](https://github.com/vlizBE/dcafs/issues) about it (and maybe attach those logs) and i'll look into it.
 
 #### I have a table and want the generic?
 
 Sure, that's possible and might actually be easier in some cases.
-It's explained the other way around because that explains the workings better (i think).
+It's explained the other way around because that explains the workings better (I think).
 
 Suggest you have the database up and running, and the table d20s defined.
-There's even a command for it  `gens:fromtable,dbid,dbtable,gen id(,delimiter)` delimiter is default ','.  
+There a command for it  `gens:fromtable,dbid,dbtable,gen id(,delimiter)` delimiter is default ','.  
 So in this case this would be `gens:fromtable,diceresults,d20s,dice,:`
 
 This results in :
@@ -348,7 +346,7 @@ This is a really short intro into FilterForward, check the dedicated wiki page f
 So we managed to cheat, but it's way to easy to spot, so we'll make it harder...
 First we'll add another filter that keeps the ones below 10 `ff:addshort,lowroll,raw:dice,maxlength:5`
 
-Next issue the command `mf:?` to get an overview on the MathForward. This component allows to apply mathematical formulas
+Next use the command `mf:?` to get an overview on the MathForward. This component allows applying mathematical formulas
 on any part of the received data. 
 
 There's no short way (like filter) yet. So start with `mf:addblank,id,source` this becomes:  
@@ -363,12 +361,12 @@ Below is how it will look in xml.
     </math>
   </maths>
 ````
-Just like the filter, we'll need to alter the delimiter first:
+Just like the filter, we'll need to alter the delimiter first (two options):
 1. With a command `mf:alter,improve,delim::` (delimiter:: would have worked to)
 2. Altering the xml and reloading the math with `mf:reload,improve`
 
-Ok so now the math should get the data and be able to split it properly. You could use `math:improve` to see that this
-matches the filter output, but nothing changed yet. 
+Ok, so now the math should get the data and be able to split it properly. You could use `math:improve` to see that this
+matches the filter output, because nothing changed yet. 
 
 Next up is added an operation to it with `mf:addop,id,op` op is the formula that you want to apply to the split data. 
 Do note that like java, the first element has index 0. So i0=d20 and i1=roll
@@ -377,7 +375,7 @@ So let us cheat a little and increase all values with 5: `mf:addop,improve,i1=i1
 So now if we use `math:improve` and `filter:cheat` you should see an update every second and never a value below 6.
 Just like filter, to make sure our cheats are also stored in the database, alter the label 
 `mf:alter,improve,label:generic:dice`.  
-As a reminder, send two empty commands to stop the rolls from appearing. 
+As a reminder, send (up to) two empty commands to stop the rolls from appearing. 
 
 Now the final xml node should look like this:
 ````xml
@@ -398,7 +396,8 @@ lower priority than / and * (who share priority). So 5+2*4 will be 13 and not 28
 * Both Scientific notation (15E2) and hexadecimal (0xFF) are allowed in both data received and op's.  
 
 There's no function (yet) for logical operations in MathForward nor FilterForward, so that's it for cheating...
-It still might be obvious that 1 to 5 never appear but there's little that can be done about that (for now).
+It still might be obvious that 1 to 5 never appear but there's little that can be done about that (for now), besides
+its random, so we might just be lucky.
 
 ### 7. Summary
 
@@ -415,7 +414,8 @@ It still might be obvious that 1 to 5 never appear but there's little that can b
 #### About dataflow
 
 A major aspect of dcafs is the concept of source and writable. Source means 'it can provide data' while writable means 
-'it can accept data'. Most components are both, when the raw data was provided to the filter, the stream was the source, and the filter the writable (which in turn became a source).  
+'it can accept data'. Most components are both, when the raw data was provided to the filter, the stream was the source, 
+and the filter the writable (which in turn became a source).  
 Everytime you want to see data in telnet, that interface acts as a writable.   
 Not that it matters for the user, but for example a filter will only request data from its source if it has a writable for the
 filtered data. 
@@ -445,7 +445,7 @@ Bonus!
   wildcard so `cmds:s*` should only give the ones starting with s.
 * Using the up arrow (and seeing weird symbols in the telnet) and sending this, repeats the last command.
 
-## B. Lets kick it up a notch
+## B. Let's kick it up a notch
 
 Now that we got the basics looked at, we'll expand on it. 
 
@@ -472,9 +472,10 @@ It's up to the user to add these or not (if using the defaults).
     <serialsettings>19200,8,1,,none</serialsettings> <!-- by default, baudrate is 19200 with 8 databits,one stopbit and no parity -->
 </stream>
 ````
+This also means that the evidence of the earlier cheating is present in the log files...
 
 So far we only received data from a stream, no transmissions yet.  
-Sending data isn't anything special and certainly not 'kicking it up a notch' but the bit afterwards will be...
+Sending data isn't anything special and certainly not 'kicking it up a notch', but the bit afterwards will be...
 
 Send streams (or ss) to get a list of available streams, this will return a list with currently only **S1:dice**  
     * `S1:important` to send important to the dice stream  
@@ -505,13 +506,13 @@ The dicer accepts more commands, to test them out first send `S1:dicer:!!` so th
 
 (send `!!` to go back to normal)
 
-Next up will introduce a triggered one which is also the final node for the stream. 
+Next up will introduce a triggered option which is also the final node for the stream. 
 ````xml
 <cmd trigger="">data</cmd>
 ````
 A stream can have multiple of these cmd nodes and there are a couple trigger options. 
 * To send data
-  * `hello` to send something when upon (re)connecting
+  * `hello` to send something upon (re)connecting
   * `wakeup` to send something when the connection has been idle
   
 Suppose we don't actually want to receive the d20s, but want a d6 every 5 seconds...
@@ -526,32 +527,33 @@ The xml needs to be altered to (because there's no command to add cmd nodes yet)
     </stream>
 ````
 Then `ss:reload,dice` and d6 results should appear every 5 seconds.  
-Just to be sure, this is not the proper way to handle this situation and just serves to show the functionality.  
+Just to clarify, this is not the proper way to handle this situation and just serves to show the functionality.  
 This should actually be done using the TaskManager, but that's for a later section. Do note that dicer is actually 
 a taskmanager running on dummy...
 
-The cmd node has three more triggers, but those are for issuing commands instead of sending data.
+The cmd node has four more triggers, but those are for issuing commands instead of sending data.
 * `open` executed if on a (re)connection
 * `idle` executed when the ttl is passed
+* `!idle` executed when idle is resolved
 * `close` executed when it's closed
 
 We already mentioned that the dummy can be shutdown with S1:sd, let's use that to cause a chained shutdown...  
 1. First restart the dummy, don't start the regular one yet
-1. open a telnet connection to the dummy on port 24
+1. Open a telnet connection to the dummy on port 24
 1. Send `raw:dummy` (in the dummy session) to notice the updates stopping
 1. Alter the xml for the regular one
 ````xml
     <stream id="dice" type="tcp">   
         <address>localhost:4000</address>   
         <cmd trigger="hello">dicer:stopd20s</cmd> <!-- send the text to stop getting the d20s upon connecting -->
-        <ttl>10s</ttl> <!-- because of no longer receiving data this will expire -->
-        <cmd trigger="wakeup">sd</cmd> <!-- and a d6 will be asked because of the ttl -->
-        <cmd trigger="close">sd</cmd>
+        <ttl>6s</ttl> <!-- because of no longer receiving data this will expire -->
+        <cmd trigger="wakeup">sd</cmd> <!-- and a shutdown will be asked because of the ttl -->
+        <cmd trigger="close">sd</cmd> <!-- which in turn will trigger a 'close' that will shutdown this instance -->
     </stream>
 ````
 5. Start the regular one and open a telnet connection on port 23
 1. Shortly after no more updates will appear in the dummy session   
-1. After about 10 seconds it will close and shortly after the regular one 
+1. After about 6 seconds it will close and shortly after the regular one 
 
 Again this is purely to show the functionality, every command that can be issued through telnet can be used this way.  
 For example,the two nodes below have exactly the same end result:
@@ -565,156 +567,202 @@ Problem is that giving actual useful examples is hard because it involves compon
 * send data to one device if another one is idle
 * ...
 
-But I think that it's clear what it can be used for...?
+But, I assume that it's clear what it can be used for...?
 
 ### 2. Generics and databases revisited
 
-What was shown so far was when there's a simple one-to-one relationship with a table and a generic.  
-Which is the easiest situation, for which below suffices (but could still be improved).
-````xml
-  <databases>
-    <sqlite id="diceresults" path="db\diceresults.sqlite">
-      <setup batchsize="30" flushtime="30s" idletime="-1"/>
-      <table name="d20s">
-        <timestamp>timestamp</timestamp>
-        <integer>rolled</integer>  
-      </table>
-    </sqlite>
-  </databases>
-  <generics>
-      <generic delimiter=":" id="dice" dbid="diceresults" table="d20s">
-          <integer index="1">rolled</integer>
-      </generic>
-  </generics>
- ````
-Often it won't be that easy or straightforward...
+What was shown so far was when dcafs needs to figure out the relationship between a table and a generic.  
+Which has the advantage of being easy to explain, but it's not the most performant option.
 
-#### What if the table isn't filled with a single generic?
+Next a couple of alternative scenario's will be shown.
 
-We'd want to kow where we rolled the 20's, so let's store the position received from a gps.  
-We won't bother with how we got the data into the gps generic, let's just assume it does.  
+#### What if there are multiple tables/generics?
 
-Earlier we saw that the presence of the dbid attribute is wat actually triggers a database insert. So this should be omitted 
-in the gps generic.
+We are also interested in the results of rolling a d6 (6 sided dice) and want to store that in another table.  
+So first close dcafs and dummy, delete the diceresults.sqlite file and overwrite the xml to match the one below.  
+Anything new/added will be explained in the comments.
 
 ````xml
-  <databases>
-    <sqlite id="diceresults" path="db\diceresults.sqlite">
-      <setup batchsize="30" flushtime="30s" idletime="-1"/>
-      <table name="d20s">
-        <timestamp>timestamp</timestamp>
-        <real>latitude</real>
-        <real>longitude</real>
-        <integer>rolled</integer>
-      </table>
-    </sqlite>
-  </databases>
+<das>
+    <settings>
+        <mode>normal</mode>
+        <!-- Settings related to the telnet server -->
+        <telnet port="23" title="dcafs"/>
+        <databases>
+            <sqlite id="diceresults" path="db\diceresults.sqlite">
+                <setup batchsize="10" flushtime="10s" idletime="-1"/>
+                <table name="d20s">
+                    <timestamp>timestamp</timestamp>
+                    <integer>rolld20</integer> <!-- column added to store the d6 -->
+                </table>
+                <table name="d6s"> <!-- Add an extra table for d6s -->
+                    <timestamp>timestamp</timestamp>
+                    <integer>rolld6</integer>
+                </table>
+            </sqlite>
+        </databases>
+    </settings>
+    <stream id="dice" type="tcp">
+        <address>localhost:4000</address>
+        <cmd trigger="hello">dicer:rolld6s</cmd> <!-- We also want to receive d6 results -->
+    </stream>
+    <filters>
+        <filter id="d20s" src="raw:dice" label="generic:d20" type="start">d20</filter> <!-- redirect the d20's -->
+        <filter id="d6s" src="raw:dice"  label="generic:d6"  type="start">d6</filter> <!-- redirect the d6's -->
+    </filters>
   <generics>
-      <generic delimiter=":" id="dice" dbid="diceresults" table="d20s">
-          <integer index="1">rolled</integer>
+      <generic delimiter=":" id="d20" dbid="diceresults" table="d20s">
+          <integer index="1">rolld20</integer>
       </generic>
-      <generic delimiter="," id="gps" table="d20s">
-        <real index="1">longitude</real>
-        <real index="2">latitude</real>
+      <generic delimiter=":" id="d6" dbid="diceresults" table="d6s">
+        <integer index="1">rolld6</integer>
       </generic>
   </generics>
+</das>  
  ````
+Start both dummy and then dcafs again.
+
 What will happen:
- * when the dice generic is called (and the data processed)
-   * it will trigger the database to create an insert 
-   * this will cause the table to look in the rtvals collection for matching values
-   * if everything is found (so d20s_rolled,d20s_latitude,d20s_longitude) a statement will be build
+ * The dummy will be asked to also send d6 results over the same connection
+ * Filters will make sure that the results are given to the correct generic
+ * when d20 generic is called:
+   * the result will be added to rtvals as d20s_rolld20
+   * it will trigger diceresults.d20s to create a statement
+   * this will cause the table to look in the rtvals collection for d20s_rolld20
+   * if found, it will be used. If not, it will use null instead.
    * the statement will be put in the buffer
-* when the gps generic is called (and the data processed)
-  * d20s_longitude and d20s_latitude will be updated in the rtvals collection
+* When the d6 generic is called it will be pretty much the same except for the other table and rtval
 
-If the gps generic should be the trigger, just move the dbid to it. If both generics have the dbid attribute, both will 
-trigger a database insert. 
-> **Note:** This is important if a device sends multiple data lines that are processed by multiple generics, if the first message
-> triggers the insert, this will be using 'old' data because the following messages weren't processed yet.  
-> An example would be a GPS, this sends ZDA (timestamp), GGA (position) and VTG (speed) if the order is ZDA,GGA,VTG then 
-> the VTG generic should be the trigger!
+So the above should be anything new, next changes will be made.
 
-#### What if position should also be written to a table?
-Suppose the database changes to this
-````xml
-    <sqlite id="diceresults" path="db\diceresults.sqlite">
-      <setup batchsize="30" flushtime="30s" idletime="-1"/>
-      <table name="d20s">
-        <timestamp>timestamp</timestamp>
-        <real>latitude</real>
-        <real>longitude</real>
-        <integer>rolled</integer>
-      </table>
-      <table name="rtk">
-        <timestamp>timestamp</timestamp>
-        <real>latitude</real>
-        <real>longitude</real>
-      </table>
-    </sqlite>
-````
-This won't work because there's no rtk_latitude nor rtk_longitude in the current rtvals collection which the rtk table needs.
-Here is where the alias comes in.
-````xml
-    <sqlite id="diceresults" path="db\diceresults.sqlite">
-      <setup batchsize="30" flushtime="30s" idletime="-1"/>
-      <table name="d20s">
-        <timestamp>timestamp</timestamp>
-        <real alias="rtk_latitude">latitude</real>
-        <real alias="rtk_longitude">longitude</real>
-        <integer>rolled</integer>
-      </table>
-      <table name="rtk">
-        <timestamp>timestamp</timestamp>
-        <real>latitude</real>
-        <real>longitude</real>
-      </table>
-    </sqlite>
-    <!-- We'll change the generic to write to the new table -->
-    <generic delimiter="," id="gps" dbid="diceresults" table="rtk">
-        <real index="1">longitude</real>
-        <real index="2">latitude</real>
-    </generic>
-````
-So alias is looked for in the rtvals collection, suppose you don't want to store in a gps table... then below will work just fine.
-````xml
-<table>
-    <timestamp>timestamp</timestamp>
-    <real alias="lat">latitude</real>
-    <real alias="lon">longitude</real>
-    <integer>rolled</integer>
-</table>
+#### What if there's only a single table?
 
-<generic delimiter="," id="gps">
-    <real index="1">lon</real>
-    <real index="2">lat</real>
-</generic>
+Suppose the table actually looked like this.
+````xml
+    <table name="rolls">
+        <timestamp>timestamp</timestamp>
+        <integer>rolld20</integer>
+        <integer>rolld6</integer> <!-- column added to store the d6 -->
+    </table>
 ````
+At the moment each generic triggers a write to its own table, but now those need to be combined.  
+One way to do this is below.
+````xml
+    <generics>
+        <generic delimiter=":" id="d20" dbid="diceresults" table="rolls">
+            <integer index="1">rolld20</integer>
+        </generic>
+        <generic delimiter=":" id="d6"  table="rolls">
+            <integer index="1">rolld6</integer>
+        </generic>
+    </generics>
+````
+If the d6 generic should be the trigger, just move the dbid to it. If both generics have the dbid attribute, both will 
+trigger a database insert.  
+This means that the rolls written to the database will be the ones that are currently in the rtvals collection and the
+timestamp will refer to the roll that initiated the trigger!
+
+An alternative way that does exactly the same thing uses the 'alias' functionality.
+````xml
+    <table name="rolls">
+        <timestamp>timestamp</timestamp>
+        <integer>rolld20</integer>
+        <integer alias="rolld6">rolld6</integer> <!-- Instead of looking for rolls_rolld6 look for rolld6 -->
+    </table>
+
+    <generics>
+        <generic delimiter=":" id="d20" dbid="diceresults" table="rolls">
+            <integer index="1">rolld20</integer>
+        </generic>
+        <generic delimiter=":" id="d6">
+            <integer index="1">rolld6</integer> <!-- No table defined, so stored as 'rolld6' instead -->
+        </generic>
+    </generics>
+````
+> **Note:** If multiple generics should be used for the same table with data from the same sensor it's not guaranteed 
+> that the order the data arrives is the order that the generics are triggered if the processing of one message takes
+> longer than the other one because processing happens multithreaded.
+
+The main purpose of alias is allowing overlap between multiple tables. Like the situation below.
+````xml
+    <table name="rolls">
+        <timestamp>timestamp</timestamp>
+        <integer>rolld20</integer>
+        <integer alias="d6s_rolld6">rolld6</integer> <!-- Instead of looking for rolls_rolld6 look for d6s_rolld6 -->
+    </table>
+    <table name="d6s"> <!-- Add an extra table for d6s -->
+        <timestamp>timestamp</timestamp>
+        <integer>rolld6</integer>
+    </table>
+    <generics>
+        <generic delimiter=":" id="d20" dbid="diceresults" table="rolls">
+            <integer index="1">rolld20</integer>
+        </generic>
+        <generic delimiter=":" id="d6" dbid="diceresults" table="d6s">
+            <integer index="1">rolld6</integer> <!-- Table defined, so stored as d6s_rolld6 in the rtvals -->
+        </generic>
+    </generics>
+````
+The above will write to both tables.
 
 #### So database looks in the rtvals collection, can't generic just give the data instead?
 Yes, but only in specific cases (which should be clear because of the examples). 
-For this to be possible, the generic must match the table format exactly.
+For this to be possible, the generic must match the table format **exactly**.
 
 Exactly means:
 * the order of the columns nodes and generic nodes must match 
-* every column node must be represented in the generic, there are two exceptions handled
-  * timestamp columns normally filled by dcafs need to be mentioned with \<filler>timestamp</filler> 
-  * epoch columns normally filled by dcafs need to be mentioned with \<filler>epoch</filler> 
-  * columns that have a fixed value must be represented by \<filler>the_default_value</filler  
-- the generic converts the value to the matching column
-
-A generic that contains 'filler' nodes will always be considered exactly the same. Without such node
+* every column node must be represented in the generic, there are multiple exceptions handled using filler nodes in 
+case the received data doesn't contain everything.
+````xml
+<filler>timestamp</filler> <!-- generic builds the string representation of the date -->
+<filler>epoch</filler> <!-- generic determines the epoch seconds -->
+<filler>localdt</filler> <!--generic passes a datetime object with local timezone info -->
+<filler>utcdt</filler> <!-- generic passes a datetime object with utc timezone info -->
+<filler>any_other_words</filler> <!-- generic passes whatever is given -->
+````  
+A generic that contains 'filler' nodes will always be considered exact. Without such node
 the attribute 'exact' must be set to 'yes' (or true or 1).
+
+Using the above fillers, the generic's from the last example can be changed to:
+````xml
+<generics>
+    <generic delimiter=":" id="d20" dbid="diceresults" table="rolls">
+        <filler>timestamp</filler> <!-- so the value in the statement will be fe '2021-05-11 10:20:30.400' -->
+        <integer index="1">rolld20</integer>
+    </generic>
+    <generic delimiter=":" id="d6" dbid="diceresults" table="d6s">
+        <filler>utcdt</filler> <!-- alternatively SQLite will convert the given object to '2021-05-11T10:20:30.400' -->
+        <integer index="1">rolld6</integer> 
+    </generic>
+</generics>
+````
 
 #### What if the column needs a value that isn't always present?
 
 That is done with the def attribute in the columnode.  
-If the corresponding rtval isn't found def will be used instead.
+If the corresponding rtval isn't found def will be used instead (if no def is defined, this will be null).
 ````xml
-<table>
+    <table name="rolls">
     <timestamp>timestamp</timestamp>
-    <real alias="lat">latitude</real>
-    <real alias="lon">longitude</real>
-    <integer def="20">rolled</integer>
+    <integer>rolld20</integer>
+    <integer def="6">rolld6</integer> <!-- column added to store the d6 -->
 </table>
 ````
+
+#### Anything else?
+
+Well...  
+If you have two (or more) databases (for redundancy) then a single generic can write to all of them...
+The dbid attribute allows multiple id's separated with , like below. The only requirement is that the table names match.
+````xml
+<generics>
+    <generic delimiter=":" id="d20" dbid="diceresults,backupresults" table="rolls">
+        <filler>timestamp</filler> <!-- so the value in the statement will be fe '2021-05-11 10:20:30.400' -->
+        <integer index="1">rolld20</integer>
+    </generic>
+</generics>
+````
+This pretty much covers it (for now).
+
+### 3. Emails
+
