@@ -76,7 +76,7 @@ All the above (starting up, connecting to a stream) generated a settings.xml tha
   <settings>
     <mode>normal</mode>
     <!-- Settings related to the telnet server -->
-    <telnet port="23" title="dcafs"/> <!-- The telnet server is available on port 23 and the title presented is DAS
+    <telnet port="23" title="dcafs"/> <!-- The telnet server is available on port 23 and the title presented is dcafs -->
   </settings>
   <streams>
     <!-- Defining the various streams that need to be read -->
@@ -764,9 +764,11 @@ The dbid attribute allows multiple id's separated with , like below. The only re
 ````
 This pretty much covers it (for now).
 
-## C. Back to more basics
+## C. Beyond the basics
 
-### 1. Emails
+In contrast to the earlier basics, these components might see frequent use but might just as well be not used at all.
+
+### 1. EmailWorker
 
 It's possible to send emails using smtp or connect to an imap server.  
 When sending `email:?` you'll get the following response:
@@ -816,3 +818,103 @@ It can be used in a couple more cases, but those will be covered as examples in 
 For more info, it's also possible to read ther [reference guide](emailworker).
 
 ### 2. TaskManager
+
+One of the main components of dcafs is the taskmanager functionality.
+
+Reset the settings.xml back to this and restart dcafs:
+```xml
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<das>
+  <settings>
+    <mode>normal</mode>
+    <!-- Settings related to the telnet server -->
+    <telnet port="23" title="dcafs"/> <!-- The telnet server is available on port 23 and the title presented is DAS-->
+  </settings>
+  <streams>
+    <!-- Defining the various streams that need to be read -->
+    <stream id="dice" type="tcp">
+      <eol>crlf</eol> <!-- Messages should end with \r\n or carriage return + line feed -->
+      <address>localhost:4000</address> <!-- In the address, both ipv4 and hostname are accepted IPv6 is wip -->
+    </stream>
+  </streams>
+</das>
+```
+
+Back in the telnet interface, send `tm:addblank,dicetm` to create an empty taskmanager called dicetm.
+> Tasks script created, use tm:reload,dicetm to run it.
+
+In the settings.xml the following line has been added.
+```xml
+<taskmanager id="dicetm">scripts\dicetm.xml</taskmanager>
+```
+If you check the scripts' folder, a file dicetm.xml should be present with the following content which serves as both a
+'blank' starting script and basic explanation.
+```xml
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<tasklist>
+  <!-- Any id is case insensitive -->
+  <!-- Reload the script using tm:reload,dicetm -->
+  <!-- If something is considered default, it can be omitted -->
+  <!-- There's no hard limit to the amount of tasks or tasksets -->
+  <!-- Task debug info has a separate log file, check logs/taskmanager.log -->
+  <!-- Tasksets are sets of tasks -->
+  <tasksets>
+    <!-- Below is an example taskset -->
+    <taskset id="example" run="oneshot" info="Example taskset that says hey and bye">
+      <task output="log:info">Hello World from dicetm</task>
+      <task output="log:info" trigger="delay:2s">Goodbye :(</task>
+    </taskset>
+    <!-- run can be either oneshot (start all at once) or step (one by one), default is oneshot -->
+  </tasksets>
+  <!-- Tasks are single commands to execute -->
+  <tasks>
+    <!-- Below is an example task, this will be called on startup or if the script is reloaded -->
+    <task output="system" trigger="delay:1s">taskset:example</task>
+    <!-- This task will wait a second and then start the example taskset -->
+    <!-- A task doesn't need an id but it's allowed to have one -->
+    <!-- Possible outputs: stream:id , system (default), log:info, email:ref, manager -->
+    <!-- Possible triggers: delay, interval, while, -->
+    <!-- For more extensive info and examples, check Reference Guide - Taskmanager in the manual -->
+  </tasks>
+</tasklist>
+```
+To activate it use `tm:reload,dicetm`, if you check the info.log file the 'Hello world from dicetm' and 'Goodbye :(' should
+both be added after a couple of seconds. 
+
+A while back this was given as an option to get a d6 roll every 5 seconds.
+````xml
+    <stream id="dice" type="tcp">   
+        <address>localhost:4000</address>
+        <ttl>5s</ttl> <!-- because of no longer receiving data this will expire -->
+        <cmd trigger="wakeup">dicer:rolld6</cmd> <!-- and a d6 will be asked because of the ttl -->
+        <!-- After receiving the d6 result, after  5s another ttl trigger etc... -->
+    </stream>
+````
+It was also stated that this wasn't the best way to solve it. 
+What should have been done is use the taskmanager for it, like below:
+
+```xml
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<tasklist>
+  <tasks>
+      <task output="stream:dice" trigger="interval:5s">dicer:rolld6</task>
+  </tasks>
+</tasklist>
+```
+
+So enabling this with `tm:reload,dicetm`.   
+Next open a second telnet session and send `raw:dice`. You should see a d6:x appear once every 5 or so d20:x. We'll use
+this session to monitor the output and the first one to issue commands.
+
+If you ever forget the name of the taskmanager(s), use `tm:list` to get a list.
+As usual `tm:?` gives a list of all the available taskmanager commands. Furthermore, any task/tasket with an id, can be
+called from telnet using taskmanagerid:taskid/tasksetid.  
+To test this add the following task:
+````xml
+<!-- This task has no trigger (just like a taskset) so it will only run when called -->
+<task id="getd100" output="stream:dice" >dicer:rolld100</task>
+````
+Again, reload with `tm:reload,dicetm` (the other session output will stop briefly).  
+Now send `dicetm:getd100` to test if the addition causes a d100:x to appear in the other session.
+
+
