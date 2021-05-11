@@ -1,5 +1,3 @@
-## MathForward <a name="mathforward"></a>
-
 Being a **forward** means that it can receive data from one or more sources do something with it 
 and provide the resulting data as a source for multiple targets. 
 
