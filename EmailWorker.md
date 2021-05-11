@@ -71,4 +71,4 @@ so that the address isn't considered spam nor considered from a non-admin user (
 * To add a permission use `email:addallow,from,cmd(,isRegex)`
   * Example: allow 'superuser' to use admin commands: `email:addallow,superuser,admin:.*,true`
 * To deny a user the use of a certain command `email:adddeny,from,cmd(,isRegex)`
-  * Example: deny'superuser' to add anything: `email:adddeny,superuser,.*:add.*,true`
+  * Example: deny 'superuser' to add anything: `email:adddeny,superuser,.*:add.*,true`
