@@ -96,16 +96,16 @@ $GPGGA,095835.147,**51.7077183**,N,**2.46127866**,E,1,,,-3.6,M,,,,*0E
 
 #### Commands
 
-mf:addblank,id,source  -> Create a blank math in the xml with the given id and optional source
-mf:addop,id,index=equation -> Add an operation to the given math that writes the result to the given index
-mf:addsource,id,source -> Add the given source to the id
-mf:reload,id -> Reload the given id
+`mf:addblank,id,source` Create a blank math in the xml with the given id and optional source  
+`mf:addop,id,index=equation` Add an operation to the given math that writes the result to the given index  
+`mf:addsource,id,source` Add the given source to the id  
+`mf:reload,id` Reload the given id  
 
-mf:list -> List all the available maths and their operations
-mf:debug,on/off -> Turn debugging on or off this will show how the op's are executed
-mf:test,id,data -> Give data to test it
+`mf:list` List all the available maths and their operations  
+`mf:debug,on/off` Turn debugging on or off this will show how the op's are executed  
+`mf:test,id,data` Give data to test it  
 
-mf:scratchpad,id,value -> Write the given value to the scratchpad of the given id (or all if id = *)
+`mf:scratchpad,id,value` Write the given value to the scratchpad of the given id (or all if id = *)  
 
 #### Additional functionality
 
