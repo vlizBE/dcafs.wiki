@@ -764,5 +764,55 @@ The dbid attribute allows multiple id's separated with , like below. The only re
 ````
 This pretty much covers it (for now).
 
-### 3. Emails
+## C. Back to more basics
 
+### 1. Emails
+
+It's possible to send emails using smtp or connect to an imap server.  
+When sending `email:?` you'll get the following response:
+> No EmailWorker defined (yet), use email:addblank to add blank to xml.  
+
+So `email:addblank` will add the following section to the settings.xml (without the additional comments).  
+These need to be altered to match the server used.
+> Note: You don't need to define both. If no email need to be received, just delete that node.
+````xml
+    <email>
+      <!-- Settings related to sending -->
+      <outbox> 
+        <server pass="" port="993" ssl="yes" user="">host/ip</server>
+        <from>das@email.com</from> <!-- The email address that will show up in the 'from' field -->
+        <zip_from_size_mb>3</zip_from_size_mb> <!-- Attachments larger than this size will be zipped -->
+        <delete_rec_zip>yes</delete_rec_zip> <!-- If a received zip should be deleted after unpacking -->
+        <max_size_mb>10</max_size_mb> <!-- Zipped files larger than this amount WONT be send -->
+      </outbox>
+      <!-- Settings for receiving emails -->
+      <inbox>
+        <server pass="" port="465" ssl="yes" user="">host/ip</server>
+        <checkinterval>5m</checkinterval> <!-- How often should the worker check for new emails -->
+          <!-- If an email was received, the interval will temporary decrease to about a third of what was set -->
+          <!-- this is done to quicker reply to follow ups -->
+      </inbox>
+      <!-- Add entries to the emailbook below -->
+      <book> <!-- This is a list of known contact for the instance, only emails mentioned here can issue commands -->
+         <entry ref="admin">admin@email.com,anotheradmin@email.com</entry>
+         <entry ref="scientist">user@email.com</entry>
+      </book>
+    </email>
+````
+Once altered, use `email:reload` to make it active and then the command `email:?` becomes available. 
+
+The only command we are interested in for now is `email:send,to,subject,content`.
+
+A simple use case might be wanted to be informed if a certain device goes idle:
+````xml
+    <stream id="dice" type="tcp">   
+        <address>localhost:4000</address>        
+        <ttl>6s</ttl> <!-- because of no longer receiving data this will expire -->
+        <!-- send an email to admin to inform about ttl being passed -->    
+        <cmd trigger="idle">email:send,admin,Dice idle,No data received for 6s</cmd>      
+    </stream>
+````
+It can be used in a couple more cases, but those will be covered as examples in further chapters.  
+For more info, it's also possible to read ther [reference guide](emailworker).
+
+### 2. TaskManager
