@@ -31,12 +31,12 @@ The GGA string received from a GPS contains coordinates in degrees minutes while
 Consider the following data received from a GPS:  
 $GPGGA,095835.147,5104.24631,N,00227.67672,E,1,,,-3.6,M,,,,*0E
 
-Splitting this on , and numbering them from i1:
+Splitting this on , and numbering them from i1:  
 i0 - $GPGGA  
 i1 - 095835.147  = time of gps fix  
 i2 - 5104.24631  = latitude 51° 4.24631' 
 i3 - N  
-i4 - 00227.67672  = longude  2° 27.67672' 
+i4 - 00227.67672  = longitude  2° 27.67672' 
 i5 - E  
 etc  
 
