@@ -942,6 +942,7 @@ And a last basic example:
 ````xml
 <task output="email:admin" trigger="delay:5s">DCAFS booted;Nothing else to say...</task>
 <!-- This will send an email to admin 5s after startup, subject of the email is DCAFS booted and the content 'Nothing...' -->
+<!-- It's also possible to use a command as content, the result of that command (fe.st) will become the email content -->
 ````
 
 Going back to: 
@@ -957,23 +958,25 @@ Dummy has a taskmanager called 'dicer' and 'rolld6' is a task from it..
 ````
 
 This is the minimum knowledge you need to use the taskmanager, but this is just brushing the surface...  
-This introduced:
-* triggers: interval and delay
-* output: stream, system and output
+To get a full overview of all the capabilities check the [reference guide](taskmanager).
 
-Still to show:
-* triggers: while, retry, time
-* output: log, manager
-* Other attributes
-  * req, to verify something before execution
-  * check, the verify something after execution
-  * link, to link the result of this task to another one
-  * state, to limit the execution on a state
-* Other functionality
-  * For the email output, the content can also be a command as if it was send via telnet
-````xml
-<task output="email:admin" trigger="delay:5s">DCAFS booted;st</task>
-<!-- Same as before, but now the content is the result of the st command...  -->
-````
-To get a full overview of all the capabilities check the [reference guide](taskmanager).    
-In later chapters some of this will be introduced. 
+#### Summary
+This introduced:
+* In general, a taskmanager has tasks and tasksets
+  * tasksets
+    * are always executed on a command
+    * are either one-shot (all tasks are triggered at the same time) or step (one-by-one)
+    * an id is required  
+  * tasks 
+    * without a trigger are executed with a command, otherwise as response to the trigger
+    * an id is optional
+* trigger options: 
+  * interval Task is executed at a set interval after an initial delay
+  * delay Task is executed after the delay has passed
+* output options: 
+  * stream The value of the task is sent to a stream/raw
+  * system The value of the task is a command or reference to another task(set) 
+  * email The value of the task is subject;content of the email
+
+
+
