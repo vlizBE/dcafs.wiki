@@ -105,13 +105,13 @@ An example of a command with only writes:
 <command id="weather" info="Set weather recommends (1 sample/min, no filter, no oversampling)">
 	<write reg="0xF5" >0x00</write> <!-- standby dont care (forced mode), filter off, no spi 3w -->
 	<write reg="0xF2" >0x01</write> <!-- Humidity oversampling -->
-	<write reg="0xF4" >0x26</write> <!-- 001 001 10 -->
+	<write reg="0xF4" >0x26 0x52</write> 
 </command>
 ```
-Which is a lot simpler than the read operation, in I2C protocol, this looks like this
-[START]I2C_Address[W][A]->0xF5[AS]->0x00[STOP]
-[START]I2C_Address[W][A]->0xF2[AS]->0x01[STOP]
-[START]I2C_Address[W][A]->0xF4[AS]->0x26[STOP]
+Which is a lot simpler than the read operation, in I2C protocol, this looks like this  
+[START]I2C_Address[W][A]->0xF5[AS]->0x00[STOP]  
+[START]I2C_Address[W][A]->0xF2[AS]->0x01[STOP]  
+[START]I2C_Address[W][A]->0xF4[AS]->0x26[AS]->0x52[STOP]  
 
 #### Alter 
 
@@ -135,27 +135,24 @@ This results in the following I2C operation: [START]I2C_Address [START]I2C_Addre
 
 ### Using commandsets 
 
-#### Telnet client
+To use a command created with the script, type the following `i2c:device id,command`
+or to use the earlier xml as an example `i2c:bme,calc_hum`
 
-To use a command created with the script, type the following ->  i2c:device id,command
-or to use the earlier xml as an example -> i2c:ROM,readall
+> **Note:** device-id is case insensitive but command id isn't
 
-> **Note:** device-id and command are case sensitive, the user doesn't need to referece the label
-
-What the above actually does is:
-* Check if there's a device with the id **ROM**
-* If so check if the script **AT24C02D** contains a command **readall**
+What the above actually does:
+* Check if there's a device with the id **bme**
+* If so check if the script **bme280** contains a command **calc_hum**
 * If so, add the command to the execution queue
-* Notify the TransServer that we want to see the output from the device **ROM**
-* If data was read, create a datagram for the BaseWorker as raw[] with label **AT24C02D:readall** and title **ROM**
-  and a datagram for TransServer that contains the message I2C(**ROM**|**readall**) data as hex string
-* BaseWorker looks for a method called doAT24C02D and passes the datagram to it if found
+* If data was read:
+  * If the command had a label, the data would have been passed to the BaseWorker which processes it according to the label
+  * If any writables are registered for the device, they get `deviceid;cmdid;integer0;...;integerx` as a string
 
 #### Tasks
 
-Given that all commands used in Telnet can be used in TaskManager with the system output, the earlier command can be used in a Task like this:
+Given that all system commands can be used in TaskManager with the system output, the earlier i2c command can be used in a Task like this:
 ```xml
 <!-- This will run the command 5 seconds after DAS has finished start-up -->
-<task output="system" trigger="delay:5s" >i2c:ROM,readall</task>
+<task output="system" trigger="delay:5s" >i2c:bme,calc_hum</task>
 ```
-> **Note:** Commands are added to a queue so will be executed in order and one at a time. For now one worker services all controllers this might change in the future to have one worker per controller.
+> **Note:** I2C commands are added to a queue so will be executed **in order and one at a time**. For now one worker services all controllers this might change in the future to have one worker per controller.
