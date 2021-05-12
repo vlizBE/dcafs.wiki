@@ -978,5 +978,88 @@ This introduced:
   * system The value of the task is a command or reference to another task(set) 
   * email The value of the task is subject;content of the email
 
+Other parts of it will be introduced later.
 
+#### Extra
 
+Earlier in the database & generics chapter the way of triggering a database write was using a generic.  
+If more updates are given than you'd want to store in the database, it's also possible to limit this with the taskmanager.  
+When checking `dbm:?` there's a command `dbm:store,dbId,tableid` that triggers the same write. So it's possible to:
+````xml
+<task output="system" trigger="interval:10s">dbm:store,diceresults,rolls</task>
+````
+So if the rolls come in every second, this will cause a single result to be stored every 10 seconds instead.  
+Given you didn't forget to remove the dbid attribute from the generic...
+
+### 3. TransServer
+
+This is a single TCP server that can be actived with the command `ts:create`.  
+Doing so, will add the following section to the settings.xml.
+````xml
+<transserver port="5542"/> <!-- This number was randomly chosen at some point -->
+````
+Now the server is active and can be connected to. (putty raw localhost:5542)
+> Welcome back 0:0:0:0:0:0:0:1!  
+
+By default, everything send to this server will be assumed to be a command. However, compared to telnet, replies won't be 
+received. Because of this, it's possible to change the label of this interface `>>>label:telnet` will make it behave like
+a telnet session. The label can be verified using `>>>label?`.
+
+The welcome back above indicates that sessions can be stored.
+1. Give the session an id, `>>>id:transtest`  
+  Check this with either `>>>id?` or (if using in telnet or system label ) `ts:list`
+    > Server running on port 5542  
+    > 0 -> transtest -->
+  
+    So the session with index 0 and id transtest is without requests.
+2. Request data, there are two options to do this. But these are only valid as long as the connection is active.
+   * When using system or telnet label, it's the same as a telnet instance so `raw:dice` should show dice results
+   * From any telnet instance, `ts:add,0,raw:dice` or `ts:add,transtest,raw:dice` has the same effect
+3. To store this `ts:store,0` or `ts:store,transtest`
+````xml
+    <transserver port="5542">
+      <default address="127.0.0.1" id="transtest">
+        <cmd>raw:dice</cmd>
+      </default>
+    </transserver>
+````
+4. Alternatively, start with `>>>record` this will tell the server to record all command issued. Then send `raw:dice` 
+and any other commands, followed with `>>>store`. The result is the same xml node.
+5. Now if the session is closed and reopened, dice results should start coming in.
+
+Looks familiar? Below is the settings.xml from the dummy dice roller.
+````xml
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<das>
+  <settings>
+    <mode>normal</mode>
+    <!-- Settings related to the telnet server -->
+    <telnet port="24" title="Dummy Sensor">
+      <ignore/>
+    </telnet>
+    <transserver port="4000">
+      <default address="127.0.0.1" id="local">
+        <cmd>raw:dummy</cmd> <!-- Request data received on dummy stream -->
+      </default>
+    </transserver>
+    <taskmanager id="dicer">scripts\dum.xml</taskmanager>
+  </settings>
+  <streams>
+    <!-- A local stream for the taskmanager to write to because it can't write to trans sessions yet -->
+    <!-- The only other use case is if you want to store the result of a forward in the raw logs  -->  
+    <stream id="dummy" type="local"> 
+	  <log>false</log> <!-- No use storing the data -->
+    </stream>
+  </streams>
+</das>
+
+<!-- And the relevant part of the dicer taskmanager -->
+<task id="rolld20s" output="stream:dummy" trigger="interval:1s">d20:@rand20</task>
+<!-- @rand20 will be replaced with a random number from 1 to 20, similarly @rand6,@rand100 exist -->
+````
+Just like `raw:dice` the data received on a trans session can be used as a source `trans:transtest`. 
+
+### 4. I2CWorker
+
+Would be the logical next part to explain... but this goes passed the 'getting started' idea of this guide. Check the 
+[reference guide](i2cworker) instead.
