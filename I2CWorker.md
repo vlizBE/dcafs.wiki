@@ -1,110 +1,117 @@
 This manual won't go into the details of explaining what I2C is and how it's used. For that you should check the datasheet of the device you wish to implement.
 
-### Setup 
-First an entry is created in the settings.xml inside the settings node, this looks like this.
-
+## Setup 
+See `i2c:?` for the possible commands, the one to start with is `i2c:adddevice,id,bus,address,script`
+Suggest we want to add the BME280 that uses address 0x76 on controller 0, this would become:  
+`i2c:adddevice,bme,0,0x76,BME280` and in settings.xml the following section will be added (minus the comments).
 ```xml
 <i2c>
-	<bus controller="1"> <!-- Number/id of the controller -->
-		<device id="ROM" script="AT24C02D" label="AT24" address="0x50"/>
+      <bus controller="0">
+        <device address="0x76" id="bme" script="bme280"/>
     <!--
       id -> this has two uses
                 1) used to identify the device in telnet and TaskManager etc
                 2) Will be passed along to the BaseWorker extension
-      script -> name of the file and id for the command script
-      label -> Same as other sensors as reference to use in the BaseWorker extension (doAT24)
-               if none is given script is used
+      script -> id for the command script and name of the corresponding file in i2cscripts
       address -> the 7-bit address of the device on the bus in hexadecimal format
       -->
 	</bus>
 </i2c>
 ```
-
-### Commandset
-Next a script can be made to interact with the device, below is a subset.
-
+And a blank commandset file in i2cscripts to get started:
 ```xml
-<commandset script="AT24C02D">
-   <!-- Create a command with the id 'readall', reads are stored as 8 bit integers --> 
-  <command id="readall" info="Read the content of all the registers">
-		<read reg="0x20" return="32"/>
-		<read reg="0x40" return="32"/>
-		<read reg="0x60" return="32"/>
-		<read reg="0x80" return="32"/>
-		<read reg="0xA0" return="32"/>
-		<read reg="0xC0" return="32"/>
-		<read reg="0xE0" return="32"/>
-  </command>
-   <!-- The bits attribute changes  the default amount of grouped bits for the whole command to 16 -->
-   <!-- By default, the first byte is considered the MSB and result unsigned -->
-   <command id="readone" bits="16" signed="no" info="Read the content of that 16bit register">
-      <read reg="0x22" return="2"/>
-   </command>
-   <command id="readthree" bits="16" info="Read the content of that 16bit register">
-      <read reg="0x22" return="2"/> <!-- read two bytes and combine to single int -->
-      <read reg="0x24" msbfirst="false" return="2"/> <!-- read two bytes and combine to single int in reverse order-->
-      <read reg="0x27" bits="8" return="1"/> <!-- read a single byte -->
-   </command>
-  <command id="clear" info="Write 0x00 to all registers">
-		<write reg="0x00">0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00</write>
-		<wait_ack>15</wait_ack>
-		<write reg="0x08">0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00</write>
-		<wait_ack>15</wait_ack>
-		<write reg="0x10">0x00 0x00 0x00 0x00 0x00 0x00 0x00 0x00</write>
-  </clear>
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<commandset script="bme280">
+  <!-- An empty command to start with -->
+  <command id="cmdname" info="what this does"/>
 </commandset>
 ```
-This needs the filename AT24C02D.xml and be placed in subdirectory 'devices'.  
+## Commandset
+
 Currently there are four different instructions
 
-#### Read
+### Read
 
-There are two ways of using read.
+An example of a command with only reads
 ```xml
-<!-- In order to do a read starting at a certain register -->
-<read reg="0x20" return="32"/> <!-- This first does a write of 0x00 followed be a read of 32 bytes -->
+<commandset script="bme280">
+   	<command id="calc_hum" info="Read the humidity registers."  msbfirst="false">
+		<read reg="0xFD" msbfirst="true" bits="16" return="2"/>
+		<read reg="0xA1" bits="8"  signed="false"  return="1"/> <!-- H1: unsigned 8bit -->
+		<read reg="0xE1" bits="16" signed="true"   return="2"/> <!-- H2: signed 16bit  -->
+		<read reg="0xE3" bits="8"  signed="false"  return="1"/> <!-- H3: unsigned 8bit -->
+		<read reg="0xE4" msbfirst="true" bits="12" signed="true"  return="2"/> <!-- H4: signed 12bit  -->
+		<read reg="0xE5" bits="12" signed="true"   return="2"/> <!-- H5: humidity signed short -->
+		<read reg="0xE5" bits="8"  signed="true"   return="1"/>  <!-- H6: humidity signed char -->
+	</command>
+</commandset>
 ```
-This instruction will first send 0x20 and then request 32 bytes in return.
-On the I2C bus this would look like this:  
-[START]I2C_Address[W][A]->0x20[AS]->[Start]I2C_Address[R][S]->readByte[0][AM]->readByte[1][AM]->...->readByte[31][NAK][STOP]
+#### Attributes
+Most attributes in a single read node can also be an attribute in the command node, when present in the command node this is considered the default for
+all read nodes unless the read node overrides this. Furthermore if not present in either node, the standard defaults are taken (see below).
+
+Options:
+* `msbfirst` For multibyte reads, this determines if the most significant byte is received first (true or false), default is true
+* `signed` Whether or not the result is signed 2's complement, default is false
+* `return` The total amount of bytes to read
+* `bits` how many bits should be combined to a single int, options: 8,10,12,16,20,24
+
+> **Note:** Not sure yet if the current way of bits/return is intuitive...  
+> There are two options:
+> * return is the amount of bytes that are read and the amount of bits determines how these are divided in integers
+> * return is the amount of integers you want and with the amount of bits, the amount of bytes is calculated 
+>
+> Forgot why I picked the first option...
+
+So for example 
+```xml
+<read reg="0xFD" msbfirst="true" bits="16" return="2"/>
+<!--
+ reg="0xFD" -> the register to start the read at is 0xFD
+ msbfirst="true -> the integers are send msbfirst, this is the default but the command node overrides this default to false
+ bits="16" -> Each integer is 16 bits long
+ return="2" -> Two bytes so 16 bit should be read, or a single 16bit integer
+
+ signed isn't mentioned, nor in the command node so this is false (globab default)
+-->
+<read reg="0xE5" bits="12" signed="true"   return="2"/>
+<!--
+ reg="0xE5" -> the register to start the read at is 0xFD
+ bits="12" -> Each integer is 12 bits long
+ signed="true"
+ return="2" -> Two bytes for a total of 16bits will be read, but only use 12 of them
+
+ msbfirst is false (command node default) but still is still todo for 10 and 12 bits,
+ for now it takes the full first byte and only the MS nibble/two bits of the second
+-->
+```
+On the I2C bus the first example read would look like this:  
+[START]I2C_Address[W][A]->0xFD[AS]->[Start]I2C_Address[R][S]->readByte[0][AM]->readByte[1][NAK][STOP]
 
 In which:
 * [start] is the start condition from the master
 * [W] last bit of the address is set to signify a write operation
 * [R] last bit of the address is cleared to signify a read operation
 * [stop] is the stop condition from the master
-* [AS] is an aknowledge from the slave
-* [AM] is an aknowledge from the master
-* [NAK] is a 'Not' aknowlegde issued by the master to tell the slave to stop sending
-
-```xml
-<read return="32"/> <!-- This first does a read of 32 bytes -->
-```
-This results in the following I2C operation: [START]I2C_Address[R][A]->readByte[0][A]->readByte[1][A]->...->readByte[31][NAK][STOP]
-
-> Note: 32 bytes is the maximum allowed by the used library in a single instruction.
-
-**Possible attributes**
-* reg : the register to read to
-* return : the amount of bytes that should be read
-* bits : how many bits should be combined to a single int possible: 8,10,12,16,20,24
-* signed : if the received int is signed or not (2s complement)
-* msbfirst : if the bytes are received MSB>LSB or LSB>MSB
-
-
-> **Note:** bits,signed,msbfirst are optional and if not given either the default is used (8,unsigned,msbfirst)
-> or what has been set up in the command define.
+* [AS] is an acknowledge from the slave
+* [AM] is an acknowledge from the master
+* [NAK] is a 'Not' acknowlegde issued by the master to tell the slave to stop sending
 
 
 #### Write 
 
-Again there are two ways to the instruction, but this time the result is identical.
+An example of a command with only writes:
 ```xml
-<write reg="0x08">0x01 0x03 0x02</write> <!-- instead of space ',' or ';' or '\t' are also valid delimiters -->
-<write>0x08 0x01 0x03 0x02</write>
+<command id="weather" info="Set weather recommends (1 sample/min, no filter, no oversampling)">
+	<write reg="0xF5" >0x00</write> <!-- standby dont care (forced mode), filter off, no spi 3w -->
+	<write reg="0xF2" >0x01</write> <!-- Humidity oversampling -->
+	<write reg="0xF4" >0x26</write> <!-- 001 001 10 -->
+</command>
 ```
-This results in the following I2C operation: [START]I2C_Address[W][A]->0x08[AS]->0x01[AS]->0x03[AS]->0x02[AS][STOP]
-Which writes the given 4 bytes.
+Which is a lot simpler than the read operation, in I2C protocol, this looks like this
+[START]I2C_Address[W][A]->0xF5[AS]->0x00[STOP]
+[START]I2C_Address[W][A]->0xF2[AS]->0x01[STOP]
+[START]I2C_Address[W][A]->0xF4[AS]->0x26[STOP]
 
 #### Alter 
 
