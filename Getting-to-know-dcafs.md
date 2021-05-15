@@ -72,7 +72,7 @@ There are more, but those are the most commonly used.
 All the above (starting up, connecting to a stream) generated a settings.xml that looks like this (without some comments):
 ```xml
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<das>
+<dcafs>
   <settings>
     <mode>normal</mode>
     <!-- Settings related to the telnet server -->
@@ -85,7 +85,7 @@ All the above (starting up, connecting to a stream) generated a settings.xml tha
       <address>localhost:4000</address> <!-- In the address, both ipv4 and hostname are accepted IPv6 is wip -->
     </stream>
   </streams>
-</das>
+</dcafs>
 ```
 Everything in a stream node can be altered without restart, except the ID. To reload after changing something use `ss:reload,id` or in this case `ss:reload,dice`.
 
@@ -583,7 +583,7 @@ So first close dcafs and dummy, delete the diceresults.sqlite file and overwrite
 Anything new/added will be explained in the comments.
 
 ````xml
-<das>
+<dcafs>
     <settings>
         <mode>normal</mode>
         <!-- Settings related to the telnet server -->
@@ -618,7 +618,7 @@ Anything new/added will be explained in the comments.
         <integer index="1">rolld6</integer>
       </generic>
   </generics>
-</das>  
+</dcafs>  
  ````
 Start both dummy and then dcafs again.
 
@@ -824,7 +824,7 @@ One of the main components of dcafs is the taskmanager functionality.
 Reset the settings.xml back to this and restart dcafs:
 ```xml
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<das>
+<dcafs>
   <settings>
     <mode>normal</mode>
     <!-- Settings related to the telnet server -->
@@ -837,7 +837,7 @@ Reset the settings.xml back to this and restart dcafs:
       <address>localhost:4000</address> <!-- In the address, both ipv4 and hostname are accepted IPv6 is wip -->
     </stream>
   </streams>
-</das>
+</dcafs>
 ```
 
 Back in the telnet interface, send `tm:addblank,dicetm` to create an empty taskmanager called dicetm.
@@ -845,9 +845,9 @@ Back in the telnet interface, send `tm:addblank,dicetm` to create an empty taskm
 
 In the settings.xml the following line has been added.
 ```xml
-<taskmanager id="dicetm">scripts\dicetm.xml</taskmanager>
+<taskmanager id="dicetm">tmscripts\dicetm.xml</taskmanager>
 ```
-If you check the scripts' folder, a file dicetm.xml should be present with the following content which serves as both a
+If you check the tmscripts' folder, a file dicetm.xml should be present with the following content which serves as both a
 'blank' starting script and basic explanation.
 ```xml
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
@@ -1030,7 +1030,7 @@ and any other commands, followed with `>>>store`. The result is the same xml nod
 Looks familiar? Below is the settings.xml from the dummy dice roller.
 ````xml
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<das>
+<dcafs>
   <settings>
     <mode>normal</mode>
     <!-- Settings related to the telnet server -->
@@ -1051,7 +1051,7 @@ Looks familiar? Below is the settings.xml from the dummy dice roller.
 	  <log>false</log> <!-- No use storing the data -->
     </stream>
   </streams>
-</das>
+</dcafs>
 
 <!-- And the relevant part of the dicer taskmanager -->
 <task id="rolld20s" output="stream:dummy" trigger="interval:1s">d20:@rand20</task>
