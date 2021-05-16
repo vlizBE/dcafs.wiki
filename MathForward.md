@@ -52,9 +52,9 @@ This will be used to explain MathForward.
 
 #### MathForward solution
 
-Easiest way is using a command through the telnet interface.
+The Easiest way is using a command through the telnet interface.
 
-mf:addblank,id,source  -> Create a blank math in the xml with the given id and optional source
+`mf:addblank,id,source`  Create a blank math in the xml with the given id and optional source
 
 Applied to the problem, this becomes 'mf:addblank,degrees,raw:gps' will add the following node to the settings.xml.  
 Degrees is the id we use to refer to the operations and data is the raw data from the gps.
@@ -70,13 +70,13 @@ Degrees is the id we use to refer to the operations and data is the raw data fro
 </maths>
 ```
 Next up is adding the operations to it, this can be done with another telnet command:
-mf:addop,id,operation -> Add the given operation to the math with the provided id  
+`mf:addop,id,operation` Add the given operation to the math with the provided id  
 
-Or by adding a default operation with 'mf:addop,id' and then editing this in the xml file and then use 'mf:reload,id' to reload/apply it.
+Or by adding a default operation with `mf:addop,id` and then editing this in the xml file and then use `mf:reload,id` to reload/apply it.
 
 So executing:
-mf=addop,degrees,i3 = (i3-i3%100) + (i3%100)/60 to add the latitude 
-mf=addop,degrees to add a default one for the longitude
+`mf:addop,degrees,i3 = (i3-i3%100) + (i3%100)/60` to add the latitude
+`mf:addop,degrees` to add a default one for the longitude
 
 Below is the result of both addop commands
 ````xml
