@@ -1,4 +1,4 @@
-TaskManagers are used for all the scripted functionality in Dcafs. The language chosen for this is XML given that the syntax based on nodes corresponds well to the nature of the script.
+TaskManagers are used for all the scripted functionality in dcafs. The language chosen for this is XML given that the syntax based on nodes corresponds well to the nature of the script.
 
 ### Glossary
 * task: a single action to execute, once or an (un)limited amount of times
@@ -14,12 +14,12 @@ TaskManagers are used for all the scripted functionality in Dcafs. The language 
 ### Telnet
 
 **Global commands**
-* tm,addblank,id -> Create an empty taskmanager and script
-* tm:reloadall -> reload all the taskmanagers
-* tm:stopall -> stop all the taskmanagers
-* tm:list -> get a list of currently active TaskManagers
-* tm:remove,x -> remove the manager with id x
-* tm:x,y -> send command y to manager x, options for y:  
+* `tm,addblank,id` Create an empty taskmanager and script
+* `tm:reloadall` Reload all the taskmanagers
+* `tm:stopall` Stop all the taskmanagers
+* `tm:list` Get a list of currently active TaskManagers
+* `tm:remove,x` Remove the manager with id x
+* `tm:x,y` Send command y to manager x, options for y:  
   * reload/reloadtasks -> reload the associated xml file
   * listtasks -> give a listing of all the loaded tasks
   * listsets -> give a listing of all the loaded tasksets
@@ -65,7 +65,7 @@ The minimum format of a taskset is as follows:
 
 ### Task
 
-A task is a single XML node with multiple attribute options and a value that depends on those attributes.
+A task is a single XML node with multiple attribute options, and a value that depends on those attributes.
 
 #### Short summary of the attributes.
 **The standard attributes:**
