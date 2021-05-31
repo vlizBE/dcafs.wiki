@@ -40,21 +40,23 @@ For the sake of consistency, we'll follow the 'recommend workflow' from the help
 ## A. Let's take it slow
 
 ### 1. Connect to a datasource  
-The datasource is a TCP server so as suggested, `ss:?` this will give a lot of information but the only line interesting now is:  
+The datasource (our dummy simulating a d20 dice) is a TCP server. Typing `ss:?` in the telnet session will give a lot of information but the only line interesting now is:  
 `ss:addtcp,id,ip:port,label` which connects to a tcp server.  
 
 For this example this becomes `ss:addtcp,dice,localhost:4000` (the label is optional).  
 You should see _Trying to connect..._ as the reply.
+If there is no more output, it succeeded.
+TODO: a bit weird there's _Trying to connect..._ but no _Success!_...
 
-To check if there's actually a connection made, use `st` to see the current state of dcafs, this will give a lot of info including a section about streams, that should look like this.
+To check if there's actually a connection made, use `st` to see the current state of dcafs. This will give you a lot of info including a section about streams which should look like this:
 
 >Streams  
 >TCP [dice|void] localhost/127.0.0.1:4000        870ms [-1s]  
 
 If there's something wrong there are three options:
-* **NC** at the front, means Not Connected
-* **!!** at the front, means no data was received in the chosen window
-* **No data yet** at the end, means that no data has ever been received since the connection was made
+* **NC** at the beginning of the line means Not Connected
+* **!!** at the beginning of the line means no data was received in the chosen timeout window (in our case this is [-1s], so disabled)
+* **No data yet** at the end, means that no data has been received since the connection was made
 
 To explain the whole line:
 * TCP : It's a TCP connection
@@ -63,14 +65,14 @@ To explain the whole line:
 * 870ms : It has been 870ms since the last message was received
 * [-1s] : The stream is never considered idle, the term used for this period is ttl or 'Time to live'
 
-Some things can be changed via command. For this,there's the alter command `ss:alter,id,ref:value`.  
+Some properties (?) of the stream can be changed via telnet commands. For this,there's the alter command `ss:alter,id,ref:value`.  
 Some examples:  
-* `ss:alter,dice,ttl:3s` would change the ttl for the connection to 3 seconds, do note that 3000ms is also allowed (so is 1m or 1h etc)
-* `ss:alter,dice,eol:cr` would change the eol (end-of-line) characters to carriage return (\x13 would also be accepted)
+* `ss:alter,dice,ttl:3s` would change the ttl for the connection to 3 seconds, do note that 3000ms is also allowed (as well as 1m, 1h etc)
+* `ss:alter,dice,eol:cr` would change the eol (end-of-line) characters to carriage return (\x13 would also be accepted) TODO: add how to set up two characters. Is this crlf? cr,lf? cr/lf? Can be seen in the xml below, but it's a question I ask when I'm reading this.
 * `ss:alter,dice,label:newlabel` would change the label of the stream to newlabel
 
 There are more, but those are the most commonly used. 
-All the above (starting up, connecting to a stream) generated a settings.xml that looks like this (without some comments):
+Doing the above (starting up, connecting to a stream) generated a settings.xml that looks like this (without some comments):
 ```xml
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <dcafs>
@@ -88,7 +90,7 @@ All the above (starting up, connecting to a stream) generated a settings.xml tha
   </streams>
 </dcafs>
 ```
-Everything in a stream node can be altered without restart, except the ID. To reload after changing something use `ss:reload,id` or in this case `ss:reload,dice`.
+Everything in a stream node of the settings.xml file (except the ID) can be altered while running and will be applied without restart. To reload after changing something use `ss:reload,id` or in our case `ss:reload,dice`.
 
 ### 2. Look at the received data
 
@@ -101,20 +103,20 @@ d20:7
 d20:19
 d20:12
 ```
-To stop this constant stream of data, send two empty commands (so press enter twice).
+To stop this constant stream of data, send two empty commands (so press enter twice). TODO: one return also works?
 
-The used `raw:dice` is also the source command, so will be used again later in other use cases.
-> Note: By default all data received (but not send) is stored in .log files that can be found in the raw subfolder.
+The used `raw:dice` is also the source command, so will be used again later in other use cases. TODO: no idea what you mean. Source command?
+> Note: By default all data received (but not send) is stored in .log files that can be found in the /raw subfolder.
 
 ### 3. Store the last value in memory
 
-For now nothing actually happens, we store the data from the dummy sensor but that's it. 
-To actually keep the last value in memory there are two options, but for now we'll stick to the easiest one namely **Generics**.
+For now nothing actually happens (TODO: define "happens", data is stored so what does NOT happen?), we store the data from the dummy sensor but that's it. 
+To actually keep the last value in memory there are two options. For now we'll stick to the easiest one namely **Generics**.
 
 For a full list of all the related commands use `gens:?`, read about the `gens:addblank,id,format` command we'll be using next.  
 
-Generics will split the data according to the given delimiter, this creates an array of objects. The program needs to 
-know what those objects are, so that is what the format is for.
+Generics will split the data according to the given delimiter and create an array of objects. The program needs to 
+know what those objects (the fields in the original message) are, so that is what the format is for.
 
 So, for the command we need an id and the format.  
 * Let's take 'dice' again as id
