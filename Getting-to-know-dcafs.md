@@ -40,15 +40,13 @@ For the sake of consistency, we'll follow the 'recommend workflow' from the help
 ## A. Let's take it slow
 
 ### 1. Connect to a datasource  
-The datasource (our dummy simulating a d20 dice) is a TCP server. Typing `ss:?` in the telnet session will give a lot of information but the only line interesting now is:  
+The datasource (our dummy simulating a d20 dice) is a TCP server. Typing `ss:?` in the telnet session will give a lot of information, but the only line interesting now is:  
 `ss:addtcp,id,ip:port,label` which connects to a tcp server.  
 
 For this example this becomes `ss:addtcp,dice,localhost:4000` (the label is optional).  
-You should see _Trying to connect..._ as the reply.
-If there is no more output, it succeeded.
-TODO: a bit weird there's _Trying to connect..._ but no _Success!_...
+You should see _Connected to dice, use `raw:dice` to see incoming data._ as the reply.
 
-To check if there's actually a connection made, use `st` to see the current state of dcafs. This will give you a lot of info including a section about streams which should look like this:
+Use `st` to see the current state of dcafs. This will give you a lot of info including a section about streams which should look like this:
 
 >Streams  
 >TCP [dice|void] localhost/127.0.0.1:4000        870ms [-1s]  
@@ -65,7 +63,7 @@ To explain the whole line:
 * 870ms : It has been 870ms since the last message was received
 * [-1s] : The stream is never considered idle, the term used for this period is ttl or 'Time to live'
 
-Some properties (?) of the stream can be changed via telnet commands. For this,there's the alter command `ss:alter,id,ref:value`.  
+Some properties of the stream can be changed via telnet commands. For this,there's the alter command `ss:alter,id,ref:value`.  
 Some examples:  
 * `ss:alter,dice,ttl:3s` would change the ttl for the connection to 3 seconds, do note that 3000ms is also allowed (as well as 1m, 1h etc)
 * `ss:alter,dice,eol:cr` would change the eol (end-of-line) characters to carriage return (\x13 would also be accepted) TODO: add how to set up two characters. Is this crlf? cr,lf? cr/lf? Can be seen in the xml below, but it's a question I ask when I'm reading this.
@@ -103,15 +101,14 @@ d20:7
 d20:19
 d20:12
 ```
-To stop this constant stream of data, send two empty commands (so press enter twice). TODO: one return also works?
+To stop this constant stream of data, send two empty commands (so press enter (twice)).
 
-The used `raw:dice` is also the source command, so will be used again later in other use cases. TODO: no idea what you mean. Source command?
 > Note: By default all data received (but not send) is stored in .log files that can be found in the /raw subfolder.
 
 ### 3. Store the last value in memory
 
-For now nothing actually happens (TODO: define "happens", data is stored so what does NOT happen?), we store the data from the dummy sensor but that's it. 
-To actually keep the last value in memory there are two options. For now we'll stick to the easiest one namely **Generics**.
+For now, the only thing done is storing the data from the dummy sensor in the log file, that's it.  
+To actually keep the last value in memory there are two options. For now, we'll stick to the easiest one namely **Generics**.
 
 For a full list of all the related commands use `gens:?`, read about the `gens:addblank,id,format` command we'll be using next.  
 
