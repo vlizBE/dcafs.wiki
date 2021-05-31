@@ -63,7 +63,7 @@ To explain the whole line:
 * 870ms : It has been 870ms since the last message was received
 * [-1s] : The stream is never considered idle, the term used for this period is ttl or 'Time to live'
 
-Some properties of the stream can be changed via telnet commands. For this,there's the alter command `ss:alter,id,ref:value`.  
+Some properties (?) of the stream can be changed via telnet commands. For this,there's the alter command `ss:alter,id,ref:value`.  
 Some examples:  
 * `ss:alter,dice,ttl:3s` would change the ttl for the connection to 3 seconds, do note that 3000ms is also allowed (as well as 1m, 1h etc)
 * `ss:alter,dice,eol:cr` would change the eol (end-of-line) characters to carriage return (\x13 would also be accepted) TODO: add how to set up two characters. Is this crlf? cr,lf? cr/lf? Can be seen in the xml below, but it's a question I ask when I'm reading this.
@@ -110,24 +110,28 @@ To stop this constant stream of data, send two empty commands (so press enter (t
 For now, the only thing done is storing the data from the dummy sensor in the log file, that's it.  
 To actually keep the last value in memory there are two options. For now, we'll stick to the easiest one namely **Generics**.
 
-For a full list of all the related commands use `gens:?`, read about the `gens:addblank,id,format` command we'll be using next.  
-
 Generics will split the data according to the given delimiter and create an array of objects. The program needs to 
 know what those objects (the fields in the original message) are, so that is what the format is for.
 
-So, for the command we need an id and the format.  
-* Let's take 'dice' again as id
-* the format is a concatenated string which will be **si** 
+For a full list of all the related commands use `gens:?`, we'll use `gens:addblank,id,format` to interpret our input.  
+
+So, for the command we need an id and the format. 
+* Let's take 'dice_gen' as id
+Given that the data looks like 'd20:xx' in which:
+  * `d20` is the prefix 
+  * `:` is the delimiter
+  * `xx` is the possible roll result (1-20)
+The format will be **si** 
   * because we skip the first part (d20) => s(kip)
   * and the result is an **i**nteger. => i(nteger)  
 
 Why bother with skip? That will become obvious in the xml result.    
-So the command is `gens:addblank,dice,si` and this resulted in the following node added to the settings.xml.  
+So the command is `gens:addblank,dice_gen,si` and this resulted in the following node added to our settings.xml.  
 
 ```xml
   <generics>
-    <generic delimiter="," id="dice" table="">
-      <integer index="1">.</integer> <!-- Without the skip, this index would have been 0 -->
+    <generic delimiter="," id="dice_gen" table="">
+      <int index="1">.</int> <!-- Without the skip, this index would have been 0 -->
     </generic>
   </generics>
 ```
@@ -135,38 +139,41 @@ For now the delimiter is wrong and no name was given yet to the received integer
 So change it:
 ```xml
   <generics>
-    <generic delimiter=":" id="dice" table="">
-      <integer index="1">rolled</integer>
+    <generic delimiter=":" id="dice_gen" table="">
+      <int index="1">rolled</int>
     </generic>
   </generics>
 ```
 And then use `gens:reload` to apply the changes.
 >Generics:  
-> dice has delimiter ':'  
-> \> At [1] get a INTEGER called rolled  
+> dice_gen has delimiter ':'  
+> \> At [1] get an INTEGER called rolled  
 
-Now the stream needs to use this generic, that's with the earlier mentioned `ss:alter,dice,label:generic:dice`.  
-You could check this with `st` or go straight with `rtvals`.  
+Streams are processed based on their label, so now we'd like to use the generic to process the stream.  
+That's with the earlier mentioned `ss:alter,dice,label:newlabel`.  
+The new label for the stream is `generic:dice_gen` so the command becomes `ss:alter,dice,label:generic:dice_gen`.
+
+You could check this with `st` to see the stream configuration or go straight to the value with `rtvals`.  
 >rolled : 4.0
 
 Rtvals are always double precision, even if the value is an integer. So now we got an rtval with the name rolled and 
 value 4.
 
 Extra, you can get updates on specific rtvals using `rtval:name` so in this case `rtval:rolled`. This also supports
-the * wildcard, so `rtval:roll*` or `rtval:*lled` should also work.
+the * wildcard, so `rtval:roll*` or `rtval:*lled` should also work. Once again, press return to cancel the request for updates.
 
 ### 4. Store the last value in a database
 
-The code doesn't differ much between SQLite and a server, so we'll go with SQLite.  
+The code doesn't differ much between SQLite, so we'll go with SQLite.  
 For a full list of database related commands, use `dbm:?`
-The one we are interested in now is `dbm:addsqlite,id,filename`, filename is optional, and the default is  id.sqlite inside the db subfolder.  
+The one we are interested in now is `dbm:addsqlite,id(,filename)`, filename is optional, and the default is  id.sqlite inside the db subfolder.  
 So `dbm:addsqlite,diceresults`  
 >Created SQLite at db\diceresults.sqlite and wrote to settings.xml  
 
-And indeed in the settings.xml (with some added comments)  
+And indeed in the settings.xml the following section has been added (comments here added for information):
 ```xml
     <databases>
-      <sqlite id="diceresults" path="db\diceresults.sqlite">        
+      <sqlite id="diceresults" path="db\diceresults.sqlite"> <!-- This might be an absolute path instead -->       
         <setup batchsize="30" flushtime="30s" idletime="-1"/>
         <!-- batchsize means, store x queries before flushing to db -->
         <!-- flushtime means, if the oldest query is older than this, flush to db -->
@@ -180,7 +187,9 @@ This will be `dbm:addtable,diceresults,d20s,ti`
 * the tablename will be d20s
 * the format of the columns is a timestamp column (auto-filled) and an integer (for the result) hence ti
 
-The resulting changes to the xml, with filled in columnnames:
+Then we need to change the column names, this happens in the settings.xml file. (TODO: again, why not through telnet? doesn't bother me but feels a bit "onafgewerkt")
+
+Change the column names as follows:
 ```xml
     <databases>
       <sqlite id="diceresults" path="db\diceresults.sqlite">
@@ -199,22 +208,25 @@ You can check this with `dbm:tables,diceresults`
 >\> timestamp TEXT (alias=d20s_timestamp)  
 >\> rolled INTEGER (alias=d20s_roll)  
 
-Don't mind the alias for now, will be explained later.
+Don't mind the alias for now, that will be explained later.
 
-And `st` also got updated
+And `st` (for status) also got updated:
+> ...
 > Databases  
 > diceresults : db\diceresults.sqlite -> 0/30 (NC)
 
-So now there's a database ready (check the earlier given path if you don't believe me).  
-In order to actually get data in it, the generic must know about it. Given that there's no command for that yet, the only way is to go back to the xml and change
+So now there's a database ready (go ahead and open the sqlite db in a viewer!).
+It is, however, still empty as no data gets written to it... Yet.
+
+In order to actually get data in it, the generic must know about where the data needs to go to. Go back to the xml and apply the following change:
 ```xml
  <generic delimiter=":" id="dice" table="">
  <!-- to -->
 <generic delimiter=":" id="dice" dbid="diceresults" table="d20s">
-<!-- Note: dbid can contain multiple id's separated with , but the table structure must match.
-           As such, it's easy to have a sqlite as backup for a server without any additional code  
+<!-- Note: dbid can contain multiple id's separated with "," but the table structure must match between databases.
+           As such, it's easy to have an sqlite database as backup for a server without any additional code  
            The presence of the dbid attribute is also the reason for the database write, if only table
-           is filled in, rtvals will be the same but no queries will be issued.
+           is filled in, rtvals will be the same but no write queries will be issued to the database.
 -->
 ```
 Then reload the generic with `gens:reload`. That's it.  
@@ -224,13 +236,13 @@ Something else changed in the background, try `rtvals` again.
 >rolled : 17.0  
 >d20s_rolled : 4.0
 
-Here the earlier seen alias is returned. In order for the table to make the query alias and rtval name must match.  
+Here the earlier seen alias has returned. In order for the table to make the query alias and rtval name must match.  
 Generics take this in account and that's why it will always append table name in front of the value name.  
-Do note that the alias can be altered, but that will be used in the next chapter.
+Do note that the alias can be changed, but that will be used in the next chapter.
 
 ### 5. What if...
 
-This section will make small changes to the previous setup, mainly to show small variations. 
+This section will make small changes to the previous setup, mainly to show small variations and available options. 
 
 #### Periodic SQLite?
 
