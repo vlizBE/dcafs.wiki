@@ -261,7 +261,7 @@ Do note that the alias can be changed, but that will be used in the next chapter
 
 ### 5. What if...
 
-This section will make small changes to the previous setup, mainly to show small variations. 
+This section will make small changes to the previous setup, mainly to show small variations and available options. 
 
 #### Periodic SQLite?
 
