@@ -113,24 +113,34 @@ The used `raw:dice` is also the source command, so will be used again later in o
 For now nothing actually happens (TODO: define "happens", data is stored so what does NOT happen?), we store the data from the dummy sensor but that's it. 
 To actually keep the last value in memory there are two options. For now we'll stick to the easiest one namely **Generics**.
 
-For a full list of all the related commands use `gens:?`, read about the `gens:addblank,id,format` command we'll be using next.  
-
 Generics will split the data according to the given delimiter and create an array of objects. The program needs to 
 know what those objects (the fields in the original message) are, so that is what the format is for.
 
+For a full list of all the related commands use `gens:?`, we'll use `gens:addblank,id,format` to interpret our input.  
+
+
 So, for the command we need an id and the format.  
-* Let's take 'dice' again as id
+* Let's take 'dice' again as id TODO: because that's the name of the source? Or can we use dice_generic? If so, use that to avoid confusion.
 * the format is a concatenated string which will be **si** 
   * because we skip the first part (d20) => s(kip)
-  * and the result is an **i**nteger. => i(nteger)  
+  * and the result is an **i**nteger. => i(nteger)
+
+TODO: last two lines I would really replace with some more info:
+Our data is in the format "d20:xxx" where d20 is the prefix, ":" a separator and xxx a variable length integer.
+We'll define the separator in the xml file, for now we'll add the breakdown of the message resulting in **si** 
+  * because we skip the first part (d20) => s(kip)
+  * and the result is an **i**nteger. => i(nteger)
+
 
 Why bother with skip? That will become obvious in the xml result.    
-So the command is `gens:addblank,dice,si` and this resulted in the following node added to the settings.xml.  
+So the command is `gens:addblank,dice,si` and this resulted in the following node added to the settings.xml (of the regular dcafs, not the diceroller!).  
+
+TODO: not possible to do this without editing the xml? A bit weird that.
 
 ```xml
   <generics>
     <generic delimiter="," id="dice" table="">
-      <integer index="1">.</integer> <!-- Without the skip, this index would have been 0 -->
+      <integer index="1">.</integer> <!-- Without the skip, this index would have been 0 -->   TODO: in my xml this reads <int index="1">rolled</int>, (int instead of integer
     </generic>
   </generics>
 ```
@@ -139,24 +149,26 @@ So change it:
 ```xml
   <generics>
     <generic delimiter=":" id="dice" table="">
-      <integer index="1">rolled</integer>
+      <integer index="1">rolled</integer>  TODO: in my xml this reads <int index="1">rolled</int>, (int instead of integer)
     </generic>
   </generics>
 ```
 And then use `gens:reload` to apply the changes.
 >Generics:  
 > dice has delimiter ':'  
-> \> At [1] get a INTEGER called rolled  
+> \> At [1] get a INTEGER called rolled   TODO: (in dcafs) it's aN integer, not a integer :)
 
-Now the stream needs to use this generic, that's with the earlier mentioned `ss:alter,dice,label:generic:dice`.  
-You could check this with `st` or go straight with `rtvals`.  
+Now the stream needs to use this generic, that's with the earlier mentioned `ss:alter,dice,label:generic:dice`.   TODO: "streams need to use" is very unclear. Maybe "Now we need to apply the generic to the incoming data stream using the command..."
+TODO: also... ss:alter,dice,label:generic:dice is rather unclear because there's three ':' in the last field. Explain that "generic:dice" should be seen as one item.
+TODO: also... you apply a label, so labels are the way streams get parsed?
+You could check this with `st` to see the stream configuration or go straight to the value with `rtvals`.  
 >rolled : 4.0
 
 Rtvals are always double precision, even if the value is an integer. So now we got an rtval with the name rolled and 
 value 4.
 
 Extra, you can get updates on specific rtvals using `rtval:name` so in this case `rtval:rolled`. This also supports
-the * wildcard, so `rtval:roll*` or `rtval:*lled` should also work.
+the * wildcard, so `rtval:roll*` or `rtval:*lled` should also work. Once again, press return to cancel the request for updates.
 
 ### 4. Store the last value in a database
 
