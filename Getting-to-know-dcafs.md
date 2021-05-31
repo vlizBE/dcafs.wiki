@@ -1,40 +1,41 @@
 ## Introduction
 The purpose of this (probably in the end very long) page is to slowly introduce the different components in dcafs and how to use them.
-The basis will be interacting with a dummy sensor that simulates rolling a d20 (a 20 sided die). Do note that practicality isn't the mean concern, showing what is (or isn't) possible is.  
+The basis will be interacting with a dummy sensor that simulates rolling a d20 (a 20 sided die). This sensor wil be simulated by another instance of dcafs running on the same system. Do note that practicality isn't the mean concern, showing what is (or isn't) possible is.  
 
 The dummy sensor is in fact just dcafs running a purpose made settings.xml and script, nothing in the source code was altered to make it possible, so it should be independent of the version used, at the time of writing the version was 0.9.5.  
-How the dummy works will not be explained on this page (well, maybe at the end in an addendum or such, but it's not a priority). Only thing that matters for now is that it's running a TCP server on port 4000.
+How the dummy works will not be explained on this page (well, maybe at the end in an addendum or such, but it's not a priority). Only thing that matters for now is that it is running a TCP server on port 4000.
 
->Note: This guide assumes [Java](https://adoptopenjdk.net/releases.html?variant=openjdk16&jvmVariant=hotspot) and a telnet client have been installed already.
+>Note: This guide assumes [Java](https://adoptopenjdk.net/releases.html?variant=openjdk16&jvmVariant=hotspot) and a telnet client (such as PuTTY) have been installed already.
 
-To start of with a glossary:
+To start off with a glossary:
 
 * stream: tcp/udp/serial connection that can receive/transmit data
 * source: any possible source of (processed) data
 * command: a readable instruction that can affect any part of the program
-* label: a designation used by a worker thread to determine how to process the data eg. label system means the data is a command
-* writable: a reference to a target, this is given to a source to send data from it
+* label: a designation used by a worker thread to determine how to process the data eg. label system means the data is a command TODO: not clear to me what this means
+* writable: a reference to a target that is given to a source to send data to
 * datagram: an object containing the raw data and metadata like label, writable etc
 * forward: an object that receives data from a source, does something with it and then gives it to a writable
 
 ## Setup & startup
-1. Download the latest release version of decafs from the [releases](https://github.com/vlizBE/dcafs/releases).
-1. Extract it to a working folder, make a copy of it and rename that one to dummy
+1. Download the latest release version of decafs from the [dcafs releases page](https://github.com/vlizBE/dcafs/releases). Pick the zip file that contains all files.
+1. Extract it to a working folder, make a second copy of it and rename that one to dummy. Keep the original.
 1. Download the [Diceroller](examples/Diceroller.zip) package
 1. Extract the content into the dummy folder (fe. settings.xml should be on the same level as the .jar)
-1. Start both the regular and dummy dcafs (double-click on their respective .jar files)
-1. A settings.xml should be generated (in the regular folder), open it with an editor which updates on external changes (fe. notepad++)
-> Note: Dummy can be accessed via telnet if needed, it's on port 24 instead of the standard 23. Dcafs refuses to start if there's a telnet active on port 23 to prevent duplicate instances running.
+1. From now on, the dcafs version that generates the dummy (diceroller) data will be called "dummy", the other one we'll call "regular"
+1. Start both the regular and dummy dcafs (double-click on their respective .jar files). If your firewall (Windows Defender, ...) ask permissions you'll have to grant them.
+1. A settings.xml should be generated in the regular folder. The dummy version already had the settings file we copied from the diceroller zip file. Open the regular settings.xml with an editor which updates on external changes (ie. Notepad++, vsc, ...)
+> Note: Dummy can be accessed via telnet if needed, it is listening on port 24 instead of the standard 23. Dcafs refuses to start if there is a telnet active on port 23. This prevents duplicate instances running.
 
 
 ## Interacting with dummy
 
-Connect to the 'fresh' dcafs telnet session (localhost:23).
+Connect to the 'regular' dcafs telnet (if using PuTTY, the default is SSH. Be certain to change the connection type to telnet) session (localhost:23).
 
-A normal first steps would suggest typing `help` which would result in the screen below:
+As a first step type `help`, which would result in the screen below:
 [[images/helpCmd.jpg]]
 
-For the sake of consistency, we'll follow the same suggested steps.
+For the sake of consistency, we'll follow the 'recommend workflow' from the help.
 
 ## A. Let's take it slow
 
