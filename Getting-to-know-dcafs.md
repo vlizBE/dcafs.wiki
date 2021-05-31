@@ -172,16 +172,18 @@ the * wildcard, so `rtval:roll*` or `rtval:*lled` should also work. Once again, 
 
 ### 4. Store the last value in a database
 
-The code doesn't differ much between SQLite and a server, so we'll go with SQLite.  
+The code doesn't differ much between SQLite and a server (TODO: what server??? Not clear what you're trying to say. Maybe just leave this at "now we'll set up an sqlite db"), for now we'll go with SQLite.  
 For a full list of database related commands, use `dbm:?`
-The one we are interested in now is `dbm:addsqlite,id,filename`, filename is optional, and the default is  id.sqlite inside the db subfolder.  
-So `dbm:addsqlite,diceresults`  
+The one we are interested in now is `dbm:addsqlite,id,filename`, filename is optional, and the default is  id.sqlite inside the db subfolder.
+So `dbm:addsqlite,diceresults`    TODO: what's the id then? ID is the id for the db in dcafs and the filename follows from that?
+TODO: In general: don't take shortcuts, that makes it unclear. If the command is dbm:x,y,z then as a beginning user I expect the command to reflect that. Or at least, in dcafs and the wiki put the optional fields between brackets `dbm:addsqlite,id(,filename)
+TODO: I tried `dbm:addsqlite,diceresultssqlite,diceresultss.sqlite` to see what happened and was surprised that the filename was db\diceresultss.sqlite.sqlite
 >Created SQLite at db\diceresults.sqlite and wrote to settings.xml  
 
-And indeed in the settings.xml (with some added comments)  
+And indeed in the settings.xml the following section has been added (comments here added for information):
 ```xml
     <databases>
-      <sqlite id="diceresults" path="db\diceresults.sqlite">        
+      <sqlite id="diceresults" path="db\diceresults.sqlite"> TODO: in my xml this is an absolute path, not relative! 
         <setup batchsize="30" flushtime="30s" idletime="-1"/>
         <!-- batchsize means, store x queries before flushing to db -->
         <!-- flushtime means, if the oldest query is older than this, flush to db -->
@@ -195,7 +197,9 @@ This will be `dbm:addtable,diceresults,d20s,ti`
 * the tablename will be d20s
 * the format of the columns is a timestamp column (auto-filled) and an integer (for the result) hence ti
 
-The resulting changes to the xml, with filled in columnnames:
+Then we need to change the column names, this happens in the settings.xml file. (TODO: again, why not through telnet? doesn't bother me but feels a bit "onafgewerkt")
+
+Change the column names as follows:
 ```xml
     <databases>
       <sqlite id="diceresults" path="db\diceresults.sqlite">
@@ -207,29 +211,41 @@ The resulting changes to the xml, with filled in columnnames:
       </sqlite>
     </databases>
 ```
-To apply this `dbm:reload,diceresults`.  
-You can check this with `dbm:tables,diceresults`  
+To apply this `dbm:reload,diceresults`.
+
+TODO: in dcafs maybe strip whitespaces? I did the following:
+`
+>dbm:reload, diceresultssqlite
+No such database found
+`
+Not too bad, but might be an easy fix?
+
+
+You can check the result with `dbm:tables,diceresults`  
 >Info about diceresults  
 > Table 'd20s'  
 >\> timestamp TEXT (alias=d20s_timestamp)  
 >\> rolled INTEGER (alias=d20s_roll)  
 
-Don't mind the alias for now, will be explained later.
+Don't mind the alias for now, that will be explained later.
 
-And `st` also got updated
+And `st` (for status) also got updated:
+> ...
 > Databases  
 > diceresults : db\diceresults.sqlite -> 0/30 (NC)
 
-So now there's a database ready (check the earlier given path if you don't believe me).  
-In order to actually get data in it, the generic must know about it. Given that there's no command for that yet, the only way is to go back to the xml and change
+So now there's a database ready (go ahead and open the sqlite db in a viewer!).
+It is, however, still empty as no data gets written to it... Yet.
+
+In order to actually get data in it, the generic must know about where the data needs to go to. Go back to the xml and apply the following change:
 ```xml
  <generic delimiter=":" id="dice" table="">
  <!-- to -->
 <generic delimiter=":" id="dice" dbid="diceresults" table="d20s">
-<!-- Note: dbid can contain multiple id's separated with , but the table structure must match.
-           As such, it's easy to have a sqlite as backup for a server without any additional code  
+<!-- Note: dbid can contain multiple id's separated with "," but the table structure must match between databases.
+           As such, it's easy to have an sqlite database as backup for a server without any additional code  
            The presence of the dbid attribute is also the reason for the database write, if only table
-           is filled in, rtvals will be the same but no queries will be issued.
+           is filled in, rtvals will be the same but no write queries will be issued to the database.
 -->
 ```
 Then reload the generic with `gens:reload`. That's it.  
@@ -239,9 +255,9 @@ Something else changed in the background, try `rtvals` again.
 >rolled : 17.0  
 >d20s_rolled : 4.0
 
-Here the earlier seen alias is returned. In order for the table to make the query alias and rtval name must match.  
+Here the earlier seen alias (see XXX TODO:) has returned. In order for the table to make the query, the alias and rtval name must match.  
 Generics take this in account and that's why it will always append table name in front of the value name.  
-Do note that the alias can be altered, but that will be used in the next chapter.
+Do note that the alias can be changed, but that will be used in the next chapter.
 
 ### 5. What if...
 
