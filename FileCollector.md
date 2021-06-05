@@ -19,7 +19,7 @@ Store data from a source in a file.
   <filecollectors>
     <file id="sensor" src="raw:test"> <!-- the id and the source of data -->
       <flush batchsize="10" period="15s"/> <!-- Write if 10 messages are received or the data is 15s old -->
-      <destination>csv/data.csv</destination> <!-- file to write to -->
+      <path>csv/data.csv</path> <!-- file to write to -->
       <header>columnnames</header> <!-- header line -->
       <header>units</header> <!-- another header line -->
     </file>
