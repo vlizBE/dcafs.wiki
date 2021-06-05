@@ -16,6 +16,7 @@
   * [Generic](generics)
   * [ValMap](valmaps)
   * [DatabaseManager](databasemanager)
+  * [FileCollector](filecollector)
   * [LogCollector](logcollector)
 
 ### Base components
