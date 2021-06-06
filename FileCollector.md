@@ -9,9 +9,10 @@ This particular collector:
 Store data from a source in a file.
 
 ## Main features
-* Flushing of data from memory is based on time since data received or amount of messages received
+* Flushing of data from memory is based on time since last data received or amount of messages received
 * By default system newline is used, but can be altered
 * Multiple header lines allowed that used the set newline
+* Allow rollover based on a fixed schedule and zipping of the old file
 
 ## Example
 
