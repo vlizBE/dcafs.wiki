@@ -18,7 +18,7 @@ Store data from a source in a file.
 ```xml
   <collectors>
     <file id="sensor" src="raw:test"> <!-- the id and the source of data -->
-      <flush batchsize="10" period="15s"/> <!-- Write if 10 messages are received or the data is 15s old -->
+      <flush batchsize="10" age="15s"/> <!-- Write if 10 messages are received or the data is 15s old -->
       <rollover count="15" unit="min" zip="yes">HHmm</rollover> <!-- New file every 15minutes, {rollover} is replaced with calculated HHmm -->
       <path>csv/data_{rollover}.csv</path> <!-- file to write to with rollover -->
       <header>columnnames</header> <!-- header line -->
