@@ -24,6 +24,8 @@ Store data from a source in a file.
       <path>csv/data_{rollover}.csv</path> <!-- file to write to with rollover -->
       <header>columnnames</header> <!-- header line -->
       <header>units</header> <!-- another header line -->
+      <cmd trigger="rollover">email:admin,Rollover done,Get old file?</cmd> <!-- After the rollover was executed do this -->
+      <cmd trigger="idle">email:admin,Not getting data,sensor issue?</cmd>  <!-- If a timeout was reached and the databuffer is empty, do this -->
     </file>
   </collectors>
 ```
