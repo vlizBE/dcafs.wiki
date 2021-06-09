@@ -21,11 +21,13 @@ Store data from a source in a file.
     <file id="sensor" src="raw:test"> <!-- the id and the source of data -->
       <flush batchsize="10" age="15s"/> <!-- Write if 10 messages are received or the data is 15s old -->
       <rollover count="15" unit="min" zip="yes">HHmm</rollover> <!-- New file every 15minutes, {rollover} is replaced with calculated HHmm -->
+      <maxsize zip="true">100mb</maxsize>  <!-- When an append increases the size over 100mb the file will be renamed to file.1.extension and zipped -->
       <path>csv/data_{rollover}.csv</path> <!-- file to write to with rollover -->
       <header>columnnames</header> <!-- header line -->
       <header>units</header> <!-- another header line -->
       <cmd trigger="rollover">email:admin,Rollover done,Get old file?</cmd> <!-- After the rollover was executed do this -->
       <cmd trigger="idle">email:admin,Not getting data,sensor issue?</cmd>  <!-- If a timeout was reached and the databuffer is empty, do this -->
+      <cmd trigger="maxsize">email:admin,Getting way to much data,sensor issue?</cmd>  <!-- If max size limit reached, do this -->
     </file>
   </collectors>
 ```
