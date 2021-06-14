@@ -22,6 +22,7 @@
 ### Base components
    * [TaskManager](taskmanager)
    * BaseWorker
+     * [Labels](labels)
    * BaseReq
    * DebugWorker
    * Realtimevalues
