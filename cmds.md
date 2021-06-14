@@ -3,18 +3,15 @@
 This page aims to give an overview of all the commands that aren't tied to a specific module. Because those can be found on the page of the module (at some point).
 
 ## cmds
-*Options*
 * `cmds` List all available commands 
 * `cmds:word` List all commands that start with the word
 * `cmds:regex` List all commands that match the regex
 
 ## update
-
 * `update:tmscript,tmid` Checks if the TaskManager exists, if so backup current script (to oldname_yyMMdd_HHmm.xml) and replace the original with the one in the attachment folder.
 * `update:settings` Backups the current settings.xml (to settings_yyMMdd_HHmm.xml). and replaces the original with the one in the attachment folder
 
 ## retrieve
-
 * `retrieve:tmscript,tmid,emailref/emailaddress` If the TaskManager exists, send the script to the email address
 * `retrieve:settings,emailref/emailaddress` Send the settings.xml to the email address
 
