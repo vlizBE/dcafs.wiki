@@ -14,7 +14,7 @@
 
 ### Store
   * [Generic](generics)
-  * [ValMap](valmaps)
+  * [ValMap](valmaps) (todo)
   * [DatabaseManager](databasemanager)
   * [FileCollector](filecollector)
   * [LogCollector](logcollector)
