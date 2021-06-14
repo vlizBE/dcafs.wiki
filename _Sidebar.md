@@ -24,6 +24,7 @@
    * BaseWorker
      * [Labels](labels)
    * BaseReq
+     * [Cmds](cmds)
    * DebugWorker
    * Realtimevalues
    * IssueCollector 
