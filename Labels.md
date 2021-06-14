@@ -25,6 +25,8 @@ See [Valmaps](valmaps)
 
 ## Requesting/Offering data
 
+For now this is only used in combination with the TransServer.
+
 ### readable
 Takes the readable from the datagram and stores it.
 
