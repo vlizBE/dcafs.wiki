@@ -14,6 +14,7 @@ This page aims to give an overview of all the commands that aren't tied to a spe
 ## retrieve
 * `retrieve:tmscript,tmid,emailref/emailaddress` If the TaskManager exists, send the script to the email address
 * `retrieve:settings,emailref/emailaddress` Send the settings.xml to the email address
+> Note: when send via email, if the email part is missing the from address will be used
 
 ## stop
 * `stop` Remove the origin of this command from the target lists (as in, remove its src's)
