@@ -33,4 +33,4 @@ This page aims to give an overview of all the commands that aren't tied to a spe
 * `listthread` or `lt` Give a list of all active threads
 
 ## sleep
-* `sleep,rtc,period` Let the pc sleep for the given time using the chosen rtc module (fe. sleep:1,5m) only works on linux
+* `sleep:rtc,period` Let the pc sleep for the given time using the chosen rtc module (fe. sleep:1,5m) !only works on linux!
