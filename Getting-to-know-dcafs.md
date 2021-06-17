@@ -61,17 +61,19 @@ To explain the whole line:
 * TCP : It's a TCP connection
 * [dice|void] : The ID is dice, and the label is void
 * localhost/127.0.0.1:4000 : The hostname is localhost, IP is 127.0.0.1, and we connected to port 4000
-* 870ms : It has been 870ms since the last message was received
+* 870ms : Received last data 870ms ago
 * [-1s] : The stream is never considered idle, the term used for this period is ttl or 'Time to live'
 
 Some properties (?) of the stream can be changed via telnet commands. For this,there's the alter command `ss:alter,id,ref:value`.  
 Some examples:  
 * `ss:alter,dice,ttl:3s` would change the ttl for the connection to 3 seconds, do note that 3000ms is also allowed (as well as 1m, 1h etc)
-* `ss:alter,dice,eol:cr` would change the eol (end-of-line) characters to carriage return (\x13 would also be accepted) TODO: add how to set up two characters. Is this crlf? cr,lf? cr/lf? Can be seen in the xml below, but it's a question I ask when I'm reading this.
+* `ss:alter,dice,eol:cr` would change the eol (end-of-line) character(s) to carriage return (\xD would also be accepted) from the default crlf (or \xD\xA)
 * `ss:alter,dice,label:newlabel` would change the label of the stream to newlabel
+> **Note:** If you try them, make sure to overwrite the settings file to match the one below. They are meant as examples of possibilities.
+> what is possible.
 
 There are more, but those are the most commonly used. 
-Doing the above (starting up, connecting to a stream) generated a settings.xml that looks like this (without some comments):
+Starting up, connecting to a stream generated a settings.xml that looks like this (without some comments):
 ```xml
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <dcafs>
@@ -451,6 +453,7 @@ filtered data.
   * The resulting data can be seen with `rtvals`
 * For persistent storage in a database, `dbm:?`
   * The easiest way to keep track of this is by checking `st` and seeing the */30 go up (if down, increase buffer size)
+* To shut down the instance of dcafs, `sd:reason` fe. `sd:updating to new version`
 
 For consistency's sake, a lot of subcommands are repeated. 
 * `cmd:?` gives info on the command
@@ -555,7 +558,13 @@ The cmd node has four more triggers, but those are for issuing commands instead 
 * `!idle` executed when idle is resolved
 * `close` executed when it's closed
 
-We already mentioned that the dummy can be shutdown with S1:sd, let's use that to cause a chained shutdown...  
+So the main difference is that hello and wakeup send data to somewhere, while open,idle and close are local commands.
+
+For the next example, we'll shutdown both instances. Shutting down the dummy can be done by sending `S1:sd` to it.  
+Then use `sd` to close the regular one.
+> Note: The full command is sd:reason, this allows the user to give a reason for the shutdown that will be logged.
+
+So next we'll automate this.  
 1. First restart the dummy, don't start the regular one yet
 1. Open a telnet connection to the dummy on port 24
 1. Send `raw:dummy` (in the dummy session) to notice the updates stopping
