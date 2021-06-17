@@ -47,6 +47,7 @@ For this example this becomes `ss:addtcp,dice,localhost:4000` (the label is opti
 You should see _Connected to dice, use `raw:dice` to see incoming data._ as the reply.
 
 Use `st` to see the current state of dcafs. This will give you a lot of info including a section about streams which should look like this:
+If you happen to try that earlier command, sending enter will stop it (sometimes two are needed).  
 
 >Streams  
 >TCP [dice|void] localhost/127.0.0.1:4000        870ms [-1s]  
@@ -144,7 +145,7 @@ So change it:
     </generic>
   </generics>
 ```
-And then use `gens:reload` to apply the changes.
+Save these changes and then use `gens:reload` to apply them.  
 >Generics:  
 > dice_gen has delimiter ':'  
 > \> At [1] get an INTEGER called rolled  
@@ -164,7 +165,7 @@ the * wildcard, so `rtval:roll*` or `rtval:*lled` should also work. Once again, 
 
 ### 4. Store the last value in a database
 
-The code doesn't differ much between SQLite, so we'll go with SQLite.  
+The code doesn't differ much between SQLite or a database server, so we'll go with SQLite.  
 For a full list of database related commands, use `dbm:?`
 The one we are interested in now is `dbm:addsqlite,id(,filename)`, filename is optional, and the default is  id.sqlite inside the db subfolder.  
 So `dbm:addsqlite,diceresults`  
@@ -341,7 +342,7 @@ Below is how the xml will look.
 ````xml
 <filters>
     <!-- Some info on what the cheat filter does -->
-    <filter id="cheat" label="generic:dice" src="raw:dice" type="minlength">6</filter>
+    <filter id="cheat" label="generic:dice_gen" src="raw:dice" type="minlength">6</filter>
 </filters>
 ````
 
