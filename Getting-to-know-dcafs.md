@@ -678,7 +678,9 @@ One way to do this is below.
 If the d6 generic should be the trigger, just move the dbid to it. If both generics have the dbid attribute, both will 
 trigger a database insert.  
 This means that the rolls written to the database will be the ones that are currently in the rtvals collection and the
-timestamp will refer to the roll that initiated the trigger!
+timestamp will refer to the roll that initiated the trigger!   
+So if triggered by the d20 roll, the timestamp in the database is the timestamp of the d20 roll, the d6 
+entry will just be whatever is in rtvals at that time.
 
 An alternative way that does exactly the same thing uses the 'alias' functionality.
 ````xml
