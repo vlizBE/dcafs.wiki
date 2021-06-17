@@ -336,7 +336,7 @@ You could open a second telnet session and use `raw:dice` to see the actual resu
 
 To use these values instead of the raw ones, we need to do two things:
 1. Remove the label from the raw stream, so the generic no longer gets it `ss:alter,dice,label:void`.  
-1. Add the label to the filter, so the generic gets the 'filtered' data `ff:alter,cheat,label:generic:dice`.  
+1. Add the label to the filter, so the generic gets the 'filtered' data `ff:alter,cheat,label:generic:dice_gen`.  
 
 Below is how the xml will look.
 ````xml
@@ -387,14 +387,14 @@ So let us cheat a little and increase all values with 5: `mf:addop,improve,i1=i1
 
 So now if we use `math:improve` and `filter:cheat` you should see an update every second and never a value below 6.
 Just like filter, to make sure our cheats are also stored in the database, alter the label 
-`mf:alter,improve,label:generic:dice`.  
+`mf:alter,improve,label:generic:dice_gen`.  
 As a reminder, send (up to) two empty commands to stop the rolls from appearing. 
 
 Now the final xml node should look like this:
 ````xml
   <maths>
     <!-- Some info on what the improve math does -->
-    <math delimiter=":" id="improve" label="generic:dice" src="filter:lowroll">
+    <math delimiter=":" id="improve" label="generic:dice_gen" src="filter:lowroll">
       <!-- Operations go here, possible types: complex (default) ,scale -->
       <op index="1">i1+5</op> <!-- the result of the operation is stored at index 1 -->
     </math>
