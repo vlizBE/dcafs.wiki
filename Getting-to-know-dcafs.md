@@ -392,9 +392,14 @@ As a reminder, send (up to) two empty commands to stop the rolls from appearing.
 
 Now the final xml node should look like this:
 ````xml
+
   <maths>
-    <!-- Some info on what the improve math does -->
-    <math delimiter=":" id="improve" label="generic:dice_gen" src="filter:lowroll">
+      <!-- Some info on what the improve math does -->
+      <!-- Short version, if only a single op is done -->
+      <math delimiter=":" id="improve" label="generic:dice_gen" src="filter:lowroll">i1=i1+5</math>
+      
+      <!-- If you want to add more op's, the format changes -->
+      <math delimiter=":" id="improve" label="generic:dice_gen" src="filter:lowroll">
       <!-- Operations go here, possible types: complex (default) ,scale -->
       <op index="1">i1+5</op> <!-- the result of the operation is stored at index 1 -->
     </math>
