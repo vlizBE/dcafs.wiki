@@ -2,7 +2,7 @@
 The purpose of this (probably in the end very long) page is to slowly introduce the different components in dcafs and how to use them.
 The basis will be interacting with a dummy sensor that simulates rolling a d20 (a 20 sided die). This sensor wil be simulated by another instance of dcafs running on the same system. Do note that practicality isn't the mean concern, showing what is (or isn't) possible is.  
 
-The dummy sensor is in fact just dcafs running a purpose made settings.xml and script, nothing in the source code was altered to make it possible, so it should be independent of the version used, at the time of writing the version was 0.9.5.  
+The dummy sensor is in fact just dcafs running a purpose made settings.xml and script, nothing in the source code has been altered to make it possible, so it should be independent of the version used, at the time of writing the version was 0.9.9.  
 How the dummy works will not be explained on this page (well, maybe at the end in an addendum or such, but it's not a priority). Only thing that matters for now is that it is running a TCP server on port 4000.
 
 >Note: This guide assumes [Java](https://adoptopenjdk.net/releases.html?variant=openjdk16&jvmVariant=hotspot) and a telnet client (such as PuTTY) have been installed already.
@@ -12,7 +12,7 @@ To start off with a glossary:
 * stream: tcp/udp/serial connection that can receive/transmit data
 * source: any possible source of (processed) data
 * command: a readable instruction that can affect any part of the program
-* label: a designation used by a worker thread to determine how to process the data eg. label system means the data is a command TODO: not clear to me what this means
+* label: a designation used by a worker thread to determine how to process the data fe. label 'system' means the data is a command
 * writable: a reference to a target that is given to a source to send data to
 * datagram: an object containing the raw data and metadata like label, writable etc
 * forward: an object that receives data from a source, does something with it and then gives it to a writable
@@ -25,6 +25,7 @@ To start off with a glossary:
 1. From now on, the dcafs version that generates the dummy (diceroller) data will be called "dummy", the other one we'll call "regular"
 1. Start both the regular and dummy dcafs (double-click on their respective .jar files). If your firewall (Windows Defender, ...) ask permissions you'll have to grant them.
 1. A settings.xml should be generated in the regular folder. The dummy version already had the settings file we copied from the diceroller zip file. Open the regular settings.xml with an editor which updates on external changes (ie. Notepad++, vsc, ...)
+1. Optional: Install an SQLite viewer like [DB Browser for SQLite](https://sqlitebrowser.org/dl/)
 > Note: Dummy can be accessed via telnet if needed, it is listening on port 24 instead of the standard 23. Dcafs refuses to start if there is a telnet active on port 23. This prevents duplicate instances running.
 
 
