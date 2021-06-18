@@ -2,10 +2,11 @@
 The purpose of this (probably in the end very long) page is to slowly introduce the different components in dcafs and how to use them.
 The basis will be interacting with a dummy sensor that simulates rolling a d20 (a 20 sided die). This sensor wil be simulated by another instance of dcafs running on the same system. Do note that practicality isn't the mean concern, showing what is (or isn't) possible is.  
 
-The dummy sensor is in fact just dcafs running a purpose made settings.xml and script, nothing in the source code has been altered to make it possible, so it should be independent of the version used, at the time of writing the version was 0.9.9.  
-How the dummy works will not be explained on this page (well, maybe at the end in an addendum or such, but it's not a priority). Only thing that matters for now is that it is running a TCP server on port 4000.
+The dummy sensor is in fact just dcafs running a purpose made settings.xml and script.  
+Nothing in the source code has been altered to make it possible, so it should be independent of the version used.  
+How the dummy works will be explained on this page (near the end). Only thing that matters for now is that it is running a TCP server on port 4000.
 
->Note: This guide assumes [Java](https://adoptopenjdk.net/releases.html?variant=openjdk16&jvmVariant=hotspot) and a telnet client (such as PuTTY) have been installed already.
+>Note: This guide assumes [Java](https://adoptopenjdk.net/releases.html?variant=openjdk16&jvmVariant=hotspot) and a telnet client (such as [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html)) have been installed already.
 
 To start off with a glossary:
 
