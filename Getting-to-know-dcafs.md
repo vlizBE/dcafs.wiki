@@ -179,10 +179,11 @@ And indeed in the settings.xml the following section has been added (comments he
 ```xml
     <databases>
       <sqlite id="diceresults" path="db\diceresults.sqlite"> <!-- This might be an absolute path instead -->       
-        <setup batchsize="30" flushtime="30s" idletime="-1"/>
+        <flush batchsize="30" age="30s"/>
+        <idleclose>-1</idleclose> <!-- Do note that this means the file remains locked till dcafs closes -->
         <!-- batchsize means, store x queries before flushing to db -->
-        <!-- flushtime means, if the oldest query is older than this, flush to db -->
-        <!-- idletime means, if the connection hasn't been used for x period, close it or never if -1 -->
+        <!-- age means, if the oldest query is older than this, flush to db -->
+        <!-- idleclose means, if the connection hasn't been used for x period, close it or never if -1 -->
       </sqlite>
     </databases>
 ```
@@ -198,7 +199,8 @@ Change the column names as follows:
 ```xml
     <databases>
       <sqlite id="diceresults" path="db\diceresults.sqlite">
-        <setup batchsize="30" flushtime="30s" idletime="-1"/>
+        <flush age="30s" batchsize="30"/>
+        <idleclose>-1</idleclose>
         <table name="d20s">
           <timestamp>timestamp</timestamp> <!-- columnname -> timestamp -->
           <integer>rolled</integer>  <!-- columnname -> rolled -->
@@ -263,7 +265,8 @@ To apply it: `dbm:reload,diceresults` (but note that you'll lose the queries in 
     <databases>
       <sqlite id="diceresults" path="db\diceresults.sqlite"> <!-- fe. db\diceresults_2021_05.sqlite -->
         <rollover count="1" unit="month">yyyy_MM</rollover>
-        <setup batchsize="30" flushtime="30s" idletime="-1"/>
+        <flush age="30s" batchsize="30"/>
+        <idleclose>-1</idleclose>
         <table name="d20s">
           <timestamp>timestmap</timestamp> 
           <integer>rolled</integer>  
@@ -290,7 +293,8 @@ Which in turn fills in the xml.
 <databases>
     <server id="diceserver" type="mariadb">
         <db pass="pass" user="admin">diceresults</db>
-        <setup batchsize="30" flushtime="30s" idletime="-1"/>
+        <flush age="30s" batchsize="30"/>
+        <idleclose>-1</idleclose>
         <address>localhost</address>
     </server>
 </databases>
@@ -356,7 +360,7 @@ be obvious that there are gaps... this could be fixed but that's for another sec
 > Note: For now, a message much comply with all filters. The only exception to that rule is startswith, you can add multiple
 > of those in a single filter and they will be or'd instead.
  
-This is a really short intro into FilterForward, check the dedicated wiki page for more. ( at some point)
+This is a really short intro into FilterForward, check the dedicated wiki page for more.
 
 #### MathForward
 
