@@ -14,7 +14,8 @@ A less typical xml section will look like this
 ```xml
     <databases>
     <sqlite id="sensordata" path="db\sensordata.sqlite">
-        <setup batchsize="30" flushtime="30s" idletime="-1"/>
+        <flush age="30s" batchsize="30"/>
+        <idleclose>-1</idleclose>
         <table name="data">
             <timestamp alias="">timestamp</timestamp>
             <integer alias="@macro_serial">serial</integer>
