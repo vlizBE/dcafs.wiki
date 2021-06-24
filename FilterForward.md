@@ -108,9 +108,7 @@ to be processed between sentences arriving in order to not introduce a delay.
 <filters>
    <!-- full blown version -->
   <filter id="GGA"> <!-- How it will be referenced, filter:gga -->
-    <sources>
-      <source>raw:RTK</source> <!-- What is the WRITABLE the data comes from, so can be another filter -->
-    </sources>
+    <src>raw:RTK</src> <!-- What is the Writable the data comes from, so can be another filter -->
     <rules> <!-- the rule(s) for this filter -->
       <rule type="start">$GPGGA</rule> <!-- the message should start with $GPGGA -->
     </rules>
@@ -131,7 +129,7 @@ The following will result in the same xml as above:
 or
 
 `ff:addblank,GGA`
-`ff:addsource,GGA,raw:title:RTK`  
+`ff:addsrc,GGA,raw:title:RTK`  
 `ff:addstep,GGA,start:$GPGGA`
 
 If the filter shouldn't be written to the xml then addtemp should be used instead of addblank.
@@ -139,7 +137,7 @@ If the filter shouldn't be written to the xml then addtemp should be used instea
 ## Using filters
 
 **As mentioned earlier:**  
-`ff:addsource,id,source` Add the source to a filter  
+`ff:addsrc,id,source` Add the source to a filter  
 `ff:addrule,id,type:value` Add the rule to a filter
 
 **Other commands:**  
