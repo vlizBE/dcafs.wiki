@@ -108,12 +108,13 @@ A task is a single XML node with multiple attribute options, and a value that de
 
 In the earlier examples, 'command' and 'The header of the email;the body' are considered the value of the task. How this should be constructed depends on the output but for the outputs system, stream, email there are a couple of macro's (meaning these words will be replaced at runtime).
 
- * @localtime -> replaced with the localtime in HH:mm format
- * @utcstamp -> replaced with the utc time in format dd/MM/YY HH:mm:ss
- * @localstamp -> replaced with the local time in format dd/MM/YY HH:mm:ss
- * @ipv4:interface@ -> replaced with the ipv4 address of the given interface	
- * @ipv6:interface@ -> replaced with the ipv6 address of the given interface		
- * @mac:interface@ -> replaced with the mac address of the given interface
+ * {localtime} -> replaced with the localtime in HH:mm format
+ * {utcstamp} -> replaced with the utc time in format dd/MM/YY HH:mm:ss
+ * {localstamp} -> replaced with the local time in format dd/MM/YY HH:mm:ss
+ * {ipv4:interface} -> replaced with the ipv4 address of the given interface	
+ * {ipv6:interface} -> replaced with the ipv6 address of the given interface		
+ * {mac:interface} -> replaced with the mac address of the given interface
+ * {rand6},{rand20},{rand100} -> replaced with a random number in the given range
 
 #### Attributes in detail
 
