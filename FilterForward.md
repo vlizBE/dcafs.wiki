@@ -109,9 +109,7 @@ to be processed between sentences arriving in order to not introduce a delay.
    <!-- full blown version -->
   <filter id="GGA"> <!-- How it will be referenced, filter:gga -->
     <src>raw:RTK</src> <!-- What is the Writable the data comes from, so can be another filter -->
-    <rules> <!-- the rule(s) for this filter -->
-      <rule type="start">$GPGGA</rule> <!-- the message should start with $GPGGA -->
-    </rules>
+    <rule type="start">$GPGGA</rule> <!-- the message should start with $GPGGA -->
   </filter>
    <!-- shorter version for single source and single rule -->
    <filter id="GGA" src="raw:RTK" type="start">$GPGGA</filter>
