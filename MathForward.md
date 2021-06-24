@@ -63,9 +63,7 @@ Degrees is the id we use to refer to the operations and data is the raw data fro
 <maths>
     <!-- Some info on what the test math does -->
     <math delimiter="," id="degrees" src="raw:id:gps">
-      <operations>
         <!-- Operations go here, possible types: complex, scale -->
-      </operations>
     </math>
 </maths>
 ```
@@ -82,11 +80,9 @@ Below is the result of both addop commands
 ````xml
 <!-- Some info on what the degrees math does -->
 <math delimiter="," id="degrees" src="raw:id:gps">
-    <operations>
       <!-- Operations go here, possible types: complex, scale -->
       <op index="2">(i2-i2%100) + (i2%100)/60</op> <!-- latitude -->
       <op index="1">i1</op>   <!-- ready for longitude -->
-    </operations>
 </math>
 ````
 In the end, if longitude is filled in, the result would be: 
