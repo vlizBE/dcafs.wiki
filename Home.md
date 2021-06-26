@@ -10,6 +10,16 @@
 
 Starting from 0.10.0 i'll list new functionality that has been added here.
 
+### 0.10.1
+**User**
+- TaskManager
+  - Now possible to use {rtval:xxx} or {rttext:xxx} in the value of tasks
+  - Added attribute stoponfail to tasks, if no/false/0 this will cause the taskset not to fail on task failure
+
+- CommandPool
+  - `store:rtval,value` has been improved to support math operations so `store:dp1,dp1+3`or`store:dp1,dp2+3` is now possible. This can be used in tasks...
+
+
 ### 0.10.0
 
 **User**
