@@ -1098,3 +1098,69 @@ Just like `raw:dice` the data received on a trans session can be used as a sourc
 
 Would be the logical next part to explain... but this goes passed the 'getting started' idea of this guide. Check the 
 [reference guide](i2cworker) instead.
+
+## C. New in 0.10.x
+
+Here the new stuff that has been added in the current major version will be explained and when moving to the next major
+version, will (somehow) be integrated in the doc instead.
+
+>Note: If refactoring is done in later minor versions then this will be applied.
+
+### 1. Added in 0.10.0
+- There was no way of letting a taskset wait for something, so waitfor was added.
+This will wait indefinitely for the req given as value to be met before going to the next step
+````xml
+  <waitfor interval="5s" checks="5">rtval below 10</waitfor>
+<!-- Check when the waitfor is reached and then every 5 seconds till successive positive results were obtained -->
+````
+- The default behaeviour of tasks (not in a set) is that they are executed on startup if they have a trigger, this can
+now be prevented with the 'atstartup' attribute 
+````xml
+<task id="sendhello" output="stream:device" atstartup="no" trigger="interval:1s">Hello World!</task>
+<!-- This will only be run if the sendhello task is called directly -->
+````
+
+### 2. Added in 0.10.1
+- It's now possible to refer to rtval/rttext inside the value of a task
+````xml
+<task output="stream:device" trigger="delay:1s">sending {rtval:setp}</task>
+<!-- This will send 'sending ' to the device with the current value of setp appended to it -->
+````
+
+- The `update:rtvalid,value` command got improved to allow for simple mathematical functions as value. 
+This allows for things like:
+````xml
+<stream id="stream" type="tcp">
+    <cmd trigger="open">update:streamOpen,streamOpen+1</cmd> <!-- count the amount of times the stream was opened -->
+    <!-- Note: The rtval streamOpen needs to exists for this to work -->
+</stream>
+````
+Or
+````xml
+<!-- This taskset is run 4 times, and every time the setp rtval will be increased with 5 -->
+<taskset id="store" info="Show usage of store" run="step" repeat="4">
+    <task output="stream:device" trigger="delay:1s">out_sp_00 {rtval:setp}</task>  <!-- Send it to the device -->
+    <task output="system" >update:setp,setp+5</task>	    <!-- Take a step -->
+</taskset>
+````
+### 3. Added in 0.10.2
+
+#### RealtimeValues
+
+Rtvals now uses a custom object instead of just a double. This allows for:
+- metadata like unit
+- track when the last update was
+- trigger cmd's depending on the value (range, equality etc)
+- Example:
+````xml
+    <rtvals>
+      <double id="tof_range" unit="mm" keeptime="false" >
+        <name>distance</name>
+        <group>laser</group>
+        <cmd when="above 150">issue:start,overrange</cmd>
+        <cmd when="below 100">issue:stop,overrange</cmd>
+      </double>
+    </rtvals>
+````  
+
+### 4. Added in 0.10.3
