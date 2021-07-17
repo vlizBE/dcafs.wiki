@@ -1099,7 +1099,7 @@ Just like `raw:dice` the data received on a trans session can be used as a sourc
 Would be the logical next part to explain... but this goes passed the 'getting started' idea of this guide. Check the 
 [reference guide](i2cworker) instead.
 
-## C. New in 0.10.x
+## D. New in 0.10.x
 
 Here the new stuff that has been added in the current major version will be explained and when moving to the next major
 version, will (somehow) be integrated in the doc instead.

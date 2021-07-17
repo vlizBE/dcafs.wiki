@@ -2,12 +2,12 @@
   * [Getting to know dcafs](Getting-to-know-dcafs)
 
 ### Collect
-  * [Streampool](streampool)
+  * [StreamManager](streampool)
   * [EmailWorker](emailworker)
   * [I2C](i2cworker)
   * [MQTT](mqtt)
 
-### Alter
+### Alter & Forward
   * [Filterforward](filterforward)
   * [MathForward](mathforward)
   * [EditForward](editforward)
@@ -21,13 +21,13 @@
 
 ### Base components
    * [TaskManager](taskmanager)
-   * BaseWorker
+   * LabelWorker
      * [Labels](labels)
-   * BaseReq
+   * CommandPool
      * [Cmds](cmds)
    * DebugWorker
    * Realtimevalues
-   * IssueCollector 
+   * IssuePool 
 
 ### Examples
  * [I2C,Influx](Logging-environmental-data-using-a-I2C-sensor-on-a-SBC)
