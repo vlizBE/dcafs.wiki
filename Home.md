@@ -8,7 +8,7 @@
 
 ## New Functionality
 
-Starting from 0.10.0 i'll list new functionality that has been added here.
+Starting from 0.10.0 i'll list new functionality that has been added here and then integrate it in the getting started etc.
 
 ### 0.10.5
 
