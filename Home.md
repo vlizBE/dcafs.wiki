@@ -12,73 +12,8 @@ Starting from 0.10.0 i'll list new functionality that has been added here in the
 
 ### 0.10.5
 
-Datapaths!
-At the moment the standard structure of the forwards in the settings.xml looks like this.
-````xml
-<dcafs>
-    <filters>
-        <filter id="filter1" src="raw:data1">filter1</filter>
-        <filter id="filter2" src="raw:data1">filter2</filter>
-    </filters>
-    <editors>
-        <editor id="editor1" src="filter:filter1">editor1</editor>
-        <editor id="editor2" src="filter:filter2">editor2</editor>
-    </editors>
-    <maths>
-        <math id="math1" src="editor:editor2"></math>
-    </maths>
-</dcafs>
-````
-Which is still ok to read, but getting close to being overwhelming...
-So to try solving this, datapaths were added that allow the 'path' the data travels to be followed instead of jumping around...?
-````xml
-<dcafs>
-    <datapaths>
-        <path id="path1" src="raw:data1">
-            <filter>filter1</filter> <!-- This will assume id="path1_f1" and src="raw:data1" -->
-            <editor>editor1</editor> <!-- This will assume id="path1_e1" and src="filter:path_f1" -->
-            <!-- The cmd path:path1 will be translated to editor:path1_e1 -->
-        </path>
-        <path id="path2" src="raw:data1">
-            <filter>filter2</filter>
-            <editor>editor2</editor>
-            <math>math1</math>
-            <!-- The cmd path:path2 will be translated to math:path2_m1 -->
-        </path>
-    </datapaths>
-</dcafs>
-````
-Or an alternative way. Filters have the option to request the discarded data instead with the ! prefix.
-````xml
-<dcafs>
-    <datapaths>
-        <path id="path1" src="raw:data1">
-            <filter id="filter1">filter1</filter> <!-- id given but assume src="raw:data1" -->
-            <editor>editor1</editor> <!-- This will assume id="path1_e1" and src="filter:path_f1" -->
-            
-            <filter src="filter:!filter1">filter2</filter> <!-- id assumed path1_f1 and src was given -->
-            <editor>editor2</editor>
-            <math>math1</math>
-            <!-- The cmd path:path1 will be translated to math:path1_m1 -->
-        </path>
-    </datapaths>
-</dcafs>
-````
-Generics can be added.
-````xml
-<dcafs>
-    <datapaths>
-        <path id="path1" src="raw:data1">
-            <filter id="filter1">filter1</filter> <!-- id given but assume src="raw:data1" -->
-            <editor>editor1</editor> <!-- This will assume id="path1_e1" and src="filter:path_f1" -->
-            <generic id="gen"> <!-- Because a generic is the next step, the label of the previous forward is altered to generic:gen -->
-                <real index="0">value</real>
-            </generic>
-            <!-- The cmd path:path1 will be translated to editor:path1_e1 -->
-        </path>
-    </datapaths>
-</dcafs>
-````
+Datapaths! This has been described on [this page](datapaths).
+
 ### 0.10.4
 
 Up until now, the forwards didn't have access to rtvals or any other data that was not received from the src.
