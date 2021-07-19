@@ -13,7 +13,7 @@ Hello World?
 
 For the example we'll:
 - alter that 5 to 6 
-- re^place this to that
+- replace 'This' to 'That'
   
 Before datapaths the xml would look like this.
 ````xml
