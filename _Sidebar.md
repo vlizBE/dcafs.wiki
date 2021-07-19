@@ -31,5 +31,6 @@
    * Realtimevalues
    * IssuePool 
 
-### Examples
- * [I2C,Influx](Logging-environmental-data-using-a-I2C-sensor-on-a-SBC)
+### Other
+ * [Triggers](triggers)
+ * [I2C logging to InfluxDB](Logging-environmental-data-using-a-I2C-sensor-on-a-SBC)
