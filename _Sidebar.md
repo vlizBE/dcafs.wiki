@@ -11,6 +11,8 @@
   * [Filterforward](filterforward)
   * [MathForward](mathforward)
   * [EditForward](editforward)
+  * Combining
+     * [Datapaths](datapaths)
 
 ### Store
   * [Generic](generics)
