@@ -5,6 +5,13 @@
 To provide an alternative way to order the forwards (and generics) in a way that corresponds more with how the data 
 passes through  them.
 
+## Main Features
+- Structure the various forwards according to how the data goes through them instead of the type
+- Make the definition of the forwards shorter by omitting id and src where possible
+
+## Drawbacks
+- For now the content of the path can't be altered at runtime
+
 ## Example
 
 Suggest you get the data from a stream with id 'random': 
