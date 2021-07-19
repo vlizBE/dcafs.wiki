@@ -89,7 +89,7 @@ The generic lookup code will also check the imported files for generics.
 </dcafs>
 ````
 
-### Combining
+### Multiple paths in a single path...
 
 Because both id and src aren't overwritten if they are already present, if we wanted to do something with the other 
 sentence (Hello World), this can be done in the same path.  
