@@ -117,3 +117,32 @@ Let's replace world with Europe.
 </dcafs>
 ````
 This also changes the data given from `path:alter` to `edit:alter_e2`!
+
+### Default delimiter
+
+It's possible to set a default delimiter for all steps in the path.  
+
+````xml
+<dcafs>
+    <datapaths>
+        <!-- This earlier example that uses a space a delimiter in two steps -->
+        <path id="alter" src="raw:random"> 
+            <filter type="start">This</filter> 
+            <edit type="replace" find="this">That</edit> 
+            <math delimiter=" ">i3=i3+1</math>
+            <generic id="randomstore" delimiter=" ">
+                <real index="3">value</real>
+            </generic>
+        </path>
+        <!-- Could also be done like this -->
+        <path id="alter" src="raw:random" delimiter=" "> 
+            <filter type="start">This</filter> 
+            <edit type="replace" find="this">That</edit> 
+            <math>i3=i3+1</math>
+            <generic id="randomstore">
+                <real index="3">value</real>
+            </generic>
+        </path>
+    </datapaths>
+</dcafs>
+````
