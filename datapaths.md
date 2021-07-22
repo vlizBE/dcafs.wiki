@@ -81,6 +81,7 @@ Then a separate file alter.xml with the structure.
 
 It's allowed to add relevant generics inside the path node, but these need to have a proper id.  
 The generic lookup code will also check the imported files for generics.
+> Note: Giving the generic an id isn't mandatory.
 ````xml
 <dcafs>
     <datapaths>
