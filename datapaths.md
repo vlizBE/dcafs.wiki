@@ -167,7 +167,7 @@ Given that filters have the option to forward the discarded data instead of the 
             <editor>alter someting</editor>
             <math>calc something</math>
            
-            <filter type="start">That</filter> <!-- id will be assumed alter_f2 and src=filter:!alter_f1 instead of math:alter_m1 -->
+            <filter type="start">That</filter> <!-- id will be assumed alter_f2 and src="filter:!alter_f1" instead of "math:alter_m1" -->
         </path>
     </datapaths>
 </dcafs>
