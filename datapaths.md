@@ -147,3 +147,30 @@ It's possible to set a default delimiter for all steps in the path.
     </datapaths>
 </dcafs>
 ````
+
+### Consecutive filters
+Given that filters have the option to forward the discarded data instead of the allowed data (filter:!id), it's possible to omit id and src from any filter element that should use the reverse of the previous one
+```xml
+<dcafs>
+    <datapaths>
+        <!-- This earlier example that uses a space a delimiter in two steps -->
+        <path id="alter" src="raw:random"> 
+            <filter id="thisf" type="start">This</filter> 
+            <editor>alter someting</editor>
+            <math>calc something</math>
+           
+            <filter src="filter:!thisf" type="start">That</filter> 
+        </path>
+        <!-- Could also be done like this -->
+        <path id="alter" src="raw:random" delimiter=" "> 
+            <filter type="start">This</filter>  <!-- id will be assumed alter_f1 and src="raw:random" -->
+            <editor>alter someting</editor>
+            <math>calc something</math>
+           
+            <filter type="start">That</filter> <!-- id will be assumed alter_f2 and src=filter:!alter_f1 instead of math:alter_m1 -->
+        </path>
+    </datapaths>
+</dcafs>
+```
+
+
