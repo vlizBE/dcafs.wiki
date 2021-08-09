@@ -862,6 +862,320 @@ The dbid attribute allows multiple id's separated with , like below. The only re
 ````
 This pretty much covers it (for now).
 
+### 3. Forwards expanded with datapaths
+
+Earlier we learned about the three forwards: FilterForward, MathForward and EditorForward.  
+Using these, the xml always ended up like this:
+````xml
+<dcafs>
+    <filters>
+        <filter id="lowroll" src="raw:dice" type="maxlength">5</filter>
+    </filters>
+    <editors>
+        <editor id="bump">
+            <edit type="resplit" >i0:1i1</edit>
+        </editor>
+    </editors>
+    <maths>
+        <math id="lessbump" delimiter=":">i1=i1-3</math>
+    </maths>
+</dcafs>
+````
+Because there are not that many forwards yet, it's still easy to keep an overview and follow the path the data takes...  
+But once these het more populated this will be harder and involve plenty of scrolling around.  
+This is where datapath's come in, below is how the above xml could be rewritten.
+````xml
+<dcafs>
+    <datapaths>
+        <path id="bump" src="raw:dice" delimiter=":">
+            <filter type="maxlength">5</filter>
+            <editor type="resplit">i0:1i1</editor>
+            <math>i1=i1-3</math>
+        </path>
+    </datapaths>
+</dcafs>
+````
+So what actually happens 'behind the scenes':
+1. The first step receives the src of the path
+2. The second step takes the first step as the source and uses the default delimiter of the path
+3. The third step also uses the default delimiter
+
+So now if you want to see the result of this path, use `path:bump`. This is actually asking the data from the final step.
+To further decrease the size of settings.xml, it's possible to have paths in a separate xml.
+````xml
+<dcafs>
+    <datapaths>
+        <path id="bump" src="raw:dice" delimiter=":" import="paths/bump.xml"/>
+    </datapaths>
+</dcafs>
+````
+And then have that file contain
+````xml
+<dcafs>
+    <path id="bump">
+        <filter type="maxlength">5</filter>
+        <editor type="resplit">i0:1i1</editor>
+        <math>i1=i1-3</math>
+    </path>
+</dcafs>
+````
+
+To further reduce scrolling around, it's possible to integrate a generic inside a path.
+````xml
+<dcafs>
+    <path id="bump" >
+        <filter type="maxlength">5</filter>
+        <editor type="resplit">i0:1i1</editor>
+        <math>i1=i1-3</math> <!-- followed by a generic:roll, so this will get label="generic:roll"-->
+        <generic id="roll" table="d20">
+            <real index="1">d20roll</real>
+        </generic>
+    </path>
+</dcafs>
+````
+Normally successive steps are given the data from the previous one, filters are an exception. Filters give their result  
+with `filter:id` but also their discards with `filter:!id`. A path will assume it's used to process a single (raw) src.  
+The main use case for that are sensors that output multiple strings like a gps: $GPGGA, $GPZDA, $GPVTG ...
+````xml
+<dcafs>
+    <datapaths>
+        <path id="gps" src="raw:gps">
+            <filter type="start">$GPGGA</filter> <!-- only allow $GPGGA strings -->
+            <!-- Do stuff with $GPGGA -->
+            <filter type="start">$GPZDA</filter> <!-- Receives $GPZDA, $GPVTG ... only allows $GPZDA strings -->
+            <!-- Do stuff with $GPZDA -->
+            <filter type="start">$GPVTG</filter> <!-- only allow $GPVTG strings -->
+            <!-- Do stuff with $GPVTG -->
+        </path>
+    </datapaths>
+</dcafs>
+````
+
+#### Alternate src
+
+All the above was base on using a src to get data into a path, but a path could also create said src.  
+The most basic example would be:
+````xml
+<datapaths>
+    <path id="customexample">
+        <customsrc>Hello World?</customsrc>
+    </path>
+</datapaths>
+````
+Calling `path:customexample` will print 'Hello World?' every second.
+
+On the other hand, this can also be:
+````xml
+<datapaths>
+    <path id="advexample">
+        <customsrc interval="3s">Hello World? Last roll was {double:roll}</customsrc>
+    </path>
+</datapaths>
+````
+Realtime values can also be referenced (so {double:id}, {text:id} or {flag:id}) and the interval be chosen (in ms or slower).
+It's still possible to add steps.
+````xml
+<datapaths>
+    <path id="advexample" delimiter=" ">
+        <customsrc interval="3s">Hello World? Last roll was {double:roll}</customsrc>
+        <math>i5=i5-3</math>
+    </path>
+</datapaths>
+````
+Another alternative is to use the response to a command as src...
+````xml
+<datapaths>
+    <path id="stupdate">
+        <customsrc interval="10s">st</customsrc>
+    </path>
+</datapaths>
+````
+When using `path:stupdate` in a telnet session, the result of st will be shown every 10s.
+
+### 5. How the generics store the data, rtvals
+
+So far to get data stored in memory, the only option was to go through generics.  
+There are however ways to bypass this.
+
+#### Labels
+
+The labels rtval:x, rttext:x allows for direct storing in memory **if the data is just that value**.
+````xml
+<dcafs>
+    <streams>
+        <stream id="tempsensor" type="tcp" >
+            <label>generic:temp</label>
+        </stream>
+    </streams>
+    <generics>
+        <generic id="temp">
+            <real index="0">indoortemp</real>
+        </generic>
+    </generics>
+
+    <!-- The same can be achieved using -->
+    <streams>
+        <stream id="tempsensor" type="tcp" >
+            <label>rtval:indoortemp</label>
+        </stream>
+    </streams>
+</dcafs>
+````
+But this doesn't allow writing to a database, which the generic one does... but a solution will be presented later.
+
+This also works in forwards:
+````xml
+<math id="tempincr" label="rtval:offsettemp">i0=i0+5</math>
+````
+#### Commands
+
+For double rtvals, there are two commands available `create:id,value` or `update:id,value`. Create will also create the
+variable (if needed) but update needs it to exist already.
+
+This can be used in telnet etc:  
+`create:temp,15`
+
+Or in a math forward:
+````xml
+<maths>
+    <math id="tempincr" label="create:temp,$">i0=i0+5</math> <!-- $ will be replaced with the solution of the operation -->
+    <!-- So it's alos possible to -->
+    <math id="temps">
+        <op cmd="create:temp,$">i0</op>
+        <op cmd="create:offsettemp,$">i0=i0+5</op>
+    </math>
+</maths>
+````
+
+#### Nodes
+
+Rtvals also have their own xml structure to prepare them in advance and add some metadata.
+````xml
+<rtvals>
+    <group id="temps">
+        <double name="temp"/>  <!-- Without metadata -->      
+        <double name="offsettemp" unit="°C" default="-999"/> <!-- With the unit and start value as metadata-->
+    </group>
+    <!-- Other option, the atribute id is actually derives as group_name -->
+    <double id="temps_temp"/>  <!-- Without metadata -->
+    <double id="temps_offsettemp" unit="°C" default="-999"/> <!-- With the unit and start value as metadata-->
+    <!-- Or still the same -->
+    <double id="temp"> <!-- No _ found, so assumes it's the name -->
+        <group>temps</group>
+    </double>
+    
+    <!-- The other ones are limited to id/name,group and default -->
+    <text id="temps_location" default="outdoor"/>
+    <flag id="temps_serviced" default="no"/>
+    
+    <!-- So cleaning it up -->
+    <group id="temps" doubledefault="-999"> <!-- all doubles will use -999 as default -->
+        <double name="temp"/>  <!-- Without metadata -->
+        <double name="offsettemp" unit="°C"/> <!-- With the unit and start value as metadata-->
+        <text name="location" default="outdoor"/> <!-- global default would be textdefault -->
+        <flag name="serviced" default="no"/>
+    </group>
+</rtvals>
+````
+***Other metadata for the doubles***
+- fractiondigits tag: will round the value to that amount of digits
+- history node : keep x values of history in memory, no use through xml yet
+
+````xml
+<rtvals>
+    <double id="humidity" fractiondigits="1" >
+        <history>10</history>
+    </double>
+</rtvals>
+````
+
+#### Triggers
+
+As usual these (only double for now) allow for triggered commands. So combining the earlier seen things...
+````xml
+<rtvals>
+    <group id="temps">
+        <double name="temp">  <!-- Without metadata -->
+            <cmd>update:offsettemp,$+5</cmd> <!-- When temp is updated, offsettemp will be calculated -->
+            <!-- $ is replaced with the new value of temp -->
+        </double>
+        <double name="offsettemp" unit="°C" default="-999"/> <!-- With metadata -->
+    </group>
+    <double id="humidity"/>
+</rtvals>
+````
+So a command can be issued everytime a value is set, that is the base trigger...  
+Other options:
+````xml
+<double>
+    <cmd when="always">update:temps_offsettemp,$+5</cmd> <!-- default is always execute -->
+    <cmd when="changed">update:temps_offsettemp,$+5</cmd> <!-- only run if the new value is different from the previous one -->
+    <cmd when="below 10">update:temps_offsettemp,$+5</cmd> <!-- runs once if the value drops below 10, reset when going above -->
+</double>
+````
+Besides 'below', the other options are:
+- not below
+- (not) above
+- x through y
+- (not) between x and y
+- (not) equals x
+
+> Note: It's really easy to create an endless loop with this, the user is responsible for not causing it.
+````xml
+<rtvals>
+    <double name="temp">  <!-- Without metadata -->
+        <cmd>update:temp,$+5</cmd> <!-- Endlessly increase temp with 5 -->
+    </double>
+</rtvals>
+````
+
+To get back to the earlier mentioned generic replacement for database writing...
+````xml
+<dcafs>
+    <databases>
+        <sqlite id="tempdb">
+            <table name="temptable">
+                <utcdtnow>timestamp</utcdtnow>
+                <real alias="indoortemp">temp</real>
+                <real alias="offsettemp">offsettemp</real>
+            </table>
+        </sqlite>
+    </databases>
+    
+    <rtvals>
+        <double id="indoortemp">
+            <cmd>update:offsettemp,$+5</cmd>
+        </double>
+        <double id="offsettemp">
+            <cmd>dbm:store,tempdb,temptable</cmd> <!-- Ask the database to fetch the data and write insert -->
+        </double>
+    </rtvals>
+    
+    <streams>
+        <stream id="tempsensor" type="tcp" >
+            <label>rtval:indoortemp</label>
+        </stream>
+    </streams>
+</dcafs>
+````
+So this will cause:
+1. Data arrives at the stream.
+2. The data is put in a datagram with label, rtval:indoortemp
+3. indoortemp will be asked to update 
+4. indoortemp checks for 'changed' cmds, but finds none, so updates the current value
+5. indoortemp triggers the 'always' cmds, this causes the cmd 'update:offsettemp,$+5' to be run
+6. offsettemp updates to the new version and runs 'dbm:store,tempdb,temptable'
+7. The databasemanager asks tempdb to run an insert query on temptable based on current values
+
+#### Other cmds
+* `rtvals` will return a list of all the double's
+* `rtvals:group,groupid` will return a list of **all** rtvals belonging to requested id, fe. the earlier temps  
+  <b>Group: temps</b>  
+  &nbsp;&nbsp;&nbsp;&nbsp;temp : -999°C  
+  &nbsp;&nbsp;&nbsp;&nbsp;offsettemp : -999°C  
+  &nbsp;&nbsp;&nbsp;&nbsp;location : outdoor  
+  &nbsp;&nbsp;&nbsp;&nbsp;serviced: false
+
 ## C. Beyond the basics
 
 In contrast to the earlier basics, these components might see frequent use but might just as well be not used at all.
@@ -1164,264 +1478,4 @@ Just like `raw:dice` the data received on a trans session can be used as a sourc
 Would be the logical next part to explain... but this goes passed the 'getting started' idea of this guide. Check the 
 [reference guide](i2cworker) instead.
 
-### 5. Datapaths
-
-Earlier we learned about the three forwards: FilterForward, MathForward and EditorForward.  
-Using these, the xml always ended up like this:
-````xml
-<dcafs>
-    <filters>
-        <filter id="lowroll" src="raw:dice" type="maxlength">5</filter>
-    </filters>
-    <editors>
-        <editor id="bump">
-            <edit type="resplit" >i0:1i1</edit>
-        </editor>
-    </editors>
-    <maths>
-        <math id="lessbump" delimiter=":">i1=i1-3</math>
-    </maths>
-</dcafs>
-````
-Because there are not that many forwards yet, it's still easy to keep an overview and follow the path the data takes...  
-But once these het more populated this will be harder and involve plenty of scrolling around.  
-This is where datapath's come in, below is how the above xml could be rewritten.
-````xml
-<dcafs>
-    <datapaths>
-        <path id="bump" src="raw:dice" delimiter=":">
-            <filter type="maxlength">5</filter>
-            <editor type="resplit">i0:1i1</editor>
-            <math>i1=i1-3</math>
-        </path>
-    </datapaths>
-</dcafs>
-````
-So what actually happens 'behind the scenes':
-1. The first step receives the src of the path
-2. The second step takes the first step as the source and uses the default delimiter of the path
-3. The third step also uses the default delimiter
-
-So now if you want to see the result of this path, use `path:bump`. This is actually asking the data from the final step.
-To further decrease the size of settings.xml, it's possible to have paths in a separate xml.
-````xml
-<dcafs>
-    <datapaths>
-        <path id="bump" src="raw:dice" delimiter=":" import="paths/bump.xml"/>
-    </datapaths>
-</dcafs>
-````
-And then have that file contain
-````xml
-<dcafs>
-    <path id="bump">
-        <filter type="maxlength">5</filter>
-        <editor type="resplit">i0:1i1</editor>
-        <math>i1=i1-3</math>
-    </path>
-</dcafs>
-````
-
-To further reduce scrolling around, it's possible to integrate a generic inside a path.
-````xml
-<dcafs>
-    <path id="bump" >
-        <filter type="maxlength">5</filter>
-        <editor type="resplit">i0:1i1</editor>
-        <math>i1=i1-3</math> <!-- followed by a generic:roll, so this will get label="generic:roll"-->
-        <generic id="roll" table="d20">
-            <real index="1">d20roll</real>
-        </generic>
-    </path>
-</dcafs>
-````
-Normally successive steps are given the data from the previous one, filters are an exception. Filters give their result  
-with `filter:id` but also their discards with `filter:!id`. A path will assume it's used to process a single (raw) src.  
-The main use case for that are sensors that output multiple strings like a gps: $GPGGA, $GPZDA, $GPVTG ...
-````xml
-<dcafs>
-    <datapaths>
-        <path id="gps" src="raw:gps">
-            <filter type="start">$GPGGA</filter> <!-- only allow $GPGGA strings -->
-            <!-- Do stuff with $GPGGA -->
-            <filter type="start">$GPZDA</filter> <!-- Receives $GPZDA, $GPVTG ... only allows $GPZDA strings -->
-            <!-- Do stuff with $GPZDA -->
-            <filter type="start">$GPVTG</filter> <!-- only allow $GPVTG strings -->
-            <!-- Do stuff with $GPVTG -->
-        </path>
-    </datapaths>
-</dcafs>
-````
-
-#### Alternate src
-
-All the above was base on using a src to get data into a path, but a path could also create said src.  
-The most basic example would be:
-````xml
-<datapaths>
-    <path id="customexample">
-        <customsrc>Hello World?</customsrc>
-    </path>
-</datapaths>
-````
-Calling `path:customexample` will print 'Hello World?' every second.
-
-On the other hand, this can also be:
-````xml
-<datapaths>
-    <path id="advexample">
-        <customsrc interval="3s">Hello World? Last roll was {double:roll}</customsrc>
-    </path>
-</datapaths>
-````
-Realtime values can also be referenced (so {double:id}, {text:id} or {flag:id}) and the interval be chosen (in ms or slower).
-It's still possible to add steps.
-````xml
-<datapaths>
-    <path id="advexample" delimiter=" ">
-        <customsrc interval="3s">Hello World? Last roll was {double:roll}</customsrc>
-        <math>i5=i5-3</math>
-    </path>
-</datapaths>
-````
-Another alternative is to use the response to a command as src...
-````xml
-<datapaths>
-    <path id="stupdate">
-        <customsrc interval="10s">st</customsrc>
-    </path>
-</datapaths>
-````
-When using `path:stupdate` in a telnet session, the result of st will be shown every 10s.
-
-### 6. Rtvals
-
-So far to get data stored in memory, the only option was to go through generics.  
-There are however other ways to partially achieve this.
-
-#### Labels
-
-The labels rtval:x, rttext:x allows for direct storing in memory IF the data is just that value.
-````xml
-<stream id="tempsensor" type="tcp" >
-    <!-- If the raw data is just the temperature without any added data -->
-    <label>rtval:indoortemp</label>
-</stream>
-````
-This also works in forwards:
-````xml
-<math id="tempincr" label="rtval:offsettemp">i0=i0+5</math>
-````
-#### Commands
-
-For double rtvals, there are two commands available `create:id,value` or `update:id,value`. Create will also create the
-variable (if needed) but update needs it to exist already.
-
-This can be used in telnet etc:  
-`create:temp,15`
- 
-Or in a math forward:
-````xml
-<maths>
-    <math id="tempincr" label="create:temp,$">i0=i0+5</math> <!-- $ will be replaced with the solution of the operation -->
-    <!-- So it's alos possible to -->
-    <math id="temps">
-        <op cmd="create:temp,$">i0</op>
-        <op cmd="create:offsettemp,$">i0=i0+5</op>
-    </math>
-</maths>
-````
-
-#### Nodes
-
-Rtvals also have their own xml structure to prepare them in advance and add some metadata.
-````xml
-<rtvals>
-    <group id="temps">
-        <double name="temp"/>  <!-- Without metadata -->      
-        <double name="offsettemp" unit="°C" default="-999"/> <!-- With the unit and start value as metadata-->
-    </group>
-    <!-- Other option, the atribute id is actually derives as group_name -->
-    <double id="temps_temp"/>  <!-- Without metadata -->
-    <double id="temps_offsettemp" unit="°C" default="-999"/> <!-- With the unit and start value as metadata-->
-    <!-- Or still the same -->
-    <double id="temp"> <!-- No _ found, so assumes it's the name -->
-        <group>temps</group>
-    </double>
-    
-    <!-- The other ones are limited to id/name,group and default -->
-    <text id="temps_location" default="outdoor"/>
-    <flag id="temps_serviced" default="no"/>
-    
-    <!-- So cleaning it up -->
-    <group id="temps" doubledefault="-999"> <!-- all doubles will use -999 as default -->
-        <double name="temp"/>  <!-- Without metadata -->
-        <double name="offsettemp" unit="°C"/> <!-- With the unit and start value as metadata-->
-        <text name="location" default="outdoor"/> <!-- global default would be textdefault -->
-        <flag name="serviced" default="no"/>
-    </group>
-</rtvals>
-````
-***Other metadata for the doubles***   
-- fractiondigits tag: will round the value to that amount of digits  
-- history node : keep x values of history in memory, no use through xml yet
-
-````xml
-<rtvals>
-    <double id="humidity" fractiondigits="1" >
-        <history>10</history>
-    </double>
-</rtvals>
-````
-
-#### Triggers
-
-As usual these (only double for now) allow for triggered commands. So combining the earlier seen things...
-````xml
-<rtvals>
-    <group id="temps">
-        <double name="temp">  <!-- Without metadata -->
-            <cmd>update:offsettemp,$+5</cmd> <!-- When temp is updated, offsettemp will be calculated -->
-            <!-- $ is replaced with the new value of temp -->
-        </double>
-        <double name="offsettemp" unit="°C" default="-999"/> <!-- With metadata -->
-    </group>
-    <double id="humidity"/>
-</rtvals>
-````
-So a command can be issued everytime a value is set, that is the base trigger...  
-Other options:  
-````xml
-<double>
-    <cmd when="always">update:offsettemp,$+5</cmd> <!-- default is always execute -->
-    <cmd when="changed">update:offsettemp,$+5</cmd> <!-- only run if the new value is different from the previous one -->
-    <cmd when="below 10">update:offsettemp,$+5</cmd> <!-- runs once if the value drops below 10, reset when going above -->
-</double>
-````
-Besides 'below', the other options are:  
-- not below
-- (not) above
-- x through y
-- (not) between x and y
-- (not) equals x
-
-> Note: It's really easy to create an endless loop with this, the user is responsible for not causing it.
-````xml
-<rtvals>
-    <double name="temp">  <!-- Without metadata -->
-        <cmd>update:temp,$+5</cmd> <!-- Endlessly increase temp with 5 -->
-    </double>
-</rtvals>
-````
-
-#### Other cmds
-* `rtvals` will return a list of all the double's
-* `rtvals:group,groupid` will return a list of **all** rtvals belonging to requested id, fe. the earlier temps  
-  <b>Group: temps</b>  
-  &nbsp;&nbsp;&nbsp;&nbsp;temp : -999°C  
-  &nbsp;&nbsp;&nbsp;&nbsp;offsettemp : -999°C  
-  &nbsp;&nbsp;&nbsp;&nbsp;location : outdoor  
-  &nbsp;&nbsp;&nbsp;&nbsp;serviced: false  
-
-
-### 7. IssuePool
+### 5. IssuePool
