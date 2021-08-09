@@ -147,7 +147,7 @@ Another type is 'scale', as the name implies this scales an element to the given
 
 To use a variable that isn't part of the received data, there's a 'scratchpad'. This holds a single number and can be used with o0 (just like i1 etc).
 
-**Cmd**
+#### Cmd
 
 This feature allows the result of an op to be used in a command. So if we wanted to store the earlier calculated latitude as an rtval, this could be done by adding the cmd attribute and the relevant command as value.   
 In such command, the $ will be replaced with the calculated value.
@@ -157,14 +157,37 @@ In such command, the $ will be replaced with the calculated value.
 <math delimiter=";" id="test" src="raw:id:sensor">
     <operations>
       <!-- Operations go here, possible types: complex, scale -->
-      <op cmd="store:latitude,$" index="3">(i3-i3%100) + (i3%100)/60</op> <!-- latitude -->
+      <op cmd="create:latitude,$" index="3">(i3-i3%100) + (i3%100)/60</op> <!-- latitude -->
       <op index="1">i1</op>   <!-- ready for longitude -->
     </operations>
 </math>
 ````
->**Note**: See 'RealtimeValues' for explanation on the store command
+>**Note**: See 'RealtimeValues' for explanation on the create command
 
-#### Some rules/tips for the operations
+#### References
+
+When using this to calibrate scientific values from a sensor outputting raw data, there are always calibration coefficients
+involved. Given that these tend to change overtime, it's possible to have mentioned separately instead of in the calculation.  
+Just make sure you don't use 'i' followed by a number.
+````xml
+<math id="convert">
+	  <!-- Calibration values of the pt100's -->
+	  <def ref="pt1_x0">-196,2332201</def>
+	  <def ref="pt1_x1">9,7149867E-06</def>
+	  <def ref="pt1_x2">2,4479084E-13</def>
+	  
+      <!-- Second order calculations -->
+	  <op index="3">pt1_x2*i3^2 + pt1_x1*i3 + pt1_x0</op>
+	  <op index="3" type="scale">3</op>
+</math>	
+````
+#### Suffix
+
+This allows for certain (calculated) data to be appended to the final output.  
+For now the only one is nmea, which will add the NMEA checksum (including the *) at the end.
+
+
+### Some rules/tips for the operations
 * Spaces are allowed but not required
 * Every operation will be executed in order, if the first op writes to i1 the next op will use the updated value.
 * Both . or , are valid decimal indicators.

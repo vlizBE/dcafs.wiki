@@ -8,7 +8,101 @@
 
 ## New Functionality
 
-Starting from 0.10.0 i'll list new functionality that has been added here in the current major version and then integrate it in the getting to know etc.
+Starting from 0.10.0 I'll list new note-worthy functionality that has been added here in the current major version and then integrate it in the getting to know etc.
+
+### 0.10.7
+
+#### Datapaths
+- Can now be reloaded with `path:reload,id` this will (try to) retain targets, making debugging/building them easier.
+
+#### MathForward
+- Now op's can use i0= instead of the index attribute
+- Added the attribute scale to immediately scale the result.
+````xml
+<!-- Before -->
+<maths>
+  <math id="test">
+    <op index="0">(i0+25)/4</op>
+    <op type="scale" index:="i0">2</op>
+  </math>
+  <!-- Now -->
+  <math id="test">
+      <op scale="2">i0=(i0+25)/4</op>
+  </math>
+  <!-- or Shorter -->
+  <math id="test" scale="2">i0=(i0+25)/4</math>
+</maths>
+````
+
+### 0.10.6
+
+#### Create/Update
+
+These command were restricted to simple calculations like:   
+`create:meters,distancekm/1000`  
+
+But now these can be a tad more:  
+`create:waterdepthm,echodepth+draught/100`  
+Or just for example:  
+`update:waterdepthfeet,(echodepth+(draught/100))*3.2808399`
+
+#### Realtimevalues
+Added flags (which are in addition to double and text), for boolean states:
+- Can be used in formulas
+- Allows short version to use in checks flag:pumpactive or !flag:pumpactive (instead of equals 1 or equals 0)
+- Created with `flags:raise,pumpactive` or`flags:lower,pumpactive` (or set,clear instead)
+- The rtvals node now allows an extra subdivision
+````xml
+
+<rtvals>
+  <!-- Used to be -->
+  <double id="printer_toner"/>
+  <text id="printer_motd"/>
+  <double id="printer_ignoredprints"/>
+  
+  <!-- New option -->
+  <group id="printer">
+    <!-- both id and name are valid -->
+    <double id="toner"/>
+    <text id="motd"/>
+    <double name="ignoredprints"/>
+  </group>
+</rtvals>
+````
+ A listing of a group can be requested with ``rtvals:group,printer`
+#### Datapaths
+These can now generate a src instead of receiving data.
+````xml
+<path id="customexample">
+  <customsrc interval="1s">Hello World! It's {double:outsidetemp}°C now.</customsrc>
+</path>
+````
+The above will send to whatever requests `path:customexample` that sentence with the temperature filled in (if it exists ofcourse).  
+Interval can be freely chosen, with at least ms resolution.  
+
+Instead of such sentence, it's also possible to issue a command instead.
+````xml
+<path id="stupdate">
+  <customsrc type="cmd" interval="10s">st</customsrc>
+</path>
+````
+When for example using `path:stupdate` in telnet, you'll get the result of the `st` command every ten seconds.  
+
+It's possible to add other steps to the path as usual
+````xml
+<path id="customexample2" delimiter=",">
+    <customsrc interval="1s">{double:insidetemp},{double:outsidetemp},1</customsrc>
+    <math>i2=(i0+i1)/2</math>
+    <editor>
+      <edit type="resplit">Inside: i0°C, Outside= i1°C, Difference: i2°C</edit>
+      <edit type="replace" find="ce: -">ce: </edit> <!-- ugly way to take away the sign of the difference -->
+    </editor>
+</path>
+````
+The [datapaths](datapaths) manual has been adjusted accordingly.
+
+#### IssuePool
+
 
 ### 0.10.5
 
