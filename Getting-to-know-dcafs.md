@@ -1413,3 +1413,15 @@ Besides 'below', the other options are:
     </double>
 </rtvals>
 ````
+
+#### Other cmds
+* `rtvals` will return a list of all the double's
+* `rtvals:group,groupid` will return a list of **all** rtvals belonging to requested id, fe. the earlier temps  
+  <b>Group: temps</b>  
+  &nbsp;&nbsp;&nbsp;&nbsp;temp : -999°C  
+  &nbsp;&nbsp;&nbsp;&nbsp;offsettemp : -999°C  
+  &nbsp;&nbsp;&nbsp;&nbsp;location : outdoor  
+  &nbsp;&nbsp;&nbsp;&nbsp;serviced: false  
+
+
+### 7. IssuePool
