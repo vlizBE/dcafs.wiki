@@ -326,8 +326,26 @@ This results in :
 ````
 Advantage is that you can't miss with the names, but still need to alter the indexes.
 
-
 ### 6. Altering the raw data
+
+Again, restore the settings.xml and restart for a clean slate. 
+````xml
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<dcafs>
+  <settings>
+    <mode>normal</mode>
+    <!-- Settings related to the telnet server -->
+    <telnet port="23" title="dcafs"/> <!-- The telnet server is available on port 23 and the title presented is dcafs -->
+  </settings>
+  <streams>
+    <!-- Defining the various streams that need to be read -->
+    <stream id="dice" type="tcp">
+      <eol>crlf</eol> <!-- Messages should end with \r\n or carriage return + line feed -->
+      <address>localhost:4000</address> <!-- In the address, both ipv4 and hostname are accepted IPv6 is wip -->
+    </stream>
+  </streams>
+</dcafs>
+````
 
 #### FilterForward
 There's very little to filter... unless you want to cheat! (in a way to obvious way)   
@@ -346,7 +364,7 @@ To use these values instead of the raw ones, we need to do two things:
 1. Remove the label from the raw stream, so the generic no longer gets it `ss:alter,dice,label:void`.  
 1. Add the label to the filter, so the generic gets the 'filtered' data `ff:alter,cheat,label:generic:dice_gen`.  
 
-Below is how the xml will look.
+Below is what will be added to the settings.xml.
 ````xml
 <filters>
     <!-- Some info on what the cheat filter does -->
@@ -398,7 +416,7 @@ Just like filter, to make sure our cheats are also stored in the database, alter
 `mf:alter,improve,label:generic:dice_gen`.  
 As a reminder, send (up to) two empty commands to stop the rolls from appearing. 
 
-Now the final xml node should look like this:
+Now the final maths node in xml should look like this:
 ````xml
 
   <maths>
@@ -409,8 +427,8 @@ Now the final xml node should look like this:
       <!-- If you want to add more op's, the format changes -->
       <math delimiter=":" id="improve" label="generic:dice_gen" src="filter:lowroll">
       <!-- Operations go here, possible types: complex (default) ,scale -->
-      <op index="1">i1+5</op> <!-- the result of the operation is stored at index 1 -->
-    </math>
+        <op>i1=i1+5</op> <!-- the result of the operation is stored at index 1 -->
+      </math>
   </maths>
  ````
 Some extra info on maths:
@@ -424,6 +442,51 @@ lower priority than / and * (who share priority). So 5+2*4 will be 13 and not 28
 There's no function (yet) for logical operations in MathForward nor FilterForward, so that's it for cheating...
 It still might be obvious that 1 to 5 never appear but there's little that can be done about that (for now), besides
 its random, so we might just be lucky.
+
+#### EditorForward
+
+Start of with removing the maths sections that were added earlier and restart dcafs.
+
+The third forward is capable of altering the data with string operations.  
+There are to many edit options list here so use `ef:edits` to get an overview including example syntax.  
+
+But probably the most commonly used ones:
+- replace - replace one string with another one
+- remove - remove a certain string from the data
+- resplit - reorder the data and alter as needed
+
+Usage is pretty much the same as filters, this editor will pretend that we actually wanted a d10 instead of a d20 if the
+result was less than 10.
+
+````xml
+<editors>
+    <!-- Input: d20:9 -->
+    <editor id="swapdice" src="filter:lowroll"> <!-- lowroll only gives those that are below 10 -->
+        <edit type="replace" find="d20">d10</edit>
+    </editor>
+    <!-- Or shorter -->
+    <editor id="swapdice" src="filter:lowroll" type="replace" find="d20">d10</editor>
+    <!-- Output: d10:9 -->
+</editors>
+````
+
+The resplit one is a bit more complex so to give an example of yet another cheat method.
+
+````xml
+    <editor id="improve" delimiter=":">
+        <!-- Inpuy d20:9  -->
+        <edit type="resplit" leftover="append">i0:1i1</edit>
+    <!-- Split in i0=d20 and i1=9 -->
+    <!-- Replace those in i0:1i1 so it becomes d20:19 -->
+    <!-- leftover would determine what happens with unused ix either appended according to delimiter or removed -->
+    </editor>
+````
+
+***Extras***
+- i's can be repeated
+- it's possible te reference realtime data with {double:id}, {text:id} or {flag:id}, so this allows data to be prepared
+for a next step...
+
 
 ### 7. Summary
 
@@ -517,12 +580,12 @@ As always, this has a couple of extras...
 telnet session will have S1: prepended and thus be transmitted to dice. Sending `!!` ends this.   
   This feature can also be used to repeat a certain command over and over, because then it will just send the prepend part.
 
-So now you know pretty much everything that is to know about manually sending data.
+So now you know pretty much everything there is to know about manually sending data.
 
 Let's put them to some use.  
 Have two telnet sessions open:
 * `raw:dice` running in one to see the rolls come in  
-* send `S1:dicer:stopd20s` this should stop the d20 rolls to arrive in the first one
+* send `S1:dicer:stopd20s` in the other one, this should stop the d20 rolls to arrive in the first one
 
 The dicer accepts more commands, to test them out first send `S1:dicer:!!` so that is prepended. 
 * `rolld6` rolls a single 6 sided die
@@ -559,8 +622,8 @@ This should actually be done using the TaskManager, but that's for a later secti
 a taskmanager running on dummy...
 
 The cmd node has four more triggers, but those are for issuing commands instead of sending data.
-* `open` executed if on a (re)connection
-* `idle` executed when the ttl is passed
+* `open` executed on a (re)connection
+* `idle` executed when the ttl is passed and thus idle
 * `!idle` executed when idle is resolved
 * `close` executed when it's closed
 
@@ -573,7 +636,7 @@ Then use `sd` to close the regular one.
 So next we'll automate this.  
 1. First restart the dummy, don't start the regular one yet
 1. Open a telnet connection to the dummy on port 24
-1. Send `raw:dummy` (in the dummy session) to notice the updates stopping
+1. Send `raw:dummy` (in the dummy session) to later notice the updates stopping
 1. Alter the xml for the regular one
 ````xml
     <stream id="dice" type="tcp">   
@@ -777,7 +840,7 @@ Using the above fillers, the generic's from the last example can be changed to:
 That is done with the def attribute in the columnode.  
 If the corresponding rtval isn't found def will be used instead (if no def is defined, this will be null).
 ````xml
-    <table name="rolls">
+<table name="rolls">
     <timestamp>timestamp</timestamp>
     <integer>rolld20</integer>
     <integer def="6">rolld6</integer> <!-- column added to store the d6 -->
@@ -849,6 +912,8 @@ A simple use case might be wanted to be informed if a certain device goes idle:
         <cmd trigger="idle">email:send,admin,Dice idle,No data received for 6s</cmd>      
     </stream>
 ````
+>Note: A shorter version of the command is `email:toadmin,Dice idle,No data received for 6s` this only works for admin.
+
 It can be used in a couple more cases, but those will be covered as examples in further chapters.  
 For more info, it's also possible to read ther [reference guide](emailworker).
 
@@ -934,13 +999,13 @@ What should have been done is use the taskmanager for it, like below:
   <tasks>
       <task output="stream:dice" trigger="interval:5s">dicer:rolld6</task>
       <!-- By default the initial delay is taken the same as the interval, so the first run is 5 seconds after start -->
-      <!-- Alternative is trigger="interval:1s,5s" etc to change the initial delay, mean use would be spreading multiple -->
+      <!-- Alternative is trigger="interval:1s,5s" etc to change the initial delay, main use would be spreading multiple -->
       <!-- interval tasks with the same interval -->
   </tasks>
 </tasklist>
 ```
 
-So enabling this with `tm:reload,dicetm`.   
+So enable this with `tm:reload,dicetm`.   
 Next open a second telnet session and send `raw:dice`. You should see a d6:x appear once every 5 or so d20:x. We'll use
 this session to monitor the output and the first one to issue commands.
 
@@ -1098,3 +1163,135 @@ Just like `raw:dice` the data received on a trans session can be used as a sourc
 
 Would be the logical next part to explain... but this goes passed the 'getting started' idea of this guide. Check the 
 [reference guide](i2cworker) instead.
+
+### 5. Datapaths
+
+Earlier we learned about the three forwards: FilterForward, MathForward and EditorForward.  
+Using these, the xml always ended up like this:
+````xml
+<dcafs>
+    <filters>
+        <filter id="lowroll" src="raw:dice" type="maxlength">5</filter>
+    </filters>
+    <editors>
+        <editor id="bump">
+            <edit type="resplit" >i0:1i1</edit>
+        </editor>
+    </editors>
+    <maths>
+        <math id="lessbump" delimiter=":">i1=i1-3</math>
+    </maths>
+</dcafs>
+````
+Because there are not that many forwards yet, it's still easy to keep an overview and follow the path the data takes...  
+But once these het more populated this will be harder and involve plenty of scrolling around.  
+This is where datapath's come in, below is how the above xml could be rewritten.
+````xml
+<dcafs>
+    <datapaths>
+        <path id="bump" src="raw:dice" delimiter=":">
+            <filter type="maxlength">5</filter>
+            <editor type="resplit">i0:1i1</editor>
+            <math>i1=i1-3</math>
+        </path>
+    </datapaths>
+</dcafs>
+````
+So what actually happens 'behind the scenes':
+1. The first step receives the src of the path
+2. The second step takes the first step as the source and uses the default delimiter of the path
+3. The third step also uses the default delimiter
+
+So now if you want to see the result of this path, use `path:bump`. This is actually asking the data from the final step.
+To further decrease the size of settings.xml, it's possible to have paths in a separate xml.
+````xml
+<dcafs>
+    <datapaths>
+        <path id="bump" src="raw:dice" delimiter=":" import="paths/bump.xml"/>
+    </datapaths>
+</dcafs>
+````
+And then have that file contain
+````xml
+<dcafs>
+    <path id="bump">
+        <filter type="maxlength">5</filter>
+        <editor type="resplit">i0:1i1</editor>
+        <math>i1=i1-3</math>
+    </path>
+</dcafs>
+````
+
+To further reduce scrolling around, it's possible to integrate a generic inside a path.
+````xml
+<dcafs>
+    <path id="bump" >
+        <filter type="maxlength">5</filter>
+        <editor type="resplit">i0:1i1</editor>
+        <math>i1=i1-3</math> <!-- followed by a generic:roll, so this will get label="generic:roll"-->
+        <generic id="roll" table="d20">
+            <real index="1">d20roll</real>
+        </generic>
+    </path>
+</dcafs>
+````
+Normally successive steps are given the data from the previous one, filters are an exception. Filters give their result  
+with `filter:id` but also their discards with `filter:!id`. A path will assume it's used to process a single (raw) src.  
+The main use case for that are sensors that output multiple strings like a gps: $GPGGA, $GPZDA, $GPVTG ...
+````xml
+<dcafs>
+    <datapaths>
+        <path id="gps" src="raw:gps">
+            <filter type="start">$GPGGA</filter> <!-- only allow $GPGGA strings -->
+            <!-- Do stuff with $GPGGA -->
+            <filter type="start">$GPZDA</filter> <!-- Receives $GPZDA, $GPVTG ... only allows $GPZDA strings -->
+            <!-- Do stuff with $GPZDA -->
+            <filter type="start">$GPVTG</filter> <!-- only allow $GPVTG strings -->
+            <!-- Do stuff with $GPVTG -->
+        </path>
+    </datapaths>
+</dcafs>
+````
+
+#### Alternate src
+
+All the above was base on using a src to get data into a path, but a path could also create said src.  
+The most basic example would be:
+````xml
+<datapaths>
+    <path id="customexample">
+        <customsrc>Hello World?</customsrc>
+    </path>
+</datapaths>
+````
+Calling `path:customexample` will print 'Hello World?' every second.
+
+On the other hand, this can also be:
+````xml
+<datapaths>
+    <path id="advexample">
+        <customsrc interval="3s">Hello World? Last roll was {double:roll}</customsrc>
+    </path>
+</datapaths>
+````
+Realtime values can also be referenced (so {double:id}, {text:id} or {flag:id}) and the interval be chosen (in ms or slower).
+It's still possible to add steps.
+````xml
+<datapaths>
+    <path id="advexample" delimiter=" ">
+        <customsrc interval="3s">Hello World? Last roll was {double:roll}</customsrc>
+        <math>i5=i5-3</math>
+    </path>
+</datapaths>
+````
+Another alternative is to use the response to a command as src...
+````xml
+<datapaths>
+    <path id="stupdate">
+        <customsrc interval="10s">st</customsrc>
+    </path>
+</datapaths>
+````
+When using `path:stupdate` in a telnet session, the result of st will be shown every 10s.
+
+# 6. Rtvals
