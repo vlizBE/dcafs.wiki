@@ -227,14 +227,16 @@ It is, however, still empty as no data gets written to it... Yet.
 
 In order to actually get data in it, the generic must know about where the data needs to go to. Go back to the xml and apply the following change:
 ```xml
- <generic delimiter=":" id="dice" table="">
- <!-- to -->
-<generic delimiter=":" id="dice" dbid="diceresults" table="d20s">
-<!-- Note: dbid can contain multiple id's separated with "," but the table structure must match between databases.
-           As such, it's easy to have an sqlite database as backup for a server without any additional code  
-           The presence of the dbid attribute is also the reason for the database write, if only table
-           is filled in, rtvals will be the same but no write queries will be issued to the database.
--->
+<generics> 
+    <generic delimiter=":" id="dice" table=""/>
+     <!-- to -->
+    <generic delimiter=":" id="dice" dbid="diceresults" table="d20s"/>
+    <!-- Note: dbid can contain multiple id's separated with "," but the table structure must match between databases.
+               As such, it's easy to have an sqlite database as backup for a server without any additional code       
+               The presence of the dbid attribute is also the reason for the database write, if only table            
+               is filled in, rtvals will be the same but no write queries will be issued to the database.       
+     -->
+</generics>
 ```
 Then reload the generic with `gens:reload`. That's it.  
 To check if something is actually happening, check `st` again and you'll see that it's no longer 0/30 (NC) and the sqlite is slowly getting bigger.
@@ -550,17 +552,19 @@ This previously was just connecting to a TCP server and getting the data from it
 So a lot can be omitted and then dcafs will just assume the default values (which are hard coded).  
 It's up to the user to add these or not (if using the defaults).
 ````xml
-<stream id="dice" type="tcp">
-    <log>yes</log> <!-- by default, data is written to the raw logs, note that true/yes/1 are the same-->
-    <label>void</label> <!-- by default, no label is active -->
-    <ttl>-1</ttl>   <!-- by default, no ttl is active --> 
-    <eol>crlf</eol> <!-- default end of line sequence is carriage return + linefeed -->
-    <echo>false</echo> <!-- by default, data isn't looped back to the sender, note that false/no/0 are the same -->
-</stream>
-<!-- For a serial stream -->
-<stream id="dice" type="serial">
-    <serialsettings>19200,8,1,,none</serialsettings> <!-- by default, baudrate is 19200 with 8 databits,one stopbit and no parity -->
-</stream>
+<streams>
+    <stream id="dice" type="tcp">
+        <log>yes</log> <!-- by default, data is written to the raw logs, note that true/yes/1 are the same-->
+        <label>void</label> <!-- by default, no label is active -->
+        <ttl>-1</ttl>   <!-- by default, no ttl is active --> 
+        <eol>crlf</eol> <!-- default end of line sequence is carriage return + linefeed -->
+        <echo>false</echo> <!-- by default, data isn't looped back to the sender, note that false/no/0 are the same -->
+    </stream>
+    <!-- For a serial stream -->
+    <stream id="dice" type="serial">
+        <serialsettings>19200,8,1,,none</serialsettings> <!-- by default, baudrate is 19200 with 8 databits,one stopbit and no parity -->
+    </stream>
+</streams>
 ````
 This also means that the evidence of the earlier cheating is present in the log files...
 
@@ -654,8 +658,10 @@ So next we'll automate this.
 Again this is purely to show the functionality, every command that can be issued through telnet can be used this way.  
 For example,the two nodes below have exactly the same end result:
 ````xml
-<cmd trigger="open">ss:send,dicer,hello!</cmd> <!-- execute ss:send,dicer,hello! on connectino established -->
-<cmd trigger="hello">hello!</cmd> <!-- send hello! on connection established-->
+<stream>
+    <cmd trigger="open">ss:send,dicer,hello!</cmd> <!-- execute ss:send,dicer,hello! on connectino established -->
+    <cmd trigger="hello">hello!</cmd> <!-- send hello! on connection established-->
+</stream>
 ````
 Problem is that giving actual useful examples is hard because it involves components not seen yet...  
 * command a taskmanager to do something on opening or closing a connection (and something is an understatement)
@@ -762,6 +768,7 @@ entry will just be whatever is in rtvals at that time.
 
 An alternative way that does exactly the same thing uses the 'alias' functionality.
 ````xml
+<dcafs>
     <table name="rolls">
         <timestamp>timestamp</timestamp>
         <integer>rolld20</integer>
@@ -776,6 +783,7 @@ An alternative way that does exactly the same thing uses the 'alias' functionali
             <integer index="1">rolld6</integer> <!-- No table defined, so stored as 'rolld6' instead -->
         </generic>
     </generics>
+</dcafs>
 ````
 > **Note:** If multiple generics should be used for the same table with data from the same sensor it's not guaranteed 
 > that the order the data arrives is the order that the generics are triggered if the processing of one message takes
@@ -783,6 +791,7 @@ An alternative way that does exactly the same thing uses the 'alias' functionali
 
 The main purpose of alias is allowing overlap between multiple tables. Like the situation below.
 ````xml
+ <dcafs>
     <table name="rolls">
         <timestamp>timestamp</timestamp>
         <integer>rolld20</integer>
@@ -800,6 +809,7 @@ The main purpose of alias is allowing overlap between multiple tables. Like the 
             <integer index="1">rolld6</integer> <!-- Table defined, so stored as d6s_rolld6 in the rtvals -->
         </generic>
     </generics>
+</dcafs>
 ````
 The above will write to both tables.
 
@@ -812,11 +822,13 @@ Exactly means:
 * every column node must be represented in the generic, there are multiple exceptions handled using filler nodes in 
 case the received data doesn't contain everything.
 ````xml
-<filler>timestamp</filler> <!-- generic builds the string representation of the date -->
-<filler>epoch</filler> <!-- generic determines the epoch seconds -->
-<filler>localdt</filler> <!--generic passes a datetime object with local timezone info -->
-<filler>utcdt</filler> <!-- generic passes a datetime object with utc timezone info -->
-<filler>any_other_words</filler> <!-- generic passes whatever is given -->
+<generic>
+    <filler>timestamp</filler> <!-- generic builds the string representation of the date -->
+    <filler>epoch</filler> <!-- generic determines the epoch seconds -->
+    <filler>localdt</filler> <!--generic passes a datetime object with local timezone info -->
+    <filler>utcdt</filler> <!-- generic passes a datetime object with utc timezone info -->
+    <filler>any_other_words</filler> <!-- generic passes whatever is given -->
+</generic>
 ````  
 A generic that contains 'filler' nodes will always be considered exact. Without such node
 the attribute 'exact' must be set to 'yes' (or true or 1).
@@ -1466,10 +1478,13 @@ Looks familiar? Below is the settings.xml from the dummy dice roller.
     </stream>
   </streams>
 </dcafs>
-
-<!-- And the relevant part of the dicer taskmanager -->
-<task id="rolld20s" output="stream:dummy" trigger="interval:1s">d20:@rand20</task>
-<!-- @rand20 will be replaced with a random number from 1 to 20, similarly @rand6,@rand100 exist -->
+````
+````xml
+<tasks>
+    <!-- And the relevant part of the dicer taskmanager -->
+    <task id="rolld20s" output="stream:dummy" trigger="interval:1s">d20:@rand20</task>
+    <!-- @rand20 will be replaced with a random number from 1 to 20, similarly @rand6,@rand100 exist -->
+</tasks>
 ````
 Just like `raw:dice` the data received on a trans session can be used as a source `trans:transtest`. 
 
