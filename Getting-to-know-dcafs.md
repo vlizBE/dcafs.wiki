@@ -1294,4 +1294,122 @@ Another alternative is to use the response to a command as src...
 ````
 When using `path:stupdate` in a telnet session, the result of st will be shown every 10s.
 
-# 6. Rtvals
+### 6. Rtvals
+
+So far to get data stored in memory, the only option was to go through generics.  
+There are however other ways to partially achieve this.
+
+#### Labels
+
+The labels rtval:x, rttext:x allows for direct storing in memory IF the data is just that value.
+````xml
+<stream id="tempsensor" type="tcp" >
+    <!-- If the raw data is just the temperature without any added data -->
+    <label>rtval:indoortemp</label>
+</stream>
+````
+This also works in forwards:
+````xml
+<math id="tempincr" label="rtval:offsettemp">i0=i0+5</math>
+````
+#### Commands
+
+For double rtvals, there are two commands available `create:id,value` or `update:id,value`. Create will also create the
+variable (if needed) but update needs it to exist already.
+
+This can be used in telnet etc:  
+`create:temp,15`
+ 
+Or in a math forward:
+````xml
+<maths>
+    <math id="tempincr" label="create:temp,$">i0=i0+5</math> <!-- $ will be replaced with the solution of the operation -->
+    <!-- So it's alos possible to -->
+    <math id="temps">
+        <op cmd="create:temp,$">i0</op>
+        <op cmd="create:offsettemp,$">i0=i0+5</op>
+    </math>
+</maths>
+````
+
+#### Nodes
+
+Rtvals also have their own xml structure to prepare them in advance and add some metadata.
+````xml
+<rtvals>
+    <group id="temps">
+        <double name="temp"/>  <!-- Without metadata -->      
+        <double name="offsettemp" unit="°C" default="-999"/> <!-- With the unit and start value as metadata-->
+    </group>
+    <!-- Other option, the atribute id is actually derives as group_name -->
+    <double id="temps_temp"/>  <!-- Without metadata -->
+    <double id="temps_offsettemp" unit="°C" default="-999"/> <!-- With the unit and start value as metadata-->
+    <!-- Or still the same -->
+    <double id="temp"> <!-- No _ found, so assumes it's the name -->
+        <group>temps</group>
+    </double>
+    
+    <!-- The other ones are limited to id/name,group and default -->
+    <text id="temps_location" default="outdoor"/>
+    <flag id="temps_serviced" default="no"/>
+    
+    <!-- So cleaning it up -->
+    <group id="temps" doubledefault="-999"> <!-- all doubles will use -999 as default -->
+        <double name="temp"/>  <!-- Without metadata -->
+        <double name="offsettemp" unit="°C"/> <!-- With the unit and start value as metadata-->
+        <text name="location" default="outdoor"/> <!-- global default would be textdefault -->
+        <flag name="serviced" default="no"/>
+    </group>
+</rtvals>
+````
+***Other metadata for the doubles***   
+- fractiondigits tag: will round the value to that amount of digits  
+- history node : keep x values of history in memory, no use through xml yet
+
+````xml
+<rtvals>
+    <double id="humidity" fractiondigits="1" >
+        <history>10</history>
+    </double>
+</rtvals>
+````
+
+#### Triggers
+
+As usual these (only double for now) allow for triggered commands. So combining the earlier seen things...
+````xml
+<rtvals>
+    <group id="temps">
+        <double name="temp">  <!-- Without metadata -->
+            <cmd>update:offsettemp,$+5</cmd> <!-- When temp is updated, offsettemp will be calculated -->
+            <!-- $ is replaced with the new value of temp -->
+        </double>
+        <double name="offsettemp" unit="°C" default="-999"/> <!-- With metadata -->
+    </group>
+    <double id="humidity"/>
+</rtvals>
+````
+So a command can be issued everytime a value is set, that is the base trigger...  
+Other options:  
+````xml
+<double>
+    <cmd when="always">update:offsettemp,$+5</cmd> <!-- default is always execute -->
+    <cmd when="changed">update:offsettemp,$+5</cmd> <!-- only run if the new value is different from the previous one -->
+    <cmd when="below 10">update:offsettemp,$+5</cmd> <!-- runs once if the value drops below 10, reset when going above -->
+</double>
+````
+Besides 'below', the other options are:  
+- not below
+- (not) above
+- x through y
+- (not) between x and y
+- (not) equals x
+
+> Note: It's really easy to create an endless loop with this, the user is responsible for not causing it.
+````xml
+<rtvals>
+    <double name="temp">  <!-- Without metadata -->
+        <cmd>update:temp,$+5</cmd> <!-- Endlessly increase temp with 5 -->
+    </double>
+</rtvals>
+````
