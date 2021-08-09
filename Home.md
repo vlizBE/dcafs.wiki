@@ -86,7 +86,7 @@ Instead of such sentence, it's also possible to issue a command instead.
   <customsrc type="cmd" interval="10s">st</customsrc>
 </path>
 ````
-When for example using `path:stupdate` in telnet, you'll get the result of the `st` command every ten seconds.  
+When using `path:stupdate` in telnet, you'll get the result of the `st` command every ten seconds.  
 
 It's possible to add other steps to the path as usual
 ````xml
