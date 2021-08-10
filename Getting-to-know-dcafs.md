@@ -1502,3 +1502,50 @@ Would be the logical next part to explain... but this goes passed the 'getting s
 [reference guide](i2cworker) instead.
 
 ### 5. IssuePool
+
+This component is meant to track and respond to certain events, just like everything else it's controlled through cmd's
+so anything that can trigger a cmd can raise an issue.  
+
+The most common use case would be monitoring a sensor and responding to it going out of range.  
+For example below, when the pumptemp goes beyond 20°C the pumphot issue is triggered and will remain active till the
+temperature goes below 10°C. 
+
+Advantage of using an issue:
+- The start and stop condition can be apart so that it won't toggle if it's around 10 or 20 degrees.
+- The amount of occurrences and total active time of an issue is recorded.
+
+Because we've already seen how datapaths work, we can simulate such a scenario...
+````xml
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<dcafs>
+  <settings>
+    <mode>normal</mode>
+    <!-- Settings related to the telnet server -->
+    <telnet port="23" title="DCAFS"/>
+    <rtvals>
+      <double default="8" id="pumptemp" unit="°C">
+        <cmd when="above 20">issue:start,pumphot</cmd>
+        <cmd when="below 10">issue:stop,pumphot</cmd>
+      </double>
+      <flag id="cooler"/>
+    </rtvals>
+  </settings>
+  <issues>
+    <!-- Issue with commands -->
+    <issue id="pumphot">
+      <message>The pump is running to hot!</message>
+      <cmd when="start">flags:raise,cooler</cmd>
+      <cmd when="stop">flags:clear,cooler</cmd>
+    </issue>
+  </issues>
+  <datapaths>
+    <path id="pump">
+        <customsrc interval="500ms">{double:pumptemp}</customsrc>
+        <math cmd="doubles:update,pumptemp,$-2*cooler">i0=i0+1</math>
+        <editor type="resplit">Pump Temperature: i0°C</editor>
+    </path>
+  </datapaths>
+</dcafs>
+````
+Overwrite the settings.xml with this and restart dcafs.  
+Then in a telnet session, use `path:pump`. 
