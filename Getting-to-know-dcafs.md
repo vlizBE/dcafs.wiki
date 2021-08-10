@@ -1041,20 +1041,28 @@ This also works in forwards:
 ````
 #### Commands
 
-For double rtvals, there are two commands available `create:id,value` or `update:id,value`. Create will also create the
-variable (if needed) but update needs it to exist already.
+For double rtvals, there are two commands available `doubles:new,id,value` or `doubles:update,id,value`. Create will also create the
+variable (if needed) but update needs it to exist already. Shorter alternatives are `dv:new,id,value` and `dv:update,id,value` 
+in which dv stands for doubleVal. 
+> Note: Eventhough the command is 'new', it just means that a new val will be made if it doesn't exist yet.  
+> "Why would I use update than?" Using update you'll get an error if it doesn't exist, so prevent typo's.
 
-This can be used in telnet etc:  
-`create:temp,15`
+Same for texts, `texts:new,id,value` and `texts:update,id,value` or `tv:new,id,value` and `tv:update,id,value` 
+with tv being textVal.
+
+Or flags, `flags:new,id,value` and `flags:update,id,value` or `fv:new,id,value` and `fv:update,id,value`
+with fv being flagVal.
+
+These can be used in telnet etc.
 
 Or in a math forward:
 ````xml
 <maths>
-    <math id="tempincr" label="create:temp,$">i0=i0+5</math> <!-- $ will be replaced with the solution of the operation -->
+    <math id="tempincr" label="double:temp,$">i0=i0+5</math> <!-- $ will be replaced with the solution of the operation -->
     <!-- So it's alos possible to -->
     <math id="temps">
-        <op cmd="create:temp,$">i0</op>
-        <op cmd="create:offsettemp,$">i0=i0+5</op>
+        <op cmd="doubles:new,temp,$">i0</op>
+        <op cmd="dv:new,offsettemp,$">i0=i0+5</op>
     </math>
 </maths>
 ````
@@ -1108,7 +1116,7 @@ As usual these (only double for now) allow for triggered commands. So combining 
 <rtvals>
     <group id="temps">
         <double name="temp">  <!-- Without metadata -->
-            <cmd>update:offsettemp,$+5</cmd> <!-- When temp is updated, offsettemp will be calculated -->
+            <cmd>dv:update,offsettemp,$+5</cmd> <!-- When temp is updated, offsettemp will be calculated -->
             <!-- $ is replaced with the new value of temp -->
         </double>
         <double name="offsettemp" unit="°C" default="-999"/> <!-- With metadata -->
@@ -1120,9 +1128,9 @@ So a command can be issued everytime a value is set, that is the base trigger...
 Other options:
 ````xml
 <double>
-    <cmd when="always">update:temps_offsettemp,$+5</cmd> <!-- default is always execute -->
-    <cmd when="changed">update:temps_offsettemp,$+5</cmd> <!-- only run if the new value is different from the previous one -->
-    <cmd when="below 10">update:temps_offsettemp,$+5</cmd> <!-- runs once if the value drops below 10, reset when going above -->
+    <cmd when="always">dv:update,temps_offsettemp,$+5</cmd> <!-- default is always execute -->
+    <cmd when="changed">dv:update,temps_offsettemp,$+5</cmd> <!-- only run if the new value is different from the previous one -->
+    <cmd when="below 10">dv:update,temps_offsettemp,$+5</cmd> <!-- runs once if the value drops below 10, reset when going above -->
 </double>
 ````
 Besides 'below', the other options are:
@@ -1136,12 +1144,12 @@ Besides 'below', the other options are:
 ````xml
 <rtvals>
     <double name="temp">  <!-- Without metadata -->
-        <cmd>update:temp,$+5</cmd> <!-- Endlessly increase temp with 5 -->
+        <cmd>dv:update,temp,$+5</cmd> <!-- Endlessly increase temp with 5 -->
     </double>
 </rtvals>
 ````
 
-To get back to the earlier mentioned generic replacement for database writing...
+To get back to the (much) earlier mentioned generic replacement for database writing...
 ````xml
 <dcafs>
     <databases>
@@ -1156,7 +1164,7 @@ To get back to the earlier mentioned generic replacement for database writing...
     
     <rtvals>
         <double id="indoortemp">
-            <cmd>update:offsettemp,$+5</cmd>
+            <cmd>dv:update,offsettemp,$+5</cmd>
         </double>
         <double id="offsettemp">
             <cmd>dbm:store,tempdb,temptable</cmd> <!-- Ask the database to fetch the data and write insert -->
@@ -1165,17 +1173,17 @@ To get back to the earlier mentioned generic replacement for database writing...
     
     <streams>
         <stream id="tempsensor" type="tcp" >
-            <label>rtval:indoortemp</label>
+            <label>double:indoortemp</label>
         </stream>
     </streams>
 </dcafs>
 ````
 So this will cause:
 1. Data arrives at the stream.
-2. The data is put in a datagram with label, rtval:indoortemp
+2. The data is put in a datagram with label, double:indoortemp
 3. indoortemp will be asked to update 
 4. indoortemp checks for 'changed' cmds, but finds none, so updates the current value
-5. indoortemp triggers the 'always' cmds, this causes the cmd 'update:offsettemp,$+5' to be run
+5. indoortemp triggers the 'always' cmds, this causes the cmd 'dv:update,offsettemp,$+5' to be run
 6. offsettemp updates to the new version and runs 'dbm:store,tempdb,temptable'
 7. The databasemanager asks tempdb to run an insert query on temptable based on current values
 
