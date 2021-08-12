@@ -384,7 +384,7 @@ This is a really short intro into FilterForward, check the dedicated wiki page f
 
 #### MathForward
 
-So we managed to cheat, but it's way to easy to spot, so we'll make it harder...
+So we managed to cheat, but it's way too easy to spot, so we'll make it harder...
 First we'll add another filter that keeps the ones below 10 `ff:addshort,lowroll,raw:dice,maxlength:5`
 
 Next use the command `mf:?` to get an overview on the MathForward. This component allows applying mathematical formulas
@@ -487,8 +487,7 @@ The resplit one is a bit more complex so to give an example of yet another cheat
 ***Extras***
 - i's can be repeated
 - it's possible te reference realtime data with {double:id}, {text:id} or {flag:id}, so this allows data to be prepared
-for a next step...
-
+for a next step.
 
 ### 7. Summary
 
@@ -894,7 +893,7 @@ Using these, the xml always ended up like this:
 </dcafs>
 ````
 Because there are not that many forwards yet, it's still easy to keep an overview and follow the path the data takes...  
-But once these het more populated this will be harder and involve plenty of scrolling around.  
+But once these get more populated this will be harder and involve plenty of scrolling around.  
 This is where datapath's come in, below is how the above xml could be rewritten.
 ````xml
 <dcafs>
@@ -965,16 +964,16 @@ The main use case for that are sensors that output multiple strings like a gps: 
 
 #### Alternate src
 
-All the above was base on using a src to get data into a path, but a path could also create said src.  
+All the above was based on using a src to get data into a path, but a path could also create the data.  
 The most basic example would be:
 ````xml
 <datapaths>
-    <path id="customexample">
+    <path id="custom">
         <customsrc>Hello World?</customsrc>
     </path>
 </datapaths>
 ````
-Calling `path:customexample` will print 'Hello World?' every second.
+Calling `path:custom` will print 'Hello World?' every second.
 
 On the other hand, this can also be:
 ````xml
@@ -994,7 +993,7 @@ It's still possible to add steps.
     </path>
 </datapaths>
 ````
-Another alternative is to use the response to a command as src...
+Another alternative is to use a cmd as the src...
 ````xml
 <datapaths>
     <path id="stupdate">
@@ -1002,7 +1001,7 @@ Another alternative is to use the response to a command as src...
     </path>
 </datapaths>
 ````
-When using `path:stupdate` in a telnet session, the result of st will be shown every 10s.
+When using `path:stupdate` in a telnet session, the result of `st` will be shown every 10s.
 
 ### 5. How the generics store the data, rtvals
 
@@ -1011,7 +1010,7 @@ There are however ways to bypass this.
 
 #### Labels
 
-The labels rtval:x, rttext:x allows for direct storing in memory **if the data is just that value**.
+The labels double:x, text:x allows for direct storing in memory **if the data is just that value**.
 ````xml
 <dcafs>
     <streams>
@@ -1028,7 +1027,7 @@ The labels rtval:x, rttext:x allows for direct storing in memory **if the data i
     <!-- The same can be achieved using -->
     <streams>
         <stream id="tempsensor" type="tcp" >
-            <label>rtval:indoortemp</label>
+            <label>double:indoortemp</label>
         </stream>
     </streams>
 </dcafs>
@@ -1037,15 +1036,21 @@ But this doesn't allow writing to a database, which the generic one does... but 
 
 This also works in forwards:
 ````xml
-<math id="tempincr" label="rtval:offsettemp">i0=i0+5</math>
+<maths>
+    <math id="tempincr" label="double:offsettemp">i0=i0+5</math>
+    <!-- Or a bit shorter -->
+    <math id="tempincr">{d:offsettemp},i0=i0+5</math>
+    <!-- If the i0 isn't needed in later steps, this can be omitted -->
+    <math id="tempincr">{d:offsettemp}=i0+5</math>
+</maths>
 ````
 #### Commands
 
 For double rtvals, there are two commands available `doubles:new,id,value` or `doubles:update,id,value`. Create will also create the
 variable (if needed) but update needs it to exist already. Shorter alternatives are `dv:new,id,value` and `dv:update,id,value` 
 in which dv stands for doubleVal. 
-> Note: Eventhough the command is 'new', it just means that a new val will be made if it doesn't exist yet.  
-> "Why would I use update than?" Using update you'll get an error if it doesn't exist, so prevent typo's.
+> Note: Even though the command is 'new', it just means that a new val will be made if it doesn't exist yet.  
+> "Why would I use update than?" Using update you'll get an error if it doesn't exist, so to warn  in case of typo's.
 
 Same for texts, `texts:new,id,value` and `texts:update,id,value` or `tv:new,id,value` and `tv:update,id,value` 
 with tv being textVal.
@@ -1125,7 +1130,7 @@ As usual these (only double for now) allow for triggered commands. So combining 
 </rtvals>
 ````
 So a command can be issued everytime a value is set, that is the base trigger...  
-Other options:
+All options:
 ````xml
 <double>
     <cmd when="always">dv:update,temps_offsettemp,$+5</cmd> <!-- default is always execute -->
@@ -1506,13 +1511,37 @@ Would be the logical next part to explain... but this goes passed the 'getting s
 This component is meant to track and respond to certain events, just like everything else it's controlled through cmd's
 so anything that can trigger a cmd can raise an issue.  
 
-The most common use case would be monitoring a sensor and responding to it going out of range.  
-For example below, when the pumptemp goes beyond 20°C the pumphot issue is triggered and will remain active till the
-temperature goes below 10°C. 
-
 Advantage of using an issue:
 - The start and stop condition can be apart so that it won't toggle if it's around 10 or 20 degrees.
 - The amount of occurrences and total active time of an issue is recorded.
+
+All the nodes used, an issue looks like this
+````xml
+<issues>
+    <!-- Issue for the hot pump -->
+    <issue id="issueid" message="Desciption of what the issue is">
+       <!-- Either a single test -->
+        <test>number above 10 and below 20</test> <!-- When this is true, do the start if false the stop -->
+        <!-- Or a different test for start & stop -->
+       <startif>number above 20</startif> <!-- When this is true, do the start if the issue isn't active then activate it -->
+       <stopif>number below 10</stopif>   <!-- When this is true, do a stop once if the issue is active and deactivate it-->
+        <!-- And the commands to run if the status changed -->
+        <cmd when="start">flags:raise,issueacive</cmd> <!-- The command to run when the issue is started/activated -->
+        <cmd when="stop">flags:lower,issueacive</cmd> <!-- The command to run when the issue is stopped/resolved -->
+        <!-- Multiple cmd's with the same when are allowed -->
+    </issue>
+  </issues>
+````
+The issue has various commands:
+- `issue:?` Can a list of all the commands
+- `issue:test,id` Run the test or startif/stopif
+- `issue:start,id` Start the given issue
+- `issue:stop,id` Stop the given issue
+
+
+The most common use case would be monitoring a sensor and responding to it going out of range.  
+For example below, when the pumptemp goes beyond 20°C the pumphot issue is triggered and will remain active till the
+temperature goes below 10°C.
 
 Because we've already seen how datapaths work, we can simulate such a scenario.  
 So let's up the difficulty rating some more...
