@@ -1551,10 +1551,10 @@ So let's up the difficulty rating some more...
     <path id="pump"> 
         <!-- Create a custom path that outputs the current pumptemp -->
         <customsrc interval="500ms">{double:pumptemp}</customsrc>
-        <!-- math can only process data received so it adds 1, but can give that result to a cmd -->
-        <!-- the update command accepts a expression instead of a simple value -->
+        <!-- Math can work with data received and existing doubles, flags -->
+        <!-- On the left side of the = a {f:id} is allowed and can still be followed by ix-->
         <!-- Given that 'cooler' is either 1 (raised) or 0 (lowered) we use this to counteract the +1 -->
-        <math cmd="doubles:update,pumptemp,$-2*cooler">i0=i0+1</math>
+        <math>{d:pumptemp},i0=i0+1-2*{f:cooler}</math>
         <!-- And finally to make it prettier... -->
         <!-- resplit doesn't need a delimiter because there's nothing to delimit -->
         <!-- Note that this will show the 'old' temperature as received from the math -->
@@ -1636,7 +1636,7 @@ But this by itself doesn't do anything, the complete xml will look like this.
     <path id="pump"> 
         <!-- Create a custom path that outputs the current pumptemp -->
         <customsrc interval="500ms">{double:pumptemp}</customsrc>
-        <math cmd="doubles:update,pumptemp,$-2*cooler">i0=i0+1</math>
+        <math>{d:pumptemp},i0=i0+1-2*{f:cooler}</math>
         <editor type="resplit">Pump Temperature: i0°C</editor>
     </path>
   </datapaths>
