@@ -43,8 +43,8 @@ etc
 Latitude and longitude are formatted in degrees minutes, decimal degrees are easier to use so we'll convert them.
 To do this we need to extract the degrees part and add it to the minutes part divided by 60.
 
-Which is done with (i2-i2%100) to get the degrees part and (i3%100)/60 to get the minutes and convert it to degrees.
-Putting those two together means that (i2-i2%100) + (i3%100)/60 will be the new i2.
+Which is done with (i2-i2%100) to get the degrees part and (i2%100)/60 to get the minutes and convert it to degrees.
+Putting those two together means that (i2-i2%100) + (i2%100)/60 will be the new i2.
 
 Or i2 = (i2-i2%100) + (i2%100)/60 or i2=(5104.24631-5104.24631%100) + (5104.24631%100)/60 = 51.7077183
 
@@ -116,25 +116,25 @@ If an attribute is considered default, it can be omitted from the node.
 **Short notation**
 If the math only contains a single op, it can be written like this:
 ````xml
-<math id="degrees">i3=(i3-i3%100) + (i3%100)/60</math>
+<math id="degrees">i2=(i2-i2%100) + (i2%100)/60</math>
 ````
 
 **Using realtime data**
 If the realtimevalues contain a double named offset, this can be added to the expression like this:
 ````xml
-<math id="degrees">i3=(i3-i3%100) + (i3%100)/60 + {d:offset}</math>
+<math id="degrees">i2=(i2-i2%100) + (i2%100)/60 + {d:offset}</math>
 ````
 Or if you want to save the result of the op in such double, this can be done like this:
 ````xml
-<math id="degrees">{d:latitude},i3=(i3-i3%100) + (i3%100)/60</math>
+<math id="degrees">{d:latitude},i2=(i2-i2%100) + (i2%100)/60</math>
 ````
 Or
 ````xml
-<math id="degrees">i3,{d:latitude}=(i3-i3%100) + (i3%100)/60</math>
+<math id="degrees">i2,{d:latitude}=(i2-i2%100) + (i2%100)/60</math>
 ````
-If you don't care about i3 in the following steps, it can be omitted
+If you don't care about i2 in the following steps, it can be omitted
 ````xml
-<math id="degrees">{d:latitude}=(i3-i3%100) + (i3%100)/60</math>
+<math id="degrees">{d:latitude}=(i2-i2%100) + (i2%100)/60</math>
 ````
 
 Flags can also be referenced, using {f:flagid} but NOT on the left side of the =. On the right these will be replaced
@@ -147,7 +147,7 @@ Multiple sources is possible and this is how this looks in the node, but no use 
 <math id="degrees">
       <src>raw:id:gps</src>
       <src>raw:id:rtk</src>
-      <op>i3=(i3-i3%100) + (i3%100)/60</op> <!-- latitude -->
+      <op>i2=(i2-i2%100) + (i2%100)/60</op> <!-- latitude -->
 </math>
 ````
 **Label**
@@ -155,7 +155,7 @@ Multiple sources is possible and this is how this looks in the node, but no use 
 Another main attribute is label. This does the same as the label of a stream (see Streampool) and can be used to give the altered data to a generic (see Generics).
 ````xml
 <math id="degrees" src="raw:gps" label="generic:coords">
-  <op>i3=(i3-i3%100) + (i3%100)/60</op> <!-- latitude -->
+  <op>i2=(i2-i2%100) + (i2%100)/60</op> <!-- latitude -->
 </math>
 ````
 
@@ -163,7 +163,7 @@ Another main attribute is label. This does the same as the label of a stream (se
 
 The standard type of operation is 'complex', this is the default type meaning it can be omitted. 
 ```xml
-<op type="complex">i3=(i3-i3%100) + (i3%100)/60</op> <!-- latitude -->
+<op type="complex">i2=(i2-i2%100) + (i2%100)/60</op> <!-- latitude -->
 ``` 
 Another type is 'scale', as the name implies this scales an element to the given amount of digits according to the rounding rule 'half up'.
 ```xml
@@ -171,7 +171,7 @@ Another type is 'scale', as the name implies this scales an element to the given
 ``` 
 It's also possible to scale the result of an op.
 ````xml
-<op scale="3">i3=(i3-i3%100) + (i3%100)/60</op> <!-- latitude 51.7077183 becomes 51.708-->
+<op scale="3">i2=(i2-i2%100) + (i2%100)/60</op> <!-- latitude 51.7077183 becomes 51.708-->
 ````
 
 #### Cmd
@@ -183,7 +183,7 @@ In such command, the $ will be replaced with the calculated value.
 ````xml
 <!-- Some info on what the test math does -->
 <math delimiter=";" id="test" src="raw:id:sensor">   
-      <op cmd="doubles:new,latitude,$" >i3=(i3-i3%100) + (i3%100)/60</op> <!-- latitude -->
+      <op cmd="doubles:new,latitude,$" >i2=(i2-i2%100) + (i2%100)/60</op> <!-- latitude -->
 </math>
 ````
 >**Note**: See 'RealtimeValues' for explanation on the doubles command
@@ -201,14 +201,13 @@ Just make sure you don't use 'i' followed by a number.
 	  <def ref="pt1_x2">2,4479084E-13</def>
 	  
       <!-- Second order calculations -->
-	  <op scale="3">i3=pt1_x2*i3^2 + pt1_x1*i3 + pt1_x0</op> <!-- Calculate second order, than scale to 3 fractional digits -->
+	  <op scale="3">i0=pt1_x2*i0^2 + pt1_x1*i0 + pt1_x0</op> <!-- Calculate second order, than scale to 3 fractional digits -->
 </math>	
 ````
 #### Suffix
 
 This allows for certain (calculated) data to be appended to the final output.  
 For now the only one is nmea, which will add the NMEA checksum (including the *) at the end.
-
 
 ### Some rules/tips for the operations
 * Spaces are allowed but not required

@@ -2,11 +2,13 @@
 
 ## Data routing
 
-1. Using a path as a stream
+### 1. Using a path as a stream
+
+Possible reason for wanting to do this is testing a label (like generic) because a path doesn't use those.
 ````xml
 <dcafs>
     <streams>
-        <!-- The stream supplied via raw:localtest -->
+        <!-- The stream supplied via raw:localtest will be the data received from the path -->
         <stream id="localtest" type="local"> <!-- Use a local stream, local means 'inside dcafs' -->
             <eol>crlf</eol>
             <cmd when="open">path:test</cmd> <!-- Connect to the path when the stream is opened -->
