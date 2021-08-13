@@ -62,7 +62,7 @@ Degrees is the id we use to refer to the operations and data is the raw data fro
 ```xml
 <maths>
     <!-- Some info on what the test math does -->
-    <math delimiter="," id="degrees" src="raw:id:gps">
+    <math delimiter="," id="degrees" src="raw:gps">
         <!-- Operations go here, possible types: complex, scale -->
     </math>
 </maths>
@@ -73,7 +73,7 @@ Next up is adding the operations to it, this can be done with another telnet com
 Or by adding a default operation with `mf:addop,id` and then editing this in the xml file and then use `mf:reload,id` to reload/apply it.
 
 So executing:
-`mf:addop,degrees,i3 = (i3-i3%100) + (i3%100)/60` to add the latitude
+`mf:addop,degrees,i2 = (i2-i2%100) + (i2%100)/60` to add the latitude
 `mf:addop,degrees` to add a default one for the longitude
 
 Below is the result of both addop commands
@@ -81,8 +81,8 @@ Below is the result of both addop commands
 <!-- Some info on what the degrees math does -->
 <math delimiter="," id="degrees" src="raw:id:gps">
       <!-- Operations go here, possible types: complex, scale -->
-      <op index="2">(i2-i2%100) + (i2%100)/60</op> <!-- latitude -->
-      <op index="1">i1</op>   <!-- ready for longitude -->
+      <op>i2=(i2-i2%100) + (i2%100)/60</op> <!-- latitude -->
+      <op>.</op>   <!-- ready for longitude -->
 </math>
 ````
 In the end, if longitude is filled in, the result would be: 
@@ -113,22 +113,49 @@ If an attribute is considered default, it can be omitted from the node.
 * The default type attribute of operation is 'complex'
 * The default label is empty
 
+**Short notation**
+If the math only contains a single op, it can be written like this:
+````xml
+<math id="degrees">i3=(i3-i3%100) + (i3%100)/60</math>
+````
+
+**Using realtime data**
+If the realtimevalues contain a double named offset, this can be added to the expression like this:
+````xml
+<math id="degrees">i3=(i3-i3%100) + (i3%100)/60 + {d:offset}</math>
+````
+Or if you want to save the result of the op in such double, this can be done like this:
+````xml
+<math id="degrees">{d:latitude},i3=(i3-i3%100) + (i3%100)/60</math>
+````
+Or
+````xml
+<math id="degrees">i3,{d:latitude}=(i3-i3%100) + (i3%100)/60</math>
+````
+If you don't care about i3 in the following steps, it can be omitted
+````xml
+<math id="degrees">{d:latitude}=(i3-i3%100) + (i3%100)/60</math>
+````
+
+Flags can also be referenced, using {f:flagid} but NOT on the left side of the =. On the right these will be replaced
+with either 1 or 0.
+
 **Multiple sources**
 
-Multiple sources is possible and this is how this looks in the node.
+Multiple sources is possible and this is how this looks in the node, but no use case for this yet...
 ````xml
 <math id="degrees">
       <src>raw:id:gps</src>
       <src>raw:id:rtk</src>
-      <op index="3">(i3-i3%100) + (i3%100)/60</op> <!-- latitude -->
+      <op>i3=(i3-i3%100) + (i3%100)/60</op> <!-- latitude -->
 </math>
 ````
 **Label**
 
 Another main attribute is label. This does the same as the label of a stream (see Streampool) and can be used to give the altered data to a generic (see Generics).
 ````xml
-<math id="degrees" src="raw:id:gps" label="generic:coords">   
-      <op index="3">(i3-i3%100) + (i3%100)/60</op> <!-- latitude -->
+<math id="degrees" src="raw:gps" label="generic:coords">
+  <op>i3=(i3-i3%100) + (i3%100)/60</op> <!-- latitude -->
 </math>
 ````
 
@@ -136,35 +163,32 @@ Another main attribute is label. This does the same as the label of a stream (se
 
 The standard type of operation is 'complex', this is the default type meaning it can be omitted. 
 ```xml
-<op type="complex" index="2">(i2-i2%100) + (i2%100)/60</op> <!-- latitude -->
+<op type="complex">i3=(i3-i3%100) + (i3%100)/60</op> <!-- latitude -->
 ``` 
 Another type is 'scale', as the name implies this scales an element to the given amount of digits according to the rounding rule 'half up'.
 ```xml
-<op type="scale" index="2">3</op> <!-- latitude 51.7077183 becomes 51.708-->
+<op type="scale" index="3">3</op> <!-- latitude 51.7077183 becomes 51.708-->
 ``` 
-
-**Scratchpad**
-
-To use a variable that isn't part of the received data, there's a 'scratchpad'. This holds a single number and can be used with o0 (just like i1 etc).
+It's also possible to scale the result of an op.
+````xml
+<op scale="3">i3=(i3-i3%100) + (i3%100)/60</op> <!-- latitude 51.7077183 becomes 51.708-->
+````
 
 #### Cmd
 
-This feature allows the result of an op to be used in a command. So if we wanted to store the earlier calculated latitude as an rtval, this could be done by adding the cmd attribute and the relevant command as value.   
+This feature allows the result of an op to be used in a command. So if we wanted to store the earlier calculated latitude 
+as an rtval, this could be done by adding the cmd attribute and the relevant command as value.   
 In such command, the $ will be replaced with the calculated value.
 
 ````xml
 <!-- Some info on what the test math does -->
-<math delimiter=";" id="test" src="raw:id:sensor">
-    <operations>
-      <!-- Operations go here, possible types: complex, scale -->
-      <op cmd="create:latitude,$" index="3">(i3-i3%100) + (i3%100)/60</op> <!-- latitude -->
-      <op index="1">i1</op>   <!-- ready for longitude -->
-    </operations>
+<math delimiter=";" id="test" src="raw:id:sensor">   
+      <op cmd="doubles:new,latitude,$" >i3=(i3-i3%100) + (i3%100)/60</op> <!-- latitude -->
 </math>
 ````
->**Note**: See 'RealtimeValues' for explanation on the create command
+>**Note**: See 'RealtimeValues' for explanation on the doubles command
 
-#### References
+#### Defined References
 
 When using this to calibrate scientific values from a sensor outputting raw data, there are always calibration coefficients
 involved. Given that these tend to change overtime, it's possible to have mentioned separately instead of in the calculation.  
@@ -177,8 +201,7 @@ Just make sure you don't use 'i' followed by a number.
 	  <def ref="pt1_x2">2,4479084E-13</def>
 	  
       <!-- Second order calculations -->
-	  <op index="3">pt1_x2*i3^2 + pt1_x1*i3 + pt1_x0</op>
-	  <op index="3" type="scale">3</op>
+	  <op scale="3">i3=pt1_x2*i3^2 + pt1_x1*i3 + pt1_x0</op> <!-- Calculate second order, than scale to 3 fractional digits -->
 </math>	
 ````
 #### Suffix
@@ -189,13 +212,11 @@ For now the only one is nmea, which will add the NMEA checksum (including the *)
 
 ### Some rules/tips for the operations
 * Spaces are allowed but not required
-* Every operation will be executed in order, if the first op writes to i1 the next op will use the updated value.
-* Both . or , are valid decimal indicators.
+* Every operation will be executed in order, if the first op writes to i1 the next op will use the updated value
+* Both . or , are valid decimal indicators
 * Brackets are not required if the order is followed, but might improve readability
 * If parts are repeated, they are only calculated once in a single operation   
-  fe. i1=(i1+1)+(i1+1) will result in i1+1 only executed once, see 'how it's implemented' for explanation
-* Besides the numbered i's there's also o0, this is called the scratchpad and is used to give a number to the MathForward using the 'mf:scratchpad,id,value' 
-* 
+  fe. i1=(i1+1)+(i1+1) will result in i1+1 only executed once, see 'how it's implemented' for explanation 
   
 ### How it is implemented
 
@@ -220,10 +241,10 @@ Using this logic for the whole operation
 |o3\*o4 |o5=o3\*o4 |i1=o5                   |
 
 So the computations are:  
-o1 = 12+8 = 20  
-o2 = 20*2 = 40  
-o3 = 20+40 = 60  
-o4 = 16+4 = 20  
-o5 = 60*20 = 1200   
+o1 = 12 + 8 = 20  
+o2 = 20 * 2 = 40  
+o3 = 20 + 40 = 60  
+o4 = 16 + 4 = 20  
+o5 = 60 * 20 = 1200   
 
 So the operation required five computations to change the data to 1200;16;2;4;6
