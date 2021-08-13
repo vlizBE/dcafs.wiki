@@ -33,5 +33,5 @@
 
 ### Other
  * [Triggers](triggers)
- * [Good to know?](Good-to-know%3F)
+ * [Good to know?](Good-to-know)
  * [I2C logging to InfluxDB](Logging-environmental-data-using-a-I2C-sensor-on-a-SBC)
