@@ -101,8 +101,6 @@ $GPGGA,095835.147,**51.7077183**,N,**2.46127866**,E,1,,,-3.6,M,,,,*0E
 `mf:debug,on/off` Turn debugging on or off this will show how the op's are executed  
 `mf:test,id,data` Give data to test it  
 
-`mf:scratchpad,id,value` Write the given value to the scratchpad of the given id (or all if id = *)  
-
 #### Additional functionality
 
 **Defaults**
@@ -195,12 +193,12 @@ involved. Given that these tend to change overtime, it's possible to have mentio
 Just make sure you don't use 'i' followed by a number.
 ````xml
 <math id="convert">
-	  <!-- Calibration values of the pt100's -->
+	  <!-- Calibration values of the pt100 -->
 	  <def ref="pt1_x0">-196,2332201</def>
 	  <def ref="pt1_x1">9,7149867E-06</def>
 	  <def ref="pt1_x2">2,4479084E-13</def>
 	  
-      <!-- Second order calculations -->
+      <!-- Second order calculation -->
 	  <op scale="3">i0=pt1_x2*i0^2 + pt1_x1*i0 + pt1_x0</op> <!-- Calculate second order, than scale to 3 fractional digits -->
 </math>	
 ````
