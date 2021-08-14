@@ -1538,155 +1538,55 @@ The issue has various commands:
 - `issue:start,id` Start the given issue
 - `issue:stop,id` Stop the given issue
 
+## D. Combined Simulations
 
-The most common use case would be monitoring a sensor and responding to it going out of range.  
-For example below, when the pumptemp goes beyond 20°C the pumphot issue is triggered and will remain active till the
-temperature goes below 10°C.
+This chapter will (eventually) contain multiple simulations that will be used to explain and show the stuff seen up till
+now with additional functionality of those parts added. There are two options, either try to solve these yourself or follow
+the steps explained.
 
-Because we've already seen how datapaths work, we can simulate such a scenario.  
-So let's up the difficulty rating some more...
+In contrast to the previous diceroller the goal this time is to not cheat...
+
+### 1. Pump
+
+The first simulation is a 'simple' pump.  
+Settings file & tm script can be found [here](examples/pump.zip) extract this to the folder that contains the .jar.
+The properties:
+- Warms up 1°C/s while active and keeps heating up till it breaks (at a measly 50°C)
+- Prefers to stay between about 10°C and 25°C
+- Breaks down when reaching 50°C
+- Has a good cooler that cools 2°C/s but lacks any safety feature
+- When idle the pump slowly heats up/cools down to ambient temperature
+- Ambient will slowly change towards the pump temperature (and faster if far off)
+- Ambient will try to get to 20°C
+- Data format: pump:active/idle/broken,cooler:active/idle/broken,temp:xx.x,ambient:xx.x
+
+Below is the settings file to start from (included in the earlier linked zip).
 ````xml
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <dcafs>
   <settings>
     <mode>normal</mode>
     <!-- Settings related to the telnet server -->
-    <telnet port="23" title="DCAFS"/>
-    <rtvals>
-        <!-- a double that holds the temperature of the pump -->
-      <double default="8" id="pumptemp" unit="°C">
-         <!-- cmd to execute when it get to hot (aka above 20°C) -->
-          <!-- the command triggers the start if the pumphot issue -->
-        <cmd when="above 20">issue:start,pumphot</cmd>
-         <!-- cmd when it's cooled down to below 10°C-->
-         <!-- the command triggers the stop of the pumphot issue -->
-        <cmd when="below 10">issue:stop,pumphot</cmd>
-      </double>
-        <!-- Flag to simulate the activity of a cooler -->
-        <!-- If the flag is raised, the cooler becomes active -->
-      <flag id="cooler"/>
-    </rtvals>
+    <telnet port="23" title="DCAFS_pump_scenario"/>
+      <!-- The simulation scripts, don't alter or look at it -->
+    <taskmanager id="pump">tmscripts\pump.xml</taskmanager>
   </settings>
-  <issues>
-    <!-- Issue for the hot pump -->
-    <issue id="pumphot" message="The pump is running to hot!">
-       <!-- When the issue starts, 'start' the cooler by raising the flag --> 
-      <cmd when="start">flags:raise,cooler</cmd>
-        <!-- When the issue stops, 'stop' the cooler by clearing the flag -->
-      <cmd when="stop">flags:clear,cooler</cmd>
-    </issue>
-  </issues>
-  <datapaths>
-    <path id="pump"> 
-        <!-- Create a custom path that outputs the current pumptemp -->
-        <customsrc interval="500ms">{double:pumptemp}</customsrc>
-        <!-- Math can work with data received and existing doubles, flags -->
-        <!-- On the left side of the = a {f:id} is allowed and can still be followed by ix-->
-        <!-- Given that 'cooler' is either 1 (raised) or 0 (lowered) we use this to counteract the +1 -->
-        <math>{d:pumptemp},i0=i0+1-2*{f:cooler}</math>
-        <!-- And finally to make it prettier... -->
-        <!-- resplit doesn't need a delimiter because there's nothing to delimit -->
-        <!-- Note that this will show the 'old' temperature as received from the math -->
-        <editor type="resplit">Pump Temperature: i0°C</editor>
-    </path>
-  </datapaths>
+  <!-- This is part of the dummy, don't change it -->
+  <streams>
+      <!-- connection to the pump -->
+    <stream id="pump" type="local">
+    </stream>
+  </streams>
 </dcafs>
 ````
-Overwrite the settings.xml with this and restart dcafs.  
-Then in a telnet session, use `path:pump`. 
+**The goals:**  
+a. Process the data  
+b. Make sure the cooler is activated and stopped on time  
+c. Keep track of the times the cooler is activated and for how long  
 
-About the triggering:
-- The 'above 20' will only trigger **once** for going above 20, but this resets when 'above 20' becomes false.
-- Even though the 'above 20' might trigger multiple times this will only trigger 
-the 'start' command of the issue once. Meaning once it's started it ignores further start attempts.
+#### Process the data
+ 
+Open up two sessions again, one will be used to show incoming data and the other to run commands in.  
+Let's look at the data using `raw:pump`
 
-So if we did this instead:
-````xml
-<double default="8" id="pumptemp" unit="°C">
-    <cmd when="above 20">flags:raise,cooler</cmd>
-    <cmd when="above 20">log:warn,The pump is running to hot!</cmd>
-    <cmd when="below 10">flags:lower,cooler</cmd>
-    <cmd when="below 10">log:info,Resolved: The pump is running to hot!</cmd>
-</double>
-````
-The 'cooling' would work the same, but in reality you might not want to send a 'start' command to something continuously (fe. 
-temperature at 20.0, 19.9,20.1,19.9) nor see an update in the logs everytime such limit is crossed.
-
-Using the double 'when' however, has its limits. It can only do a comparison on the given value and not any other doubles etc.  
-To solve this, issues can have their own set of checks.
-````xml
-<issues>
-    <!-- Issue for the hot pump -->
-    <issue id="pumphot" message="The pump is running to hot!">
-       <test></test> <!-- When this is true, do the start if false the stop -->
-       <startif></startif> <!-- When this is true, do the start if the issue isn't active then activate it -->
-       <stopif></stopif>   <!-- When this is true, do a stop once if the issue is active and deactivate it-->
-    </issue>
-  </issues>
-````
-Compared to double 'when' there's a lot more possible with the startif/stopif. These have access to all rtvals.
-````xml
-<issues>
-    <!-- Issue for the hot pump -->
-    <issue id="pumphot" message="The pump is running to hot!">
-       <startif>pumptemp above 20</startif> <!-- doubles can be referenced with just their id's -->
-       <stopif>pumptemp below 10</stopif>  
-      <cmd when="start">flags:raise,cooler</cmd>
-      <cmd when="stop">flags:clear,cooler</cmd>
-    </issue>
-  </issues>
-````
-But this by itself doesn't do anything, the complete xml will look like this.
-````xml
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<dcafs>
-  <settings>
-    <mode>normal</mode>
-    <telnet port="23" title="DCAFS"/>
-    <rtvals>
-        <!-- a double that holds the temperature of the pump -->
-      <double default="8" id="pumptemp" unit="°C">
-        <cmd when="changed">issue:test,pumphot</cmd> <!-- This command triggers a test of the issue -->
-          <!-- Reminder: 'changed' means that is it triggered if the old value isn't the same as the new one -->
-      </double>
-      <flag id="cooler"/>
-    </rtvals>
-  </settings>
-  <issues>
-    <!-- Issue for the hot pump -->
-    <issue id="pumphot" message="The pump is running to hot!">
-        <startif>pumptemp above 20</startif> <!-- doubles can be referenced with just their id's -->
-        <stopif>pumptemp below 10</stopif>
-        <cmd when="start">flags:raise,cooler</cmd>
-        <cmd when="stop">flags:clear,cooler</cmd>
-    </issue>
-  </issues>
-  <datapaths>
-    <path id="pump"> 
-        <!-- Create a custom path that outputs the current pumptemp -->
-        <customsrc interval="500ms">{double:pumptemp}</customsrc>
-        <math>{d:pumptemp},i0=i0+1-2*{f:cooler}</math>
-        <editor type="resplit">Pump Temperature: i0°C</editor>
-    </path>
-  </datapaths>
-</dcafs>
-````
-The above will check the temperature everytime it's updated. But maybe that's more frequent than needed.  
-You could instead start a taskset that checks the temperature on a lower frequency.
-````xml
-<tasksets>
-    <taskset id="pumpmonitor" info="Keep an eye on the pump and cool if needed" run="step" repeats="-1" failure="coolerbroken">
-        <waitfor interval="3s" checks="5">pumptemp above 20</waitfor><!-- Wait till it gets to hot -->
-        <task output="system" >issue:start,pumphot</task> <!-- Start the issue -->
-        <task output="email:admin" trigger="delay:3s">Pump is to hot!;Started cooler</task> <!-- As an extra, email the admin -->
-        <while interval="1s" checks="1">flag:cooler</while> <!-- Check if this flag is set, if not run failure task -->
-        <waitfor interval="5s">pumptemp below 10</waitfor><!-- Wait till it's cooled down -->
-        <task output="system" >issue:stop,pumphot</task> <!-- Stop the issue -->
-        <task output="email:admin" >Pump has cooled down!;Disabling cooler</task> <!-- Inform the admin -->
-    </taskset>
-    <taskset id="coolerbroken" info="What to do if the cooler doesn't turn on?" run="step">
-        <task output="email:admin" >Pump is {double:pumptemp}°C and cooler won't start, retrying it!;Get help?</task>
-        <task output="system" >flags:raise,cooler</task> <!-- Retry starting it -->
-    </taskset>
-</tasksets>
-````
+Next up is processing it, add a datapath using `path:addblank,proc,raw:pump` so this gets the data from the pump.  
