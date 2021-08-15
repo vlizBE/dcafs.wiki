@@ -187,13 +187,16 @@ And indeed in the settings.xml the following section has been added (comments he
       </sqlite>
     </databases>
 ```
-Next the database needs a table to store the results `dbm:addtable,id,tablename,format`
-This will be `dbm:addtable,diceresults,d20s,ti`
-* id is the one from the database
-* the tablename will be d20s
-* the format of the columns is a timestamp column (auto-filled) and an integer (for the result) hence ti
+Next the database needs a table to store the results `dbm:addtable,id,tablename<,format>`
+There's two options to do this:  
 
-Then we need to change the column names, this happens in the settings.xml file. (TODO: again, why not through telnet? doesn't bother me but feels a bit "onafgewerkt")
+**Option 1**  
+`dbm:addtable,diceresults,d20s,ti`
+  * id is the one from the database
+  * the tablename will be d20s
+  * the format of the columns is a timestamp column (auto-filled) and an integer (for the result) hence ti
+
+Then we need to change the column names, this happens in the settings.xml file.
 
 Change the column names as follows:
 ```xml
@@ -208,8 +211,21 @@ Change the column names as follows:
       </sqlite>
     </databases>
 ```
+Save the file and to apply this `dbm:reload,diceresults`.
+
+**Option 2**
+- Create the table with:`dbm:addtable,diceresults,d20s` like before but without ti
+- Add the first column with: `dbm:addcol,d20s,ts:timestamp'`
+  - addcol - short for add column
+  - d20s - refers to the table, could also be diceresults:d20s but given that there's only one d20s this can be omitted
+  - ts:timestamp - columntype is timestamp and the name is also timestamp
+- Add the second column with: `dbm:addcol,d20s,i:rolled`
+  - All the same except it's i for integer (there's also t for text and r for real) 
+> Note: `dbm:addcolumn,diceresults:d20s,integer:rolled` would have the same result
+
 To apply this `dbm:reload,diceresults`.  
-You can check this with `dbm:tables,diceresults`  
+
+To check if either option actually worked: `dbm:tables,diceresults`  
 >Info about diceresults  
 > Table 'd20s'  
 >\> timestamp TEXT (alias=d20s_timestamp)  
