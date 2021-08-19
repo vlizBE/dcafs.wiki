@@ -3,8 +3,8 @@ The purpose of this (probably in the end very long) page is to slowly introduce 
 The basis will be interacting with a dummy sensor that simulates rolling a d20 (a 20 sided die). This sensor wil be simulated by another instance of dcafs running on the same system. Do note that practicality isn't the mean concern, showing what is (or isn't) possible is.  
 
 The dummy sensor is in fact just dcafs running a purpose made settings.xml and script.  
-Nothing in the source code has been altered to make it possible, so it should be independent of the version used.  
-How the dummy works will be explained on this page (near the end). Only thing that matters for now is that it is running a TCP server on port 4000.
+Nothing in the source code has been altered to make it possible, so it should be independent of the version used (unless because of new bugs).   
+How the dummy works will be explained on this page (somewhere). Only thing that matters for now is that it is running a TCP server on port 4000.
 
 >Note: This guide assumes [Java](https://adoptopenjdk.net/releases.html?variant=openjdk16&jvmVariant=hotspot) and a telnet client (such as [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html)) have been installed already.
 
@@ -12,7 +12,7 @@ To start off with a glossary:
 
 * stream: tcp/udp/serial connection that can receive/transmit data
 * source: any possible source of (processed) data
-* command: a readable instruction that can affect any part of the program
+* command: a readable instruction that can affect any part of the program, always abbreviated to cmd
 * label: a designation used by a worker thread to determine how to process the data fe. label 'system' means the data is a command
 * writable: a reference to a target that is given to a source to send data to
 * datagram: an object containing the raw data and metadata like label, writable etc
@@ -20,13 +20,14 @@ To start off with a glossary:
 
 ## Setup & startup
 1. Download the latest release version of decafs from the [dcafs releases page](https://github.com/vlizBE/dcafs/releases). Pick the zip file that contains all files.
-1. Extract it to a working folder, make a second copy of it and rename that one to dummy. Keep the original.
-1. Download the [Diceroller](examples/Diceroller.zip) package
-1. Extract the content into the dummy folder (fe. settings.xml should be on the same level as the .jar)
-1. From now on, the dcafs version that generates the dummy (diceroller) data will be called "dummy", the other one we'll call "regular"
-1. Start both the regular and dummy dcafs (double-click on their respective .jar files). If your firewall (Windows Defender, ...) ask permissions you'll have to grant them.
-1. A settings.xml should be generated in the regular folder. The dummy version already had the settings file we copied from the diceroller zip file. Open the regular settings.xml with an editor which updates on external changes (ie. Notepad++, vsc, ...)
-1. Optional: Install an SQLite viewer like [DB Browser for SQLite](https://sqlitebrowser.org/dl/)
+2. Extract it to a working folder, make a second copy of it and rename that one to dummy. Keep the original.
+3. Download the [Diceroller](examples/Diceroller.zip) package
+4. Extract the content into the dummy folder (fe. settings.xml should be on the same level as the .jar)
+5. From now on, the dcafs version that generates the dummy (diceroller) data will be called "dummy", the other one we'll call "regular"
+6. Start both the regular and dummy dcafs (double-click on their respective .jar files). If your firewall (Windows Defender, ...) ask permissions you'll have to grant them.
+7. A settings.xml should be generated in the regular folder. The dummy version already had the settings file we copied 
+from the diceroller zip file. Open the regular settings.xml with an editor which updates on external changes (fe. Notepad++, vsc, ...)
+8. Optional: Install an SQLite viewer like [DB Browser for SQLite](https://sqlitebrowser.org/dl/)
 > Note: Dummy can be accessed via telnet if needed, it is listening on port 24 instead of the standard 23. Dcafs refuses to start if there is a telnet active on port 23. This prevents duplicate instances running.
 
 
@@ -61,18 +62,21 @@ If there's something wrong there are three options:
 
 To explain the whole line:
 * TCP : It's a TCP connection
-* [dice|void] : The ID is dice, and the label is void
+* [dice|void] : The ID is 'dice', and the label is 'void'
 * localhost/127.0.0.1:4000 : The hostname is localhost, IP is 127.0.0.1, and we connected to port 4000
 * 870ms : Received last data 870ms ago
 * [-1s] : The stream is never considered idle, the term used for this period is ttl or 'Time to live'
 
-Some properties (?) of the stream can be changed via telnet commands. For this,there's the alter command `ss:alter,id,ref:value`.  
+Some properties of the stream can be changed via telnet commands. For this,there's this command
+`ss:alter,id,ref:value`.  
 Some examples:  
-* `ss:alter,dice,ttl:3s` would change the ttl for the connection to 3 seconds, do note that 3000ms is also allowed (as well as 1m, 1h etc)
-* `ss:alter,dice,eol:cr` would change the eol (end-of-line) character(s) to carriage return (\xD would also be accepted) from the default crlf (or \xD\xA)
-* `ss:alter,dice,label:newlabel` would change the label of the stream to newlabel
-> **Note:** If you try them, make sure to overwrite the settings file to match the one below. They are meant as examples of possibilities.
-> what is possible.
+* `ss:alter,dice,ttl:3s` would change the ttl for the connection to 3 seconds, do note that 3000ms is also allowed 
+(as well as 1m, 1h etc.)
+* `ss:alter,dice,eol:cr` would change the eol (end-of-line) character(s) to carriage return (\xD would also be accepted)
+from the default crlf (or \xD\xA)
+* `ss:alter,dice,label:newlabel` would change the label of the stream to 'newlabel'
+> **Note:** If you try them, make sure to overwrite the settings file to match the one below. They are meant as examples 
+> of what is possible.
 
 There are more, but those are the most commonly used. 
 Starting up, connecting to a stream generated a settings.xml that looks like this (without some comments):
@@ -93,7 +97,8 @@ Starting up, connecting to a stream generated a settings.xml that looks like thi
   </streams>
 </dcafs>
 ```
-Everything in a stream node of the settings.xml file (except the ID) can be altered while running and will be applied without restart. To reload after changing something use `ss:reload,id` or in our case `ss:reload,dice`.
+Everything in a stream node of the settings.xml file (except the ID) can be altered while running and will be applied 
+without restart. To reload after changing something use `ss:reload,id` or in our case `ss:reload,dice`.
 
 ### 2. Look at the received data
 
@@ -106,7 +111,7 @@ d20:7
 d20:19
 d20:12
 ```
-To stop this constant stream of data, send two empty commands (so press enter (twice)).
+To stop this constant stream of data, send an empty command (so press enter).
 
 > Note: By default all data received (but not send) is stored in .log files that can be found in the /raw subfolder.
 
@@ -118,7 +123,7 @@ To actually keep the last value in memory there are two options. For now, we'll 
 Generics will split the data according to the given delimiter and create an array of objects. The program needs to 
 know what those objects (the fields in the original message) are, so that is what the format is for.
 
-For a full list of all the related commands use `gens:?`, we'll use `gens:addblank,id,format` to interpret our input.  
+For a full list of all the related commands use `gens:?`, we'll use `gens:addblank,id,format,delimiter` to interpret our input.  
 
 So, for the command we need an id and the format. 
 * Let's take 'dice_gen' as id
@@ -126,30 +131,47 @@ Given that the data looks like 'd20:xx' in which:
   * `d20` is the prefix 
   * `:` is the delimiter
   * `xx` is the possible roll result (1-20)
-The format will be **si** 
-  * because we skip the first part (d20) => s(kip)
-  * and the result is an **i**nteger. => i(nteger)  
+The format will be **i1**
+  * the result is an **i**nteger and it's on index 1 after splitting on : => i(nteger)
+  * If you don't know the indexes yet, omit the numbers then these will be from 0 onwards.
 
-Why bother with skip? That will become obvious in the xml result.    
-So the command is `gens:addblank,dice_gen,si` and this resulted in the following node added to our settings.xml.  
+> Note: The other most common options are r(eal),t(ext), there are a couple more, but will be shown later.
 
-```xml
-  <generics>
-    <generic delimiter="," id="dice_gen" table="">
-      <int index="1">.</int> <!-- Without the skip, this index would have been 0 -->
-    </generic>
-  </generics>
-```
-For now the delimiter is wrong and no name was given yet to the received integer.  
-So change it:
+So the command is `gens:addblank,dice_gen,i1,:` and this resulted in the following node added to our settings.xml.  
+This won't trigger a reload because dcafs knows the generic is still incomplete.
+
+Looking at the settings.xml shows this.
 ```xml
   <generics>
     <generic delimiter=":" id="dice_gen" table="">
-      <int index="1">rolled</int>
+      <int index="1">.</int> <!-- a dot is used as a placeholder, otherwise it wouldn't be a 'full" node -->
+        <!-- below wasn't generated, just serves as an example on how it would be without a placeholder -->
+        <int index="1"/> 
     </generic>
   </generics>
 ```
-Save these changes and then use `gens:reload` to apply them.  
+If you happen to have typed the wrong delimiter, it can be altered with:  
+`gens:alter,genid,attr:value` suppose you wanted ; instead `gens:alter,dice_gen,delimiter:;` this will trigger a reload.
+> If you actually execute this, don't forget to change it back to :
+
+No name was given yet to the received integer. 
+Either replace it manually and do `gens:reload` 
+ ```xml
+  <generics>
+    <generic delimiter=":" id="dice_gen" table="">
+      <int index="1">rolled</int> 
+    </generic>
+  </generics>
+```
+
+Or with the alter cmd `gens:alter,dice_gen,names:rolled` is alter now for the names, note that the names:value could 
+set all the names at once or alter just one. suppose we wanted to name the second one rolled, it would be names:.,rolled
+again dot acting as a placeholder to indicate that one stays as it was. You only need to provide dots in front of actual names.  
+So if the generic used three indexes and we wanted to only change the second one, it would still be names:.,rolled.  
+As mentioned earlier, alter triggers a reload so no need to do that manually.
+
+
+Next check if this was all properly applied with `gens:list`
 >Generics:  
 > dice_gen has delimiter ':'  
 > \> At [1] get an INTEGER called rolled  
@@ -158,20 +180,28 @@ Streams are processed based on their label, so now we'd like to use the generic 
 That's with the earlier mentioned `ss:alter,dice,label:newlabel`.  
 The new label for the stream is `generic:dice_gen` so the command becomes `ss:alter,dice,label:generic:dice_gen`.
 
-You could check this with `st` to see the stream configuration or go straight to the value with `rtvals`.  
->rolled : 4.0
+You could check this with `st` to see the stream configuration or go straight to the value with `rtvals` (short for 
+'realtimevalues').  
+> Ungrouped  
+> doubles  
+>   rolled : 4.0  
 
-Rtvals are always double precision, even if the value is an integer. So now we got an rtval with the name rolled and 
+Rtvals are always double precision, even if the value is an integer. So now we got a rtval with the name rolled and 
 value 4.
 
-Extra, you can get updates on specific rtvals using `rtval:name` so in this case `rtval:rolled`. This also supports
-the * wildcard, so `rtval:roll*` or `rtval:*lled` should also work. Once again, press return to cancel the request for updates.
+Extra, you can get updates on specific rtvals using `rtval:id` so in this case `rtval:rolled`. Once again, press 
+return to cancel the request for updates. Alternatively `double:rolled` does the same thing.
+
+Another option is`rtvals:name,rolled` which list those with the name rolled (once instead of streaming).   
+Or if not so certain on the name `rtvals:name,rol*` or actually using regex `rtvals:name,rol.*` 
+(.* means any amount of any character)
 
 ### 4. Store the last value in a database
 
 The code doesn't differ much between SQLite or a database server, so we'll go with SQLite.  
 For a full list of database related commands, use `dbm:?`
-The one we are interested in now is `dbm:addsqlite,id(,filename)`, filename is optional, and the default is  id.sqlite inside the db subfolder.  
+The one we are interested in now is `dbm:addsqlite,id(,filename)`, filename is optional, and the default is  id.sqlite 
+inside the db subfolder.  
 So `dbm:addsqlite,diceresults`  
 >Created SQLite at db\diceresults.sqlite and wrote to settings.xml  
 
@@ -183,7 +213,7 @@ And indeed in the settings.xml the following section has been added (comments he
         <idleclose>-1</idleclose> <!-- Do note that this means the file remains locked till dcafs closes -->
         <!-- batchsize means, store x queries before flushing to db -->
         <!-- age means, if the oldest query is older than this, flush to db -->
-        <!-- idleclose means, if the connection hasn't been used for x period, close it or never if -1 -->
+        <!-- idleclose means, if the connection hasn't been used for x period (eg. 10m), close it or never if -1 -->
       </sqlite>
     </databases>
 ```
@@ -215,10 +245,10 @@ Save the file and to apply this `dbm:reload,diceresults`.
 
 **Option 2**
 - Create the table with:`dbm:addtable,diceresults,d20s` like before but without ti
-- Add the first column with: `dbm:addcol,d20s,ts:timestamp'`
+- Add the first column with: `dbm:addcol,d20s,ts:timestamp`
   - addcol - short for add column
   - d20s - refers to the table, could also be diceresults:d20s but given that there's only one d20s this can be omitted
-  - ts:timestamp - columntype is timestamp and the name is also timestamp
+  - ts:timestamp - columntype is text/timestamp and the name is also timestamp
 - Add the second column with: `dbm:addcol,d20s,i:rolled`
   - All the same except it's i for integer (there's also t for text and r for real) 
 > Note: `dbm:addcolumn,diceresults:d20s,integer:rolled` would have the same result
@@ -234,32 +264,34 @@ To check if either option actually worked: `dbm:tables,diceresults`
 Don't mind the alias for now, that will be explained later.
 
 And `st` (for status) also got updated:
-> ...
+> ...  
 > Databases  
 > diceresults : db\diceresults.sqlite -> 0/30 (NC)
 
 So now there's a database ready (go ahead and open the sqlite db in a viewer!).
 It is, however, still empty as no data gets written to it... Yet.
 
-In order to actually get data in it, the generic must know about where the data needs to go to. Go back to the xml and apply the following change:
+In order to actually get data in it, the generic must know about where the data needs to go to.  
+With `gens:alter,genid,attr:value` which becomes `gens:alter,dice_gen,dbid:diceresults`. 
 ```xml
-<generics> 
-    <generic delimiter=":" id="dice" table=""/>
-     <!-- to -->
-    <generic delimiter=":" id="dice" dbid="diceresults" table="d20s"/>
+    <generic delimiter=":" id="dice_gen" dbid="diceresults" table="d20s"/>
     <!-- Note: dbid can contain multiple id's separated with "," but the table structure must match between databases.
                As such, it's easy to have an sqlite database as backup for a server without any additional code       
                The presence of the dbid attribute is also the reason for the database write, if only table            
-               is filled in, rtvals will be the same but no write queries will be issued to the database.       
+               is filled in, rtvals will be the same but no write queries will be attempted.       
      -->
-</generics>
 ```
-Then reload the generic with `gens:reload`. That's it.  
-To check if something is actually happening, check `st` again and you'll see that it's no longer 0/30 (NC) and the sqlite is slowly getting bigger.
+To check if something is actually happening, check `st` again, and you'll see that it's no longer 0/30 (NC) and the 
+sqlite is slowly getting bigger.
 
 Something else changed in the background, try `rtvals` again.  
->rolled : 17.0  
->d20s_rolled : 4.0
+> Grouped
+> Group: d20s
+>    rolled : 4.0
+> 
+> Ungrouped
+> Doubles
+>    rolled : 17.0
 
 Here the earlier seen alias has returned. In order for the table to make the query alias and rtval name must match.  
 Generics take this in account and that's why it will always append table name in front of the value name.  
@@ -322,22 +354,24 @@ All the rest is the same as the SQLite. (meaning adding the table and using the 
 #### Nothing happens or something goes wrong?
 
 Congratulations, you found a bug! Or made a typo...  
-If you suspect a bug, check the subfolder 'logs' it should contain a dated errorlog and a single info.log. Both might give a hint on what went wrong. 
-If this doesn't help, create an [issue](https://github.com/vlizBE/dcafs/issues) about it (and maybe attach those logs) and i'll look into it.
+If you suspect a bug, check the subfolder 'logs' it should contain a dated errorlog and a single info.log. Both might
+give a hint on what went wrong. 
+If this doesn't help, create an [issue](https://github.com/vlizBE/dcafs/issues) about it (and maybe attach those logs)
+and I'll look into it.
 
-#### I have a table and want the generic?
+#### Got a table and want the generic?
 
 Sure, that's possible and might actually be easier in some cases.
 It's explained the other way around because that explains the workings better (I think).
 
 Suggest you have the database up and running, and the table d20s defined.
-There a command for it  `gens:fromtable,dbid,dbtable,gen id(,delimiter)` delimiter is default ','.  
-So in this case this would be `gens:fromtable,diceresults,d20s,dice,:`
+There a command for it  `gens:fromtable,dbid,dbtable,gen id(,delimiter)` delimiter is by default ','.  
+So in this case this would be `gens:fromtable,diceresults,d20s,dice_gen,:`
 
 This results in :
 ````xml
   <generics>
-    <generic dbid="diceresults" delimiter=":" id="dice" table="d20s">
+    <generic dbid="diceresults" delimiter=":" id="dice_gen" table="d20s">
         <integer index="0">rolled</integer>
     </generic>
 </generics>
@@ -372,17 +406,19 @@ So filtering is based on rules, `ff:rules` might contain something to cheat with
 Given how the data looks, choices are limited...  
 > minlength -> The minimum length the message should be    
 
-Lets use that to claim we never roll below 10, the command to add a simple filter `ff:addshort,id,src,rule:value`.  
-We'll use `ff:addshort,cheat,raw:dice,minlength:6`  
+Let us use that to claim we never roll below 10, the command to add a simple filter `ff:addshort,id,src,rule:value`.  
+Filled in: `ff:addshort,cheat,raw:dice,minlength:6`  
 The filter will be named 'cheat', will get the data from 'raw:dice' and has the rule of minimum 6 characters.  
 Now type `filter:cheat` to see the result. If you don't see anything, it either doesn't work, or the rolls are really unlucky.  
-You could open a second telnet session and use `raw:dice` to see the actual results.
+You could open a second telnet session and use `raw:dice` to see the unfiltered data.
+
+> Note: You can also request the data the filter discarded with `filter:!id` so `filter:!cheat` will return the high rolls
 
 To use these values instead of the raw ones, we need to do two things:
 1. Remove the label from the raw stream, so the generic no longer gets it `ss:alter,dice,label:void`.  
 1. Add the label to the filter, so the generic gets the 'filtered' data `ff:alter,cheat,label:generic:dice_gen`.  
 
-Below is what will be added to the settings.xml.
+Below is what was added to the settings.xml.
 ````xml
 <filters>
     <!-- Some info on what the cheat filter does -->
@@ -394,7 +430,7 @@ Now when you check the rtvals or the database, results below 10 shouldn't appear
 be obvious that there are gaps... this could be fixed but that's for another section.
 
 > Note: For now, a message much comply with all filters. The only exception to that rule is startswith, you can add multiple
-> of those in a single filter and they will be or'd instead.
+> of those in a single filter, they will be or'd instead.
  
 This is a really short intro into FilterForward, check the dedicated wiki page for more.
 
@@ -432,7 +468,7 @@ So let us cheat a little and increase all values with 5: `mf:addop,improve,i1=i1
 So now if we use `math:improve` and `filter:cheat` you should see an update every second and never a value below 6.
 Just like filter, to make sure our cheats are also stored in the database, alter the label 
 `mf:alter,improve,label:generic:dice_gen`.  
-As a reminder, send (up to) two empty commands to stop the rolls from appearing. 
+As a (last) reminder, press enter to stop the rolls from appearing. 
 
 Now the final maths node in xml should look like this:
 ````xml
@@ -461,14 +497,16 @@ There's no function (yet) for logical operations in MathForward nor FilterForwar
 It still might be obvious that 1 to 5 never appear but there's little that can be done about that (for now), besides
 its random, so we might just be lucky.
 
+This is a really short intro into MathForward, check the dedicated wiki page for more.
+
 #### EditorForward
 
-Start of with removing the maths sections that were added earlier and restart dcafs.
+Start of with clearing the maths `mf:reset` (this removes all the math nodes and reloads).
 
 The third forward is capable of altering the data with string operations.  
-There are to many edit options list here so use `ef:edits` to get an overview including example syntax.  
+There are to many edit options to list here, so use `ef:edits` to get an overview including example syntax.  
 
-But probably the most commonly used ones:
+The most commonly used ones:
 - replace - replace one string with another one
 - remove - remove a certain string from the data
 - resplit - reorder the data and alter as needed
@@ -480,7 +518,7 @@ result was less than 10.
 <editors>
     <!-- Input: d20:9 -->
     <editor id="swapdice" src="filter:lowroll"> <!-- lowroll only gives those that are below 10 -->
-        <edit type="replace" find="d20">d10</edit>
+        <edit type="replace" find="d2">d1</edit>
     </editor>
     <!-- Or shorter -->
     <editor id="swapdice" src="filter:lowroll" type="replace" find="d20">d10</editor>
@@ -497,13 +535,9 @@ The resplit one is a bit more complex so to give an example of yet another cheat
     <!-- Split in i0=d20 and i1=9 -->
     <!-- Replace those in i0:1i1 so it becomes d20:19 -->
     <!-- leftover would determine what happens with unused ix either appended according to delimiter or removed -->
+    <!-- It's possible to repeat ix's because the code will just do a replace ix-->
     </editor>
 ````
-
-***Extras***
-- i's can be repeated
-- it's possible te reference realtime data with {double:id}, {text:id} or {flag:id}, so this allows data to be prepared
-for a next step.
 
 ### 7. Summary
 
@@ -522,7 +556,7 @@ for a next step.
 A major aspect of dcafs is the concept of source and writable. Source means 'it can provide data' while writable means 
 'it can accept data'. Most components are both, when the raw data was provided to the filter, the stream was the source, 
 and the filter the writable (which in turn became a source).  
-Everytime you want to see data in telnet, that interface acts as a writable.   
+Everytime you want to see data in telnet, that interface acts as a Writable.   
 Not that it matters for the user, but for example a filter will only request data from its source if it has a writable for the
 filtered data. 
 
@@ -549,7 +583,7 @@ For consistency's sake, a lot of subcommands are repeated.
 
 Bonus!
 * There's a command `cmds` that list ALL available command just as if you'd do `cmd:?` for each one. It does support * 
-  wildcard so `cmds:s*` should only give the ones starting with s.
+  wildcard so `cmds:s*` should only give the ones starting with s. (NOTE: DISABLED AT THE MOMENT)
 * Using the up arrow (and seeing weird symbols in the telnet) and sending this, repeats the last command.
 
 ## B. Let's kick it up a notch
@@ -625,7 +659,7 @@ A stream can have multiple of these cmd nodes and there are a couple trigger opt
   * `wakeup` to send something when the connection has been idle
   
 Suppose we don't actually want to receive the d20s, but want a d6 every 5 seconds...
-The xml needs to be altered to (because there's no command to add cmd nodes yet)
+The xml needs to be altered too (because there's no command to add cmd nodes yet)
 ````xml
     <stream id="dice" type="tcp">   
         <address>localhost:4000</address>   
@@ -640,7 +674,7 @@ Just to clarify, this is not the proper way to handle this situation and just se
 This should actually be done using the TaskManager, but that's for a later section. Do note that dicer is actually 
 a taskmanager running on dummy...
 
-The cmd node has four more triggers, but those are for issuing commands instead of sending data.
+The cmd node has four more triggers, but those are for issuing (local) commands instead of sending data.
 * `open` executed on a (re)connection
 * `idle` executed when the ttl is passed and thus idle
 * `!idle` executed when idle is resolved
@@ -648,7 +682,7 @@ The cmd node has four more triggers, but those are for issuing commands instead 
 
 So the main difference is that hello and wakeup send data to somewhere, while open,idle and close are local commands.
 
-For the next example, we'll shutdown both instances. Shutting down the dummy can be done by sending `S1:sd` to it.  
+For the next example, we'll shut down both instances. Shutting down the dummy can be done by sending `S1:sd` to it.  
 Then use `sd` to close the regular one.
 > Note: The full command is sd:reason, this allows the user to give a reason for the shutdown that will be logged.
 
@@ -829,7 +863,7 @@ The main purpose of alias is allowing overlap between multiple tables. Like the 
 The above will write to both tables.
 
 #### So database looks in the rtvals collection, can't generic just give the data instead?
-Yes, but only in specific cases (which should be clear because of the examples). 
+Yes, but only in specific cases (which should be made clear because of the examples). 
 For this to be possible, the generic must match the table format **exactly**.
 
 Exactly means:
@@ -874,19 +908,6 @@ If the corresponding rtval isn't found def will be used instead (if no def is de
 </table>
 ````
 
-#### Anything else?
-
-Well...  
-If you have two (or more) databases (for redundancy) then a single generic can write to all of them...
-The dbid attribute allows multiple id's separated with , like below. The only requirement is that the table names match.
-````xml
-<generics>
-    <generic delimiter=":" id="d20" dbid="diceresults,backupresults" table="rolls">
-        <filler>timestamp</filler> <!-- so the value in the statement will be fe '2021-05-11 10:20:30.400' -->
-        <integer index="1">rolld20</integer>
-    </generic>
-</generics>
-````
 This pretty much covers it (for now).
 
 ### 3. Forwards expanded with datapaths
@@ -925,7 +946,7 @@ This is where datapath's come in, below is how the above xml could be rewritten.
 So what actually happens 'behind the scenes':
 1. The first step receives the src of the path
 2. The second step takes the first step as the source and uses the default delimiter of the path
-3. The third step also uses the default delimiter
+3. The third step gets the result of the second step and also uses the default delimiter
 
 So now if you want to see the result of this path, use `path:bump`. This is actually asking the data from the final step.
 To further decrease the size of settings.xml, it's possible to have paths in a separate xml.
@@ -939,7 +960,7 @@ To further decrease the size of settings.xml, it's possible to have paths in a s
 And then have that file contain
 ````xml
 <dcafs>
-    <path id="bump">
+    <path id="bump" src="raw:dice" delimiter=":">
         <filter type="maxlength">5</filter>
         <editor type="resplit">i0:1i1</editor>
         <math>i1=i1-3</math>
@@ -950,7 +971,7 @@ And then have that file contain
 To further reduce scrolling around, it's possible to integrate a generic inside a path.
 ````xml
 <dcafs>
-    <path id="bump" >
+    <path id="bump" src="raw:dice" delimiter=":">
         <filter type="maxlength">5</filter>
         <editor type="resplit">i0:1i1</editor>
         <math>i1=i1-3</math> <!-- followed by a generic:roll, so this will get label="generic:roll"-->
@@ -963,11 +984,14 @@ To further reduce scrolling around, it's possible to integrate a generic inside 
 Normally successive steps are given the data from the previous one, filters are an exception. Filters give their result  
 with `filter:id` but also their discards with `filter:!id`. A path will assume it's used to process a single (raw) src.  
 The main use case for that are sensors that output multiple strings like a gps: $GPGGA, $GPZDA, $GPVTG ...
+> Note: With two successive filters the second one will NOT receive the reverse. Reason being that it's assumed this
+> is an initial filtering 
 ````xml
 <dcafs>
     <datapaths>
         <path id="gps" src="raw:gps">
-            <filter type="start">$GPGGA</filter> <!-- only allow $GPGGA strings -->
+            <filter type="nmea">yes</filter>     <!-- Filter on valid NMEA checksum -->
+            <filter type="start">$GPGGA</filter> <!-- Receives valid nmea messages, only allows $GPGGA strings -->
             <!-- Do stuff with $GPGGA -->
             <filter type="start">$GPZDA</filter> <!-- Receives $GPZDA, $GPVTG ... only allows $GPZDA strings -->
             <!-- Do stuff with $GPZDA -->
@@ -977,6 +1001,46 @@ The main use case for that are sensors that output multiple strings like a gps: 
     </datapaths>
 </dcafs>
 ````
+#### Commands
+
+The basic structure of a path can be made with `path:addblank,id,src,format`.  
+The format is similar to how tables are added to a database in that it uses single letters.
+
+Those are:
+  * `E/M/F/G` a single Editor,Math, Filter or Generic node without any childnodes
+  * `e/m/f` same as previous buth with a chilnode (edit,op,rule) can be multiples for more childnodes
+  * `i`or `r` integer and real generic childnode    
+
+Examples
+  * `eeEff` editor node with two child nodes followed by an editor node without childnodes and then filter with two childnodes
+  * `FffF` filter without, filter with two, filter without
+  * `iiGrr` generic with two integers with id being pathid_1, followed by another generic with two real nodes and id pathid_2
+
+To mimic the earlier path:
+````xml
+<dcafs>
+    <path id="bump" src="raw:d20s" delimiter=":">
+        <filter type="maxlength">5</filter>
+        <editor type="resplit">i0:1i1</editor>
+        <math>i1=i1-3</math> 
+        <generic id="roll" table="d20">
+            <real index="1">d20roll</real>
+        </generic>
+    </path>
+</dcafs>
+````
+The command would be `path:addblank,bump,raw:d20s,FEMi`, thus will result in:
+````xml
+<path delimiter="," id="bump" src="raw:d20s">
+      <filter type="">.</filter>
+      <editor type="">.</editor>
+      <math>i0=i0+1</math>
+      <generic id="bump_1">
+          <integer index="1">bump_</integer>
+      </generic>
+</path>
+````
+The delimiter can be altered with `path:alter,bump,delimiter::` but it's probably quicker to just edit the xml.
 
 #### Alternate src
 
@@ -989,26 +1053,17 @@ The most basic example would be:
     </path>
 </datapaths>
 ````
-Calling `path:custom` will print 'Hello World?' every second.
+Calling `path:custom` will print 'Hello World?' every second (1s is the default interval).
 
-On the other hand, this can also be:
+On the other hand, this choosing a different interval:
 ````xml
 <datapaths>
     <path id="advexample">
-        <customsrc interval="3s">Hello World? Last roll was {double:roll}</customsrc>
+        <customsrc interval="3s">Hello World?</customsrc>
     </path>
 </datapaths>
 ````
-Realtime values can also be referenced (so {double:id}, {text:id} or {flag:id}) and the interval be chosen (in ms or slower).
-It's still possible to add steps.
-````xml
-<datapaths>
-    <path id="advexample" delimiter=" ">
-        <customsrc interval="3s">Hello World? Last roll was {double:roll}</customsrc>
-        <math>i5=i5-3</math>
-    </path>
-</datapaths>
-````
+
 Another alternative is to use a cmd as the src...
 ````xml
 <datapaths>
@@ -1026,7 +1081,7 @@ There are however ways to bypass this.
 
 #### Labels
 
-The labels double:x, text:x allows for direct storing in memory **if the data is just that value**.
+The label double:x allows for direct storing in memory **if the data is just that value**.
 ````xml
 <dcafs>
     <streams>
@@ -1050,54 +1105,78 @@ The labels double:x, text:x allows for direct storing in memory **if the data is
 ````
 But this doesn't allow writing to a database, which the generic one does... but a solution will be presented later.
 
-This also works in forwards:
+Going back to forward's of earlier, math can use labels:
 ````xml
 <maths>
     <math id="tempincr" label="double:offsettemp">i0=i0+5</math>
-    <!-- Or a bit shorter -->
-    <math id="tempincr">{d:offsettemp},i0=i0+5</math>
-    <!-- If the i0 isn't needed in later steps, this can be omitted -->
-    <math id="tempincr">{d:offsettemp}=i0+5</math>
 </maths>
 ````
 #### Commands
 
-For double rtvals, there are two commands available `doubles:new,id,value` or `doubles:update,id,value`. Create will also create the
-variable (if needed) but update needs it to exist already. Shorter alternatives are `dv:new,id,value` and `dv:update,id,value` 
-in which dv stands for doubleVal. 
+For double rtvals, there are two commands available `doubles:new,id,value` or `doubles:update,id,value`. New will 
+also create the variable (if needed) but update needs it to exist already. Shorter alternatives are `dv:new,id,value`
+and `dv:update,id,value`in which dv stands for doubleVal. 
 > Note: Even though the command is 'new', it just means that a new val will be made if it doesn't exist yet.  
 > "Why would I use update than?" Using update you'll get an error if it doesn't exist, so to warn  in case of typo's.
 
-Same for texts, `texts:new,id,value` and `texts:update,id,value` or `tv:new,id,value` and `tv:update,id,value` 
+### Other Rtvals
+
+So far only doubles were mentioned, but there are actually two other options: texts, flags.
+For texts, the label is `text:id`, the commands `texts:new,id,value` and `texts:update,id,value` or `tv:new,id,value` and `tv:update,id,value` 
 with tv being textVal.
 
-Or flags, `flags:new,id,value` and `flags:update,id,value` or `fv:new,id,value` and `fv:update,id,value`
-with fv being flagVal.
+For flags (booleans), `flags:new,id,value` and `flags:update,id,value` or `fv:new,id,value` and `fv:update,id,value`
+with fv being flagVal. FlagVal doens't have a label option.
 
 These can be used in telnet etc.
 
 Or in a math forward:
 ````xml
 <maths>
-    <math id="tempincr" label="double:temp,$">i0=i0+5</math> <!-- $ will be replaced with the solution of the operation -->
-    <!-- So it's alos possible to -->
+    <math id="tempincr" label="double:temp">i0=i0+5</math> <!-- Only possible if the result is a single number -->
+    <!-- So it's also possible to -->
     <math id="temps">
-        <op cmd="doubles:new,temp,$">i0</op>
+        <op cmd="doubles:new,temp,$">i0</op> <!-- $ will be replaced with the result of the op -->
         <op cmd="dv:new,offsettemp,$">i0=i0+5</op>
     </math>
 </maths>
 ````
+
+### Reading rtvals
+
+So far we saw how to write to the rtvals but not how to read them:
+* double: {d:id} or {double:id}
+* text: {t:id} or {text:id}
+* flag: {f:id} or {flag:id}
+
+This is possible in various places:
+* cmd: Allows both d and f `dv:new,offsettemp,{d:temp}+5*{f:withoffset}` do note that new will also resolve all 
+references while update will fail if any are missing.
+* forward:
+````xml
+<examples>
+    <math>{d:offsettemp},i0={d:temp}+5*{f:withoffset}</math>
+    <!-- Only one ref can be given on the left, if not needed the i0 can be omitted on the left -->
+    <!-- Editor can also use them in the resplit command -->
+    <editor type="resplit">i0,i1,{d:temp}</editor>
+</examples>
+````
+* There are some more, but those haven't be introduced yet.
+
+> Note: Just FYI, a math op will check if the command it needs to execute is a doubles command, and if so will directly 
+> apply it instead of issueing the command. So behind the scenes the command way and the {d:xxx} actually run the same code.
 
 #### Nodes
 
 Rtvals also have their own xml structure to prepare them in advance and add some metadata.
 ````xml
 <rtvals>
-    <group id="temps">
+    <group id="temps"> <!-- Multiple rtvals can belong to a single group -->
         <double name="temp"/>  <!-- Without metadata -->      
         <double name="offsettemp" unit="°C" default="-999"/> <!-- With the unit and start value as metadata-->
+    
     </group>
-    <!-- Other option, the atribute id is actually derives as group_name -->
+    <!-- Other option, the atribute id actually derives as group_name -->
     <double id="temps_temp"/>  <!-- Without metadata -->
     <double id="temps_offsettemp" unit="°C" default="-999"/> <!-- With the unit and start value as metadata-->
     <!-- Or still the same -->
@@ -1105,21 +1184,21 @@ Rtvals also have their own xml structure to prepare them in advance and add some
         <group>temps</group>
     </double>
     
-    <!-- The other ones are limited to id/name,group and default -->
-    <text id="temps_location" default="outdoor"/>
     <flag id="temps_serviced" default="no"/>
+    <!-- The text one is limited to just id and default -->
+    <text id="temps_location" default="outdoor"/>
     
     <!-- So cleaning it up -->
     <group id="temps" doubledefault="-999"> <!-- all doubles will use -999 as default -->
         <double name="temp"/>  <!-- Without metadata -->
         <double name="offsettemp" unit="°C"/> <!-- With the unit and start value as metadata-->
         <text name="location" default="outdoor"/> <!-- global default would be textdefault -->
-        <flag name="serviced" default="no"/>
+        <flag name="serviced" default="no"/> <!-- global default would be flagdefault
     </group>
 </rtvals>
 ````
 ***Other metadata for the doubles***
-- fractiondigits tag: will round the value to that amount of digits
+- fractiondigits or scale attribute: will round the value to that amount of digits
 - history node : keep x values of history in memory, no use through xml yet
 
 ````xml
@@ -1139,6 +1218,7 @@ As usual these (only double for now) allow for triggered commands. So combining 
         <double name="temp">  <!-- Without metadata -->
             <cmd>dv:update,offsettemp,$+5</cmd> <!-- When temp is updated, offsettemp will be calculated -->
             <!-- $ is replaced with the new value of temp -->
+            <cmd>dv:update,offsettemp,$+{d:offset}</cmd> <!-- Is also allowed if offset exists -->
         </double>
         <double name="offsettemp" unit="°C" default="-999"/> <!-- With metadata -->
     </group>
@@ -1173,25 +1253,26 @@ Besides 'below', the other options are:
 To get back to the (much) earlier mentioned generic replacement for database writing...
 ````xml
 <dcafs>
-    <databases>
-        <sqlite id="tempdb">
-            <table name="temptable">
-                <utcdtnow>timestamp</utcdtnow>
-                <real alias="indoortemp">temp</real>
-                <real alias="offsettemp">offsettemp</real>
-            </table>
-        </sqlite>
-    </databases>
-    
-    <rtvals>
-        <double id="indoortemp">
-            <cmd>dv:update,offsettemp,$+5</cmd>
-        </double>
-        <double id="offsettemp">
-            <cmd>dbm:store,tempdb,temptable</cmd> <!-- Ask the database to fetch the data and write insert -->
-        </double>
-    </rtvals>
-    
+    <settings>
+        <databases>
+            <sqlite id="tempdb">
+                <table name="temptable">
+                    <utcdtnow>timestamp</utcdtnow>
+                    <real alias="indoortemp">temp</real>
+                    <real alias="offsettemp">offsettemp</real>
+                </table>
+            </sqlite>
+        </databases>
+        
+        <rtvals>
+            <double id="indoortemp">
+                <cmd>dv:update,offsettemp,$+5</cmd>
+            </double>
+            <double id="offsettemp">
+                <cmd>dbm:store,tempdb,temptable</cmd> <!-- Ask the database to fetch the data and write insert -->
+            </double>
+        </rtvals>
+    </settings>
     <streams>
         <stream id="tempsensor" type="tcp" >
             <label>double:indoortemp</label>
@@ -1315,7 +1396,11 @@ If you check the tmscripts' folder, a file dicetm.xml should be present with the
   <!-- Tasksets are sets of tasks -->
   <tasksets>
     <!-- Below is an example taskset -->
+      <!-- run="oneshot" means that all tasks in the set with be started at the same time -->
+      <!-- run="step" is also possible and this makes the takset 'step' through the tasks but also stop on failure -->
     <taskset id="example" run="oneshot" info="Example taskset that says hey and bye">
+        <!-- This is a first output option, 'telnet' ad this will broadcast the value of the task (Hello...) -->
+        <!-- to all active telnet sessions, it has three possible arguments: info,warn and error -->
       <task output="telnet:info">Hello World from dicetm</task>
       <task output="telnet:error" trigger="delay:2s">Goodbye :(</task>
     </taskset>
@@ -1323,8 +1408,9 @@ If you check the tmscripts' folder, a file dicetm.xml should be present with the
   </tasksets>
   <!-- Tasks are single commands to execute -->
   <tasks>
-    <!-- Below is an example task, this will be called on startup or if the script is reloaded -->
-    <task output="system" trigger="delay:1s">taskset:example</task>
+     <!-- Below is an example task, this will be called on startup or if the script is reloaded -->
+     <!-- and with it, a second output is shown, 'system' this means that the value is treated as a cmd -->  
+    <task output="system" trigger="delay:1s">dicetm:example</task>
     <!-- This task will wait a second and then start the example taskset -->
     <!-- A task doesn't need an id but it's allowed to have one -->
     <!-- Possible outputs: stream:id , system (default), log:info, email:ref, manager, telnet:info/warn/error -->
@@ -1333,8 +1419,8 @@ If you check the tmscripts' folder, a file dicetm.xml should be present with the
   </tasks>
 </tasklist>
 ```
-To activate it use `tm:reload,dicetm`,  'Hello world from dicetm' should show in green and 'Goodbye :(' follows a couple
-seconds later in red. (fyi telnet:warn is in magenta) 
+To activate it use `tm:reload,dicetm`,  'Hello world from dicetm' should show in green and 'Goodbye :(' follows a 
+couple seconds later in red. (fyi telnet:warn is in something that should resemble orange) 
 
 A while back this was given as an option to get a d6 roll every 5 seconds.
 ````xml
@@ -1352,6 +1438,8 @@ What should have been done is use the taskmanager for it, like below:
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <tasklist>
   <tasks>
+      <!-- This introduces a third output option called 'stream' which takes an id as secondary argument -->
+      <!-- As the name implies, the value of the task (dicer:rolld6) will be send to the stream with id dice -->
       <task output="stream:dice" trigger="interval:5s">dicer:rolld6</task>
       <!-- By default the initial delay is taken the same as the interval, so the first run is 5 seconds after start -->
       <!-- Alternative is trigger="interval:1s,5s" etc to change the initial delay, main use would be spreading multiple -->
@@ -1362,7 +1450,7 @@ What should have been done is use the taskmanager for it, like below:
 
 So enable this with `tm:reload,dicetm`.   
 Next open a second telnet session and send `raw:dice`. You should see a d6:x appear once every 5 or so d20:x. We'll use
-this session to monitor the output and the first one to issue commands.
+this session to monitor the output and the first one to issue cmds.
 
 If you ever forget the name of the taskmanager(s), use `tm:list` to get a list.
 As usual `tm:?` gives a list of all the available taskmanager commands. Furthermore, any task/tasket with an id, can be
@@ -1409,11 +1497,12 @@ Going back to:
 ````
 Dummy has a taskmanager called 'dicer' and 'rolld6' is a task from it..
 ````xml
-<task id="rolld6" output="stream:dummy" >d6:@rand6</task>
+<task id="rolld6" output="stream:dummy" >d6:{rand6}</task>
 ````
 
-This is the minimum knowledge you need to use the taskmanager, but this is just brushing the surface...  
-To get a full overview of all the capabilities check the [reference guide](taskmanager).
+This is the minimum knowledge you need to use the taskmanager, but this is just brushing the surface...
+In later chapters examples will introduce the rest of the functionality.
+But to get a full overview of all the capabilities now, check the [reference guide](taskmanager).
 
 #### Summary
 This introduced:
@@ -1439,7 +1528,7 @@ Other parts of it will be introduced later.
 
 Earlier in the database & generics chapter the way of triggering a database write was using a generic.  
 If more updates are given than you'd want to store in the database, it's also possible to limit this with the taskmanager.  
-When checking `dbm:?` there's a command `dbm:store,dbId,tableid` that triggers the same write. So it's possible to:
+The earlier shown cmd `dbm:store,dbId,tableid` can be called with the system output.
 ````xml
 <task output="system" trigger="interval:10s">dbm:store,diceresults,rolls</task>
 ````
@@ -1556,20 +1645,19 @@ The issue has various commands:
 
 ## D. Combined Simulations
 
-This chapter will (eventually) contain multiple simulations that will be used to explain and show the stuff seen up till
-now with additional functionality of those parts added. There are two options, either try to solve these yourself or follow
-the steps explained.
+This chapter will (eventually) contain multiple simulations that will be used to explain and show the stuff seen up
+till now with additional functionality of those parts added. There are two options, either try to solve these 
+yourself or follow the steps explained.
 
-In contrast to the previous diceroller the goal this time is to not cheat...
+In contrast to the previous diceroller the goal this time is to **not** cheat...
 
 ### 1. Pump
 
 The first simulation is a 'simple' pump.  
-Settings file & tm script can be found [here](examples/pump.zip) extract this to the folder that contains the .jar.
+Settings file & tm script can be found [here](examples/Pump.zip) extract this to the folder that contains the .jar.
 The properties:
 - Warms up 1°C/s while active and keeps heating up till it breaks (at a measly 50°C)
 - Prefers to stay between about 10°C and 25°C
-- Breaks down when reaching 50°C
 - Has a good cooler that cools 2°C/s but lacks any safety feature
 - When idle the pump slowly heats up/cools down to ambient temperature
 - Ambient will slowly change towards the pump temperature (and faster if far off)
@@ -1603,6 +1691,57 @@ c. Keep track of the times the cooler is activated and for how long
 #### Process the data
  
 Open up two sessions again, one will be used to show incoming data and the other to run commands in.  
-Let's look at the data using `raw:pump`
+Let's look at the data using `raw:pump`, should be something like this:  
 
-Next up is processing it, add a datapath using `path:addblank,proc,raw:pump` so this gets the data from the pump.  
+> pump:idle,cooler:idle,temp:20.0,ambient:20.0
+
+So the three states are idle,active,broken.  
+
+Next up is processing it, add a datapath with the id proc that has:
+* editor node to alter the received states to numbers, and : to , for easier generic use
+* generic to write those numbers to doublevals
+  * 2x integer (pump_state and pump_cooler)
+  * 2x real (pump_temp,pump_ambient)
+
+This can be partially done with the command `path:addblank,pump,raw:pump,eeeeiirr` in which:  
+* path:addblank is the command
+* proc is the id
+* raw:pump is the src
+* eeeeiirr => Editor with 4 edits, generic with integer+integer+real+real
+
+The result:
+```xml
+<path delimiter="," id="pump" src="raw:pump"> <!-- Note, these are always ordered -->
+    <editor>
+        <edit type="">.</edit>
+        <edit type="">.</edit>
+        <edit type="">.</edit>
+        <edit type="">.</edit>
+    </editor>
+    <generic id="pump">
+        <integer index="1">pump_</integer>
+        <integer index="2">pump_</integer>
+        <real index="3">pump_</real>
+        <real index="4">pump_</real>
+    </generic>
+</path>
+```
+So now to fill it in:
+````xml
+<datapaths>
+    <path delimiter="," id="pump" src="raw:pump" >
+      <editor>
+        <edit find=":" type="replace">,</edit> <!-- First replace the : with , -->
+        <edit find="active" type="replace">1</edit> <!-- then replace the word active with 1 -->
+        <edit find="idle" type="replace">0</edit>   <!-- then replace the word idle with 0 -->
+        <edit find="broken" type="replace">-1</edit> <!-- then replace the word broken with -1 -->
+      </editor>
+      <generic id="pump">
+        <int index="1">pump_state</int>
+        <int index="3">pump_cooler</int>
+        <real index="5">pump_temp</real>
+        <real index="7">pump_ambient</real>
+      </generic>
+    </path>
+  </datapaths>
+````
