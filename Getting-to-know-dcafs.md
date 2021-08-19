@@ -1,3 +1,5 @@
+## NOTE: I'm updating/fixing this for 0.10.10 (which isn't released yet), so some things might not work!
+
 ## Introduction
 The purpose of this (probably in the end very long) page is to slowly introduce the different components in dcafs and how to use them.
 The basis will be interacting with a dummy sensor that simulates rolling a d20 (a 20 sided die). This sensor wil be simulated by another instance of dcafs running on the same system. Do note that practicality isn't the mean concern, showing what is (or isn't) possible is.  
