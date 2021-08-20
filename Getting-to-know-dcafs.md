@@ -1,4 +1,4 @@
-## NOTE: I'm updating/fixing this for 0.10.10 (which isn't released yet), so some things might not work!
+## NOTE: I'm updating/fixing this for 0.10.10 (so requires atleast the [prerelease](https://github.com/vlizBE/dcafs/releases/tag/0.10.10-PR))
 
 ## Introduction
 The purpose of this (probably in the end very long) page is to slowly introduce the different components in dcafs and how to use them.
