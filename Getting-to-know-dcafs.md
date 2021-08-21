@@ -125,7 +125,7 @@ To actually keep the last value in memory there are two options. For now, we'll 
 Generics will split the data according to the given delimiter and create an array of objects. The program needs to 
 know what those objects (the fields in the original message) are, so that is what the format is for.
 
-For a full list of all the related commands use `gens:?`, we'll use `gens:addblank,id,format,delimiter` to interpret our input.  
+For a full list of all the related commands use `gens:?`, we'll use `gens:addblank,id,format(s),delimiter` to interpret our input.  
 
 So, for the command we need an id and the format. 
 * Let's take 'dice_gen' as id
@@ -133,22 +133,22 @@ Given that the data looks like 'd20:xx' in which:
   * `d20` is the prefix 
   * `:` is the delimiter
   * `xx` is the possible roll result (1-20)
-The format will be **i1**
+The format will be **i1rolled**
   * the result is an **i**nteger and it's on index 1 after splitting on : => i(nteger)
-  * If you don't know the indexes yet, omit the numbers then these will be from 0 onwards.
+  * Then rolled will be the id of the integer
+  * multiple need to be delimited with , fe. i1rolled,i2other,i5missing etc.
 
 > Note: The other most common options are r(eal),t(ext), there are a couple more, but will be shown later.
 
-So the command is `gens:addblank,dice_gen,i1,:` and this resulted in the following node added to our settings.xml.  
-This won't trigger a reload because dcafs knows the generic is still incomplete.
+So the command is `gens:addblank,dice_gen,i1rolled,:` and this resulted in the following node added to our settings.xml.  
+This will trigger a reload because dcafs assumes the generic is complete. Although it still doesn't contain database info,
+it should write to rtvals if anything has the generic set as the label.
 
 Looking at the settings.xml shows this.
 ```xml
   <generics>
     <generic delimiter=":" id="dice_gen" table="">
-      <int index="1">.</int> <!-- a dot is used as a placeholder, otherwise it wouldn't be a 'full" node -->
-        <!-- below wasn't generated, just serves as an example on how it would be without a placeholder -->
-        <int index="1"/> 
+      <int index="1">rolled</int>
     </generic>
   </generics>
 ```
@@ -977,7 +977,7 @@ To further reduce scrolling around, it's possible to integrate a generic inside 
         <filter type="maxlength">5</filter>
         <editor type="resplit">i0:1i1</editor>
         <math>i1=i1-3</math> <!-- followed by a generic:roll, so this will get label="generic:roll"-->
-        <generic id="roll" table="d20">
+        <generic id="roll" >
             <real index="1">d20roll</real>
         </generic>
     </path>
@@ -1005,7 +1005,7 @@ The main use case for that are sensors that output multiple strings like a gps: 
 ````
 #### Commands
 
-The basic structure of a path can be made with `path:addblank,id,src,format`.  
+The basic structure of a path can be made with `pf:addblank,id,src,format,delimiter`.  
 The format is similar to how tables are added to a database in that it uses single letters.
 
 Those are:
@@ -1025,24 +1025,27 @@ To mimic the earlier path:
         <filter type="maxlength">5</filter>
         <editor type="resplit">i0:1i1</editor>
         <math>i1=i1-3</math> 
-        <generic id="roll" table="d20">
+        <generic id="roll" >
             <real index="1">d20roll</real>
         </generic>
     </path>
 </dcafs>
 ````
-The command would be `path:addblank,bump,raw:d20s,FEMi`, thus will result in:
+The commands would be:  
+`pf:addblank,bump,raw:d20s,FEM,:`   
+`pf:addgen,bump:roll,i1d20roll`, this adds a generic 'roll' to the path 'bump' using the same format as seen earlier for `gens:addblank`
 ````xml
-<path delimiter="," id="bump" src="raw:d20s">
+<path delimiter=":" id="bump" src="raw:d20s" >
       <filter type="">.</filter>
       <editor type="">.</editor>
       <math>i0=i0+1</math>
-      <generic id="bump_1">
-          <integer index="1">bump_</integer>
+      <generic id="roll">
+          <integer index="1">d20roll</integer>
       </generic>
 </path>
 ````
-The delimiter can be altered with `path:alter,bump,delimiter::` but it's probably quicker to just edit the xml.
+The options for the filter, editor and math are too extensive to cover with cmds (for now), so those will need to be set manually in the xml.
+
 
 #### Alternate src
 
@@ -1195,7 +1198,7 @@ Rtvals also have their own xml structure to prepare them in advance and add some
         <double name="temp"/>  <!-- Without metadata -->
         <double name="offsettemp" unit="°C"/> <!-- With the unit and start value as metadata-->
         <text name="location" default="outdoor"/> <!-- global default would be textdefault -->
-        <flag name="serviced" default="no"/> <!-- global default would be flagdefault
+        <flag name="serviced" default="no"/> <!-- global default would be flagdefault -->
     </group>
 </rtvals>
 ````
@@ -1705,8 +1708,8 @@ Next up is processing it, add a datapath with the id proc that has:
   * 2x integer (pump_state and pump_cooler)
   * 2x real (pump_temp,pump_ambient)
 
-This can be partially done with the command `path:addblank,pump,raw:pump,eeeeiirr` in which:  
-* path:addblank is the command
+This can be partially done with the command `pf:addblank,pump,raw:pump,eeeeiirr` in which:  
+* pf:addblank is the command
 * proc is the id
 * raw:pump is the src
 * eeeeiirr => Editor with 4 edits, generic with integer+integer+real+real
