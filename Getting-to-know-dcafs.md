@@ -1035,6 +1035,7 @@ To mimic the earlier path:
 ````
 The commands would be:  
 `pf:addblank,bump,raw:d20s,FEM,:`   
+followed by:  
 `pf:addgen,bump:roll,i1d20roll`, this adds a generic 'roll' to the path 'bump' using the same format as seen earlier for `gens:addblank`
 ````xml
 <path delimiter=":" id="bump" src="raw:d20s" >
@@ -1047,7 +1048,6 @@ The commands would be:
 </path>
 ````
 The options for the filter, editor and math are too extensive to cover with cmds (for now), so those will need to be set manually in the xml.
-
 
 #### Alternate src
 
@@ -1129,11 +1129,11 @@ and `dv:update,id,value`in which dv stands for doubleVal.
 ### Other Rtvals
 
 So far only doubles were mentioned, but there are actually two other options: texts, flags.
-For texts, the label is `text:id`, the commands `texts:new,id,value` and `texts:update,id,value` or `tv:new,id,value` and `tv:update,id,value` 
-with tv being textVal.
+For texts, the label is `text:id`, the commands `texts:new,id,value` and `texts:update,id,value` or `tv:new,id,value` 
+and `tv:update,id,value` with tv being textVal.
 
 For flags (booleans), `flags:new,id,value` and `flags:update,id,value` or `fv:new,id,value` and `fv:update,id,value`
-with fv being flagVal. FlagVal doens't have a label option.
+with fv being flagVal. FlagVal don't have a label option.
 
 These can be used in telnet etc.
 
@@ -1152,7 +1152,7 @@ Or in a math forward:
 ### Reading rtvals
 
 So far we saw how to write to the rtvals but not how to read them:
-* double: {d:id} or {double:id}
+* double: {d:id} or {double:id}, there's also {D:id} which first creates the double if it doesn't exist yet
 * text: {t:id} or {text:id}
 * flag: {f:id} or {flag:id}
 
@@ -1166,12 +1166,13 @@ references while update will fail if any are missing.
     <!-- Only one ref can be given on the left, if not needed the i0 can be omitted on the left -->
     <!-- Editor can also use them in the resplit command -->
     <editor type="resplit">i0,i1,{d:temp}</editor>
+    <!-- These WILL FAIL if a double doesn't exist -->
 </examples>
 ````
-* There are some more, but those haven't be introduced yet.
+* There are some more, but those haven't been introduced yet.
 
 > Note: Just FYI, a math op will check if the command it needs to execute is a doubles command, and if so will directly 
-> apply it instead of issueing the command. So behind the scenes the command way and the {d:xxx} actually run the same code.
+> apply it instead of issuing the command. So behind the scenes the command way and the {d:xxx} actually run the same code.
 
 #### Nodes
 
