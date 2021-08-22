@@ -444,28 +444,24 @@ First we'll add another filter that keeps the ones below 10 `ff:addshort,lowroll
 Next use the command `mf:?` to get an overview on the MathForward. This component allows applying mathematical formulas
 on any part of the received data. 
 
-There's no short way (like filter) yet. So start with `mf:addblank,id,source` this becomes:  
-`mf:addblank,improve,filter:lowroll`  
-The new math is called improve. We'll improve the data from the newly created filter lowroll.  
+We start with `mf:addblank,id,source<,op>` this becomes `mf:addblank,improve,filter:lowroll,i1=i1+5`
+This means:
+* The id of the math is 'improve'
+* The src of the data is 'filter:lowroll'
+* The operation applied is i1=i1+5, this will increase the rolled value by 5
+
+> Note: This is i1 instead of i2 because the count starts at 0.
+
 Below is how it will look in xml.  
 ````xml
   <maths>
     <!-- Some info on what the improve math does -->
-    <math delimiter=";" id="improve" src="filter:lowroll">
-      <!-- Operations go here, possible types: complex (default) ,scale -->
-    </math>
+    <math delimiter=";" id="improve" src="filter:lowroll">i1=i1+5</math>
   </maths>
 ````
-Just like the filter, we'll need to alter the delimiter first (two options):
-1. With a command `mf:alter,improve,delim::` (delimiter:: would have worked to)
+This won't work yet because the delimiter still needs to be altered from the default ';':
+1. With a command `mf:alter,improve,delim::` (delimiter:: would also work)
 2. Altering the xml and reloading the math with `mf:reload,improve`
-
-Ok, so now the math should get the data and be able to split it properly. You could use `math:improve` to see that this
-matches the filter output, because nothing changed yet. 
-
-Next up is added an operation to it with `mf:addop,id,op` op is the formula that you want to apply to the split data. 
-Do note that like java, the first element has index 0. So i0=d20 and i1=roll
-So let us cheat a little and increase all values with 5: `mf:addop,improve,i1=i1+5`.
 
 So now if we use `math:improve` and `filter:cheat` you should see an update every second and never a value below 6.
 Just like filter, to make sure our cheats are also stored in the database, alter the label 
@@ -651,12 +647,16 @@ The dicer accepts more commands, to test them out first send `S1:dicer:!!` so th
 
 (send `!!` to go back to normal)
 
-Next up will introduce a triggered option which is also the final node for the stream. 
+Next up will introduce a triggered option which are also the final nodes for the stream. 
 ````xml
-<cmd trigger="">data</cmd>
+<stream>
+    <cmd when="">cmd</cmd>
+    <!-- or -->
+    <write when="">data</write>
+</stream>
 ````
-A stream can have multiple of these cmd nodes and there are a couple trigger options. 
-* To send data
+A stream can have multiple of these cmd/write nodes and there are a couple when options. 
+* To write data aka write node
   * `hello` to send something upon (re)connecting
   * `wakeup` to send something when the connection has been idle
   
@@ -665,9 +665,9 @@ The xml needs to be altered too (because there's no command to add cmd nodes yet
 ````xml
     <stream id="dice" type="tcp">   
         <address>localhost:4000</address>   
-        <cmd trigger="hello">dicer:stopd20s</cmd> <!-- send the text to stop getting the d20s upon connecting -->
+        <write when="hello">dicer:stopd20s</write> <!-- send the text to stop getting the d20s upon connecting -->
         <ttl>5s</ttl> <!-- because of no longer receiving data this will expire -->
-        <cmd trigger="wakeup">dicer:rolld6</cmd> <!-- and a d6 will be asked because of the ttl -->
+        <write when="wakeup">dicer:rolld6</write> <!-- and a d6 will be asked because of the ttl -->
         <!-- After receiving the d6 result, after  5s another ttl trigger etc... -->
     </stream>
 ````
@@ -676,7 +676,7 @@ Just to clarify, this is not the proper way to handle this situation and just se
 This should actually be done using the TaskManager, but that's for a later section. Do note that dicer is actually 
 a taskmanager running on dummy...
 
-The cmd node has four more triggers, but those are for issuing (local) commands instead of sending data.
+The cmd node has four triggers, but those are for issuing (local) commands instead of writing data.
 * `open` executed on a (re)connection
 * `idle` executed when the ttl is passed and thus idle
 * `!idle` executed when idle is resolved
@@ -696,10 +696,10 @@ So next we'll automate this.
 ````xml
     <stream id="dice" type="tcp">   
         <address>localhost:4000</address>   
-        <cmd trigger="hello">dicer:stopd20s</cmd> <!-- send the text to stop getting the d20s upon connecting -->
+        <write when="hello">dicer:stopd20s</write> <!-- send the text to stop getting the d20s upon connecting -->
         <ttl>6s</ttl> <!-- because of no longer receiving data this will expire -->
-        <cmd trigger="wakeup">sd</cmd> <!-- and a shutdown will be asked because of the ttl -->
-        <cmd trigger="close">sd</cmd> <!-- which in turn will trigger a 'close' that will shutdown this instance -->
+        <write when="wakeup">sd</write> <!-- and a shutdown will be asked because of the ttl -->
+        <cmd when="close">sd</cmd> <!-- which in turn will trigger a 'close' that will shutdown this instance -->
     </stream>
 ````
 5. Start the regular one and open a telnet connection on port 23
@@ -710,8 +710,8 @@ Again this is purely to show the functionality, every command that can be issued
 For example,the two nodes below have exactly the same end result:
 ````xml
 <stream>
-    <cmd trigger="open">ss:send,dicer,hello!</cmd> <!-- execute ss:send,dicer,hello! on connectino established -->
-    <cmd trigger="hello">hello!</cmd> <!-- send hello! on connection established-->
+    <cmd when="open">ss:send,dicer,hello!</cmd> <!-- execute ss:send,dicer,hello! on connectino established -->
+    <write when="hello">hello!</write> <!-- send hello! on connection established-->
 </stream>
 ````
 Problem is that giving actual useful examples is hard because it involves components not seen yet...  
@@ -1012,6 +1012,8 @@ Those are:
   * `E/M/F/G` a single Editor,Math, Filter or Generic node without any childnodes
   * `e/m/f` same as previous buth with a chilnode (edit,op,rule) can be multiples for more childnodes
   * `i`or `r` integer and real generic childnode    
+
+> Note: There's a second cmd to add a generic to a path, it's shown a below the next example
 
 Examples
   * `eeEff` editor node with two child nodes followed by an editor node without childnodes and then filter with two childnodes
@@ -1350,7 +1352,7 @@ A simple use case might be wanted to be informed if a certain device goes idle:
         <address>localhost:4000</address>        
         <ttl>6s</ttl> <!-- because of no longer receiving data this will expire -->
         <!-- send an email to admin to inform about ttl being passed -->    
-        <cmd trigger="idle">email:send,admin,Dice idle,No data received for 6s</cmd>      
+        <cmd when="idle">email:send,admin,Dice idle,No data received for 6s</cmd>      
     </stream>
 ````
 >Note: A shorter version of the command is `email:toadmin,Dice idle,No data received for 6s` this only works for admin.
@@ -1432,7 +1434,7 @@ A while back this was given as an option to get a d6 roll every 5 seconds.
     <stream id="dice" type="tcp">   
         <address>localhost:4000</address>
         <ttl>5s</ttl> <!-- because of no longer receiving data this will expire -->
-        <cmd trigger="wakeup">dicer:rolld6</cmd> <!-- and a d6 will be asked because of the ttl -->
+        <write when="wakeup">dicer:rolld6</write> <!-- and a d6 will be asked because of the ttl -->
         <!-- After receiving the d6 result, after  5s another ttl trigger etc... -->
     </stream>
 ````
@@ -1497,7 +1499,7 @@ Going back to:
 ````xml
     <stream id="dice" type="tcp">   
         <address>localhost:4000</address>     
-        <cmd trigger="wakeup">dicer:rolld6</cmd>
+        <write when="wakeup">dicer:rolld6</write>
     </stream>
 ````
 Dummy has a taskmanager called 'dicer' and 'rolld6' is a task from it..
