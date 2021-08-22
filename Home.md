@@ -36,15 +36,15 @@ Starting from 0.10.0 I'll list new note-worthy functionality that has been added
 
 ### 0.10.6
 
-#### Create/Update
+#### Create/Update a double
 
 These command were restricted to simple calculations like:   
-`create:meters,distancekm/1000`  
+`doubles:new,meters,distancekm/1000`  
 
 But now these can be a tad more:  
-`create:waterdepthm,echodepth+draught/100`  
+`doubles:new,waterdepthm,echodepth+draught/100`  
 Or just for example:  
-`update:waterdepthfeet,(echodepth+(draught/100))*3.2808399`
+`dv:update,waterdepthfeet,(echodepth+(draught/100))*3.2808399`
 
 #### Realtimevalues
 Added flags (which are in addition to double and text), for boolean states:
