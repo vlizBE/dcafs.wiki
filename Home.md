@@ -8,7 +8,40 @@
 
 ## New Functionality
 
-Starting from 0.10.0 I'll list new note-worthy functionality that has been added here in the current major version and then integrate it in the getting to know etc.
+Starting from 0.10.0 I'll list new note-worthy functionality that has been added in the current major version and then integrate it in the getting to know etc. The difference with the changelog is that an example or use case is given.
+
+### 0.10.10
+
+### 0.10.9
+This was mainly a bugfix release.
+
+#### Telnet
+- Added broadcast functionality so someone could send a message to all open sessions, could be used for warning or ... chat client?
+   * This has three options (info,warn,error) with each a distinct color (green, 'orange', red)  
+Examples:  
+`telnet:broadcast,warn,Will shutdwown dcafs in 5 minutes!` or  
+`telnet:broadcast,info,I know you are messing things up, please stop...`   `telnet:broadcast,error,Make me...`
+
+
+#### TaskManager
+- New output for the telnet broadcast, fe. output="telnet:info"
+- Added `tm:load,tmscript` to load a script that isn't in settings.xml yet but in the default tmscripts folder. Otherwise the only option to load in an existing script was manual or using the addblank and then replacing the file.
+
+### 0.10.8
+
+#### MathForward
+Now supports referencing doubles ({d: or {double:) and flags ({f:, {flag:)
+````xml
+<!-- Before -->
+<path id="example">
+    <editor type="resplit">i0;{double:offset};{f:addoffset}</editor>
+    <math cmd="double:update,temp,$">i0=i0+2*i1*i2</math>
+</path>
+````
+````xml
+<!-- Now -->
+<math id="example">{d:temp}=i0+2*{d:offset}*{f:addoffset}</math>
+````
 
 ### 0.10.7
 
