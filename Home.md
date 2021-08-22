@@ -16,14 +16,14 @@ Starting from 0.10.0 I'll list new note-worthy functionality that has been added
 - Can now be reloaded with `path:reload,id` this will (try to) retain targets, making debugging/building them easier.
 
 #### MathForward
-- Now op's can use i0= instead of the index attribute
+- Now op's use i0= instead of the index attribute (still use index for the 'special ops' like truewind,soundvelocity and salinity)
 - Added the attribute scale to immediately scale the result.
 ````xml
 <!-- Before -->
 <maths>
   <math id="test">
     <op index="0">(i0+25)/4</op>
-    <op type="scale" index:="i0">2</op>
+    <op type="scale" index="0">2</op>
   </math>
   <!-- Now -->
   <math id="test">
