@@ -6,19 +6,27 @@ To provide an alternative way to order the forwards (and generics) in a way that
 passes through  them.
 
 ## Main Features
-- Structure the various forwards according to how the data goes through them instead of the type
-- Make the definition of the forwards shorter by omitting id and src where possible
-- At runtime reload with retention of targets `path:reload,id`
-
-## Drawbacks
-- At the moment it's not possible to request the result of a sub forward. But given that they can be reloaded at runtime
-while maintaining targets, you could just put the other following steps in comment to see what goes wrong.
+- Structure the various forwards according to how the data goes through them instead of the type of forward
+- Make the definition of the forwards shorter by omitting id and src
+- At runtime reload with retention of targets `pf:reload,id`
 
 ## Commands
 
-* `path:addblank,id<,src>` Adds a blank id with the given src to settings.xml
-* `path:list` Get a list of all currently existing paths
-* `path:reload,id` Reload the path with the given id 
+Both pf and paths are valid:
+* `pf:addblank,id,src,format` Adds a blank id with the given src to settings.xml
+  * Options:
+    * F/M/E -> Filter,Math or Editor node without subnodes
+    * f/m/e ->  Filter,Math or Editor with a subnode for each letter (so ff = two subnodes)
+    * i/r/t -> Add a generic with the given subnodes (integer,real,text) and id same as path
+  * Examples:
+    * FmmE -> Adds a filter node, then a math node with two subnodes followed by an Editor node
+    * Fiirr -> Adds a filter node, then a generic with two integer subnodes and two real subnodes
+* `pf:addgen,pathid<:genid>,format,delimiter` Add a generic with either the given id or path id as id, and format like `gens:addblank`
+  * Format: Letter of subnode(i,r,t), index of value in array and name. All concatenated, multiple delimited with ,
+    * Example: i1temp,r3offset  = integer at index 1 with name temp, real at index 3 with name offset
+* `pf:reload,id` Reload the path with the given id
+* `pf:list` Get a list of all currently existing paths
+* `pf:debug,stepnr` Request the output data of the given step in the path (first one is 0)
 
 ### Example
 
@@ -39,7 +47,7 @@ Before datapaths the xml would look like this.
         <filter id="getthis" src="raw:random" type="start">This</filter>
     </filters>
     <editors>
-        <edit id="this_to_that" src="filter:getthis" type="replace" find="This">That</edit>
+        <editor id="this_to_that" src="filter:getthis" type="replace" find="This">That</editor>
     </editors>
     <maths>
         <math id="incr"  src="edit:thisthat" delimiter=" ">i3=i3+1</math>
@@ -50,15 +58,14 @@ To see the result we use `math:incr`.
 
 To achieve the same result with datapaths:
 ````xml
-<!-- If no id is given, this will be generated based on the position in the path, so pathid_stepnr -->
-<!-- If no src is given, this will be the output of the previous node or the path src if it's the first one, filters
-     are a special case, but this will be shown later -->
+<!-- Src of a forward is the output of the previous one or the path src if it's the first one. 
+     Filters are a special case, but this will be shown later -->
 <dcafs>
     <datapaths>
-        <path id="alter" src="raw:random"> <!-- The src is what the first node gets -->
-            <filter type="start">This</filter> <!-- dcafs doesn't find an id so will assume alter_1 nor a src so use the raw:random-->
-            <edit type="replace" find="this">That</edit> <!-- again assume id alter_2 but this time use filter:alter_1 as src-->
-            <math delimiter=" ">i3=i3+1</math><!-- id will be math:alter_3 and src edit:alter_2 -->
+        <path id="alter" src="raw:random" > <!-- The src is what the first node gets -->
+            <filter type="start">This</filter> <!--  src used is raw:random-->
+            <edit type="replace" find="this">That</edit> <!-- src is data from previous step-->
+            <math delimiter=" ">i3=i3+1</math><!-- src is data from previous step -->
         </path>
     </datapaths>
 </dcafs>
@@ -102,7 +109,7 @@ What's also possible:
     <customsrc interval="1s">Hello World {double:datapoint}</customsrc>
 </path>
 ````
-Difference being that the path will look for a doubleval with the ide datapoint and insert this.
+Difference being that the path will look for a doubleval with the id datapoint and insert this.
 
 And finally:
 ````xml
@@ -128,7 +135,7 @@ in the path making it the default delimiter for all the steps (default because y
 <path id="custom" delimiter=",">
     <customsrc type="cmd" interval="1s">{utc},{double:temp1},{double:temp2},{double:temp3},1</customsrc>
     <math>i4=(i1+i2+i3)/3</math> <!-- Calculate the average, and put it where the 1 was -->
-    <edit type="resplit">i0 T1:i1°C T2:i2°C T3:i2°C Avg:i3°C</edit>
+    <editor type="resplit">i0 T1:i1°C T2:i2°C T3:i2°C Avg:i3°C</editor>
 </path>
 ````
 
@@ -137,14 +144,15 @@ in the path making it the default delimiter for all the steps (default because y
 ### Generics
 
 It's allowed to add relevant generics inside the path node, but these need to have a proper id.  
-The generic lookup code will also check the imported files for generics.
-> Note: Giving the generic an id isn't mandatory.
+The generic lookup code will also check the imported files for generics.  
+Easiest way to add these is with `pf:addgen,pathid<:genid>,format,delimiter` (check cmd list in the beginning).  
+To add the generic below, the command would be `pf:addgen,alter:randomstore,r3value, `
 ````xml
 <dcafs>
     <datapaths>
         <path id="alter" src="raw:random"> <!-- The src is what the first node gets -->
             <filter type="start">This</filter> <!-- dcafs doesn't find an id so will assume alter_f1 nor a src so use the raw:random-->
-            <edit type="replace" find="this">That</edit> <!-- again assume id alter_e1 but this time use filter:alter_f1 as src-->
+            <editor type="replace" find="this">That</editor> <!-- again assume id alter_e1 but this time use filter:alter_f1 as src-->
             <math delimiter=" ">i3=i3+1</math><!-- id will be math:alter_m1 and src edit:alter_e1 -->
             <generic id="randomstore" delimiter=" ">
                 <real index="3">value</real>
@@ -163,18 +171,22 @@ Let's replace world with Europe.
 <dcafs>
     <datapaths>
         <path id="alter" src="raw:random"> <!-- The src is what the first node gets -->
-            <filter id="this" type="start">This</filter> <!-- we give it the id 'this' for ease of use but could still omit it -->
-            <edit type="replace" find="this">That</edit> 
+            <filter id="filt" type="start">This</filter> 
+            <editor type="replace" find="this">That</editor> 
             <math delimiter=" ">i3=i3+1</math>
             
-            <edit src="filter:!this" type="replace" find="world">Europe</edit>  <!-- the id will be alter_e2 -->
-            <!-- filter:!this means the discarded results from filter:this -->
-            <!-- if that first filter wouldn't specify an id, then src="filter:!alter_f1" would work -->
+            <editor src="!filt" type="replace" find="world">Europe</editor>  
+            <!-- It's  also possible to not give an id and refer to the generated one (pathid_nodeindex)-->
+            <filter type="start">This</filter>
+            <editor type="replace" find="this">That</editor>
+            <math delimiter=" ">i3=i3+1</math>
+            <!-- Reverse of the first node so !alter_0 -->
+            <editor src="!alter_0" type="replace" find="world">Europe</editor>
         </path>
     </datapaths>
 </dcafs>
 ````
-This also changes the data given from `path:alter` to `edit:alter_e2`!
+This also changes the data given from `path:alter` because this always returns the result of the last node (if any)!
 
 ### Default delimiter
 
@@ -186,7 +198,7 @@ It's possible to set a default delimiter for all steps in the path.
         <!-- This earlier example that uses a space a delimiter in two steps -->
         <path id="alter" src="raw:random"> 
             <filter type="start">This</filter> 
-            <edit type="replace" find="this">That</edit> 
+            <editor type="replace" find="this">That</editor> 
             <math delimiter=" ">i3=i3+1</math>
             <generic id="randomstore" delimiter=" ">
                 <real index="3">value</real>
@@ -195,7 +207,7 @@ It's possible to set a default delimiter for all steps in the path.
         <!-- Could also be done like this -->
         <path id="alter" src="raw:random" delimiter=" "> 
             <filter type="start">This</filter> 
-            <edit type="replace" find="this">That</edit> 
+            <editor type="replace" find="this">That</editor> 
             <math>i3=i3+1</math>
             <generic id="randomstore">
                 <real index="3">value</real>
@@ -220,12 +232,18 @@ Given that filters have the option to forward the discarded data instead of the 
         </path>
         <!-- Could also be done like this -->
         <path id="alter" src="raw:random" delimiter=" "> 
-            <filter type="start">This</filter>  <!-- id will be assumed alter_f1 and src="raw:random" -->
+            <filter type="start">This</filter>  
             <editor>alter someting</editor>
             <math>calc something</math>
            
-            <filter type="start">That</filter> <!-- id will be assumed alter_f2 and src="filter:!alter_f1" instead of "math:alter_m1" -->
+            <filter type="start">That</filter> <!-- Will get the data discarded by the previous filter instead of the math result --> 
         </path>
+      
+      <!-- But if two filters are consecutive, they follow the standard rule -->
+      <path id="alter" src="raw:random" delimiter=" ">
+        <filter type="start">This</filter>  
+        <filter type="end">.</filter> <!-- Will get the data that starts with This and check if it ends with a dot  -->
+      </path>
     </datapaths>
 </dcafs>
 ```
