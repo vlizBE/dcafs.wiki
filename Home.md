@@ -8,7 +8,57 @@
 
 ## New Functionality
 
-Starting from 0.10.0 I'll list new note-worthy functionality that has been added here in the current major version and then integrate it in the getting to know etc.
+Starting from 0.10.0 I'll list new note-worthy functionality that has been added in the current major version and then integrate it in the getting to know etc. Pretty much a 'if you don't read the changelog, you should at least now about this'.
+
+### 0.10.10
+
+#### Generics
+- Improved the `gens:addblank` command to set up a generic almost completely in a single command.  
+For example: to create a generic with the name 'example', the delimiter ':' and an process an integer on index 1 named humidty and a real on 4 named temp  
+`gens:addblank,example,i1humidity,r4temp,:`
+````xml
+<generic delimiter=":" id="example" table="">
+    <int index="1">humidity</int>
+    <real index="4">temp</real>
+</generic>
+````
+Table could already be set using `gens:alter,example,table:tablename`.
+- The same functionality can be used to add a generic to a path: `pf:addgen,pathid:genid,subnodes,delimiter` if no genid is specified, pathid is used.
+
+#### Other
+- Added {D: and {F: which indicate that the double/flag can be created if not existing yet, should be usable in all places that allow {d: and {f:
+  - Added change is that those will also add them to the settings.xml
+
+### 0.10.9
+This was mainly a bugfix release.
+
+#### Telnet
+- Added broadcast functionality so someone could send a message to all open sessions, could be used for warning or ... chat client?
+   * This has three options (info,warn,error) with each a distinct color (green, 'orange', red)  
+Examples:  
+`telnet:broadcast,warn,Will shutdwown dcafs in 5 minutes!` or  
+`telnet:broadcast,info,I know you are messing things up, please stop...`   `telnet:broadcast,error,Make me...`
+
+
+#### TaskManager
+- New output for the telnet broadcast, fe. output="telnet:info"
+- Added `tm:load,tmscript` to load a script that isn't in settings.xml yet but in the default tmscripts folder. Otherwise the only option to load in an existing script was either editing the xml manually or using the tm:addblank and then replacing the file.
+
+### 0.10.8
+
+#### MathForward
+Now supports referencing doubles ({d: or {double:) and flags ({f:, {flag:)
+````xml
+<!-- Before -->
+<path id="example">
+    <editor type="resplit">i0;{double:offset};{f:addoffset}</editor>
+    <math cmd="double:update,temp,$">i0=i0+2*i1*i2</math>
+</path>
+````
+````xml
+<!-- Now -->
+<math id="example">{d:temp}=i0+2*{d:offset}*{f:addoffset}</math>
+````
 
 ### 0.10.7
 
@@ -16,14 +66,14 @@ Starting from 0.10.0 I'll list new note-worthy functionality that has been added
 - Can now be reloaded with `path:reload,id` this will (try to) retain targets, making debugging/building them easier.
 
 #### MathForward
-- Now op's can use i0= instead of the index attribute
+- Now op's use i0= instead of the index attribute (still use index for the 'special ops' like truewind,soundvelocity and salinity)
 - Added the attribute scale to immediately scale the result.
 ````xml
 <!-- Before -->
 <maths>
   <math id="test">
     <op index="0">(i0+25)/4</op>
-    <op type="scale" index:="i0">2</op>
+    <op type="scale" index="0">2</op>
   </math>
   <!-- Now -->
   <math id="test">
@@ -36,15 +86,15 @@ Starting from 0.10.0 I'll list new note-worthy functionality that has been added
 
 ### 0.10.6
 
-#### Create/Update
+#### Create/Update a double
 
 These command were restricted to simple calculations like:   
-`create:meters,distancekm/1000`  
+`doubles:new,meters,distancekm/1000`  
 
 But now these can be a tad more:  
-`create:waterdepthm,echodepth+draught/100`  
+`doubles:new,waterdepthm,echodepth+draught/100`  
 Or just for example:  
-`update:waterdepthfeet,(echodepth+(draught/100))*3.2808399`
+`dv:update,waterdepthfeet,(echodepth+(draught/100))*3.2808399`
 
 #### Realtimevalues
 Added flags (which are in addition to double and text), for boolean states:
