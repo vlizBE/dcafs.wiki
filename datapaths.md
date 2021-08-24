@@ -93,15 +93,19 @@ Then a separate file alter.xml with the structure.
 ### Custom src
 
 The above was meant as a drop in replacement for a collection of math,filter,editors that start with data from a src.  
-But it's also possible that the path generates the src instead of receiving it.
+But it's also possible that the path generates the src instead of receiving it. This can be used for debugging a path
+(use raw data) or building a custom datastream for a connected device.
 
-For example
+For example:
 ````xml
 <path id="custom">
-    <customsrc interval="1s">Hello World</customsrc>
+    <customsrc interval="1s">Hello World!</customsrc>
+    <!-- More than one is possible -->
+    <customsrc interval="5s">Hello World?</customsrc>
 </path>
 ````
-That would give the next step (or whoever requests path:custom) 'Hello World' every second.
+That would give the next step (or whatever requests path:custom) 'Hello World!' every second and 'Hello World?' every 5s.  
+If the interval is 1s, this doesn't need to be specified.
 
 What's also possible:
 ````xml
