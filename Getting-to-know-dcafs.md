@@ -546,7 +546,7 @@ Then the cmd is `ed:addedit,swapdice,resplit::,i0:1i1`
     <edit delimiter=":" leftover="append" type="resplit">i0:1i1</edit>
     <!-- Split in i0=d20 and i1=9 -->
     <!-- Replace those in i0:1i1 so it becomes d20:19 -->
-    <!-- leftover would determine what happens with unused ix either append according to delimiter or remove -->
+    <!-- leftover would determine what's done with unused ix either append according to delimiter or remove -->
     <!-- It's possible to repeat ix's because the code will just do a replace ix-->
 </editor>
 ````
@@ -619,7 +619,7 @@ It's up to the user to add these or not (if using the defaults).
     <stream id="dice" type="tcp">
         <log>yes</log> <!-- by default, data is written to the raw logs, note that true/yes/1 are the same-->
         <label>void</label> <!-- by default, no label is active -->
-        <ttl>-1</ttl>   <!-- by default, no ttl is active --> 
+        <ttl>-1</ttl>   <!-- by default, no ttl/idle is active --> 
         <eol>crlf</eol> <!-- default end of line sequence is carriage return + linefeed -->
         <echo>false</echo> <!-- by default, data isn't looped back to the sender, note that false/no/0 are the same -->
     </stream>
@@ -639,7 +639,7 @@ Send streams (or ss) to get a list of available streams, this will return a list
     * `ss:send,dice,unimportant` to send unimportant to the dice stream
 
 As always, this has a couple of extras...
-* by default, the earlier defined eol is appended (so the first command actually send important\r\n)
+* by default, the earlier defined eol is appended (so the first command actually sends important\r\n)
 * hexadecimal escape characters are allowed, so `S1:hello?` and `S1:hello\x3F` send the same thing
   * alternatively, `S1:\h(0x68,0x65,0x6c,0x6c,0x6f,0x3f,0xd,0xa)` would do the same thing, note that the eol sequence needs to be added manually
 * ending with \0 will signal to dcafs to omit the eol sequence so `S1:hello?\0` won't get crlf appended.
@@ -671,7 +671,7 @@ Next up will introduce a triggered option which are also the final nodes for the
     <write when="">data</write>
 </stream>
 ````
-A stream can have multiple of these cmd/write nodes and there are a couple when options. 
+A stream can have multiple of these cmd/write nodes and there are a couple 'when' options. 
 * To write data aka write node
   * `hello` to send something upon (re)connecting
   * `wakeup` to send something when the connection has been idle
@@ -704,7 +704,7 @@ For the next example, we'll shut down both instances. Shutting down the dummy ca
 Then use `sd` to close the regular one.
 > Note: The full command is sd:reason, this allows the user to give a reason for the shutdown that will be logged.
 
-So next we'll automate this.  
+We'll automate this.  
 1. First restart the dummy, don't start the regular one yet
 1. Open a telnet connection to the dummy on port 24
 1. Send `raw:dummy` (in the dummy session) to later notice the updates stopping
@@ -814,7 +814,7 @@ Suppose the table actually looked like this.
         <integer>rolld6</integer> <!-- column added to store the d6 -->
     </table>
 ````
-At the moment each generic triggers a write to its own table, but now those need to be combined.  
+At the moment each generic triggers an insert into its own table, but now those need to be combined.  
 One way to do this is below.
 ````xml
     <generics>
@@ -880,7 +880,7 @@ The main purpose of alias is allowing overlap between multiple tables. Like the 
 ````
 The above will write to both tables.
 
-#### So database looks in the rtvals collection, can't generic just give the data instead?
+#### The database looks in the rtvals collection, can't generic just give the data instead?
 Yes, but only in specific cases (which should be made clear because of the examples). 
 For this to be possible, the generic must match the table format **exactly**.
 
@@ -916,7 +916,7 @@ Using the above fillers, the generic's from the last example can be changed to:
 
 #### What if the column needs a value that isn't always present?
 
-That is done with the def attribute in the columnode.  
+That is done with the def attribute in the column node.  
 If the corresponding rtval isn't found def will be used instead (if no def is defined, this will be null).
 ````xml
 <table name="rolls">
@@ -1097,7 +1097,7 @@ Another alternative is to use a cmd as the src...
 ````
 When using `path:stupdate` in a telnet session, the result of `st` will be shown every 10s.
 
-### 5. How the generics store the data, rtvals
+### 4. How the generics store the data, rtvals
 
 So far to get data stored in memory, the only option was to go through generics.  
 There are however ways to bypass this.
@@ -1190,7 +1190,7 @@ references while update will fail if any are missing.
 > Note: Just FYI, a math op will check if the command it needs to execute is a doubles command, and if so will directly 
 > apply it instead of issuing the command. So behind the scenes the command way and the {d:xxx} actually run the same code.
 
-#### Nodes
+#### XML
 
 Rtvals also have their own xml structure to prepare them in advance and add some metadata.
 ````xml
@@ -1375,7 +1375,7 @@ A simple use case might be wanted to be informed if a certain device goes idle:
 >Note: A shorter version of the command is `email:toadmin,Dice idle,No data received for 6s` this only works for admin.
 
 It can be used in a couple more cases, but those will be covered as examples in further chapters.  
-For more info, it's also possible to read ther [reference guide](emailworker).
+For more info, it's also possible to read the [reference guide](emailworker).
 
 ### 2. TaskManager
 
@@ -1412,35 +1412,32 @@ If you check the tmscripts' folder, a file dicetm.xml should be present with the
 ```xml
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <tasklist>
-  <!-- Any id is case insensitive -->
-  <!-- Reload the script using tm:reload,dicetm -->
-  <!-- If something is considered default, it can be omitted -->
-  <!-- There's no hard limit to the amount of tasks or tasksets -->
-  <!-- Task debug info has a separate log file, check logs/taskmanager.log -->
-  <!-- Tasksets are sets of tasks -->
-  <tasksets>
-    <!-- Below is an example taskset -->
-      <!-- run="oneshot" means that all tasks in the set with be started at the same time -->
-      <!-- run="step" is also possible and this makes the takset 'step' through the tasks but also stop on failure -->
-    <taskset id="example" run="oneshot" info="Example taskset that says hey and bye">
-        <!-- This is a first output option, 'telnet' ad this will broadcast the value of the task (Hello...) -->
-        <!-- to all active telnet sessions, it has three possible arguments: info,warn and error -->
-      <task output="telnet:info">Hello World from dicetm</task>
-      <task output="telnet:error" trigger="delay:2s">Goodbye :(</task>
-    </taskset>
-    <!-- run can be either oneshot (start all at once) or step (one by one), default is oneshot -->
-  </tasksets>
-  <!-- Tasks are single commands to execute -->
-  <tasks>
-     <!-- Below is an example task, this will be called on startup or if the script is reloaded -->
-     <!-- and with it, a second output is shown, 'system' this means that the value is treated as a cmd -->  
-    <task output="system" trigger="delay:1s">dicetm:example</task>
-    <!-- This task will wait a second and then start the example taskset -->
-    <!-- A task doesn't need an id but it's allowed to have one -->
-    <!-- Possible outputs: stream:id , system (default), log:info, email:ref, manager, telnet:info/warn/error -->
-    <!-- Possible triggers: delay, interval, while, -->
-    <!-- For more extensive info and examples, check Reference Guide - Taskmanager in the manual -->
-  </tasks>
+    <!-- Any id is case insensitive -->
+    <!-- Reload the script using tm:reload,dicetm -->
+    <!-- If something is considered default, it can be omitted -->
+    <!-- There's no hard limit to the amount of tasks or tasksets -->
+    <!-- Task debug info has a separate log file, check logs/taskmanager.log -->
+    <!-- Tasksets are sets of tasks -->
+    <tasksets>
+        <!-- Below is an example taskset -->
+        <taskset id="example" info="Example taskset that says hey and bye" run="oneshot">
+            <task output="telnet:info">Hello World from dicetm</task>
+            <task output="telnet:error" trigger="delay:2s">Goodbye :(</task>
+        </taskset>
+        <!-- run can be either oneshot (start all at once) or step (one by one), default is oneshot -->
+        <!-- id is how the taskset is referenced and info is a some info on what the taskset does, this will be 
+             shown when using dicetm:list -->
+    </tasksets>
+    <!-- Tasks are single commands to execute -->
+    <tasks>
+        <!-- Below is an example task, this will be called on startup or if the script is reloaded -->
+        <task output="system" trigger="delay:1s">taskset:example</task>
+        <!-- This task will wait a second and then start the example taskset -->
+        <!-- A task doesn't need an id but it's allowed to have one -->
+        <!-- Possible outputs: stream:id , system (default), log:info, email:ref, manager, telnet:info/warn/error -->
+        <!-- Possible triggers: delay, interval, while, ... -->
+        <!-- For more extensive info and examples, check Reference Guide - Taskmanager in the manual -->
+    </tasks>
 </tasklist>
 ```
 To activate it use `tm:reload,dicetm`,  'Hello world from dicetm' should show in green and 'Goodbye :(' follows a 
@@ -1473,7 +1470,7 @@ What should have been done is use the taskmanager for it, like below:
 ```
 
 So enable this with `tm:reload,dicetm`.   
-Next open a second telnet session and send `raw:dice`. You should see a d6:x appear once every 5 or so d20:x. We'll use
+Next, open a second telnet session and send `raw:dice`. You should see a d6:x appear once every 5 or so d20:x. We'll use
 this session to monitor the output and the first one to issue cmds.
 
 If you ever forget the name of the taskmanager(s), use `tm:list` to get a list.
@@ -1485,10 +1482,10 @@ To test this add the following task:
 <task id="getd100" output="stream:dice" >dicer:rolld100</task>
 ````
 Again, reload with `tm:reload,dicetm` (the other session output will stop briefly).  
-Now send `dicetm:getd100` to test if the addition causes a d100:x to appear in the other session or send `dicetm:?` to get
+Now send `dicetm:getd100` to test if the addition causes a d100:x to appear in the other session or send `dicetm:list` to get
 an overview of all the tasks/tasksets in the taskmanager.
 
-If for example you want to request a d6,d20 and d100 with one command you'd make a taskset like this.
+If, for example, you want to request a d6,d20 and d100 with one command you'd make a taskset like this.
 ```xml
 <taskset id="rollall" run="oneshot" info="Roll a d6, then a d20 and finally a d100">
   <task output="stream:dice" trigger="delay:0s">dicer:rolld6</task>
@@ -1496,14 +1493,14 @@ If for example you want to request a d6,d20 and d100 with one command you'd make
   <task output="stream:dice" trigger="delay:500ms">dicer:rolld100</task>
 </taskset>
 ```
-This introduces the second trigger 'delay' which just means 'wait the given time before execution'. A delay of 0s is
+This uses the trigger 'delay' which just means 'wait the given time before execution'. A delay of 0s is
 the default in tasksets, but for readability it's advised to add it anyway.  
 
 This above taskset could be called with `dicetm:rollall`.   
 Or you could combine the two and have the above on an interval of 5s.
 ```xml
-<task output="output:system" trigger="interval:5s">task:rollall</task>
-<!-- Output system is used to signify that the value is a command or a reference to another task(set) -->
+<task output="manager" trigger="interval:5s">task:rollall</task>
+<!-- Output manager is used to signify that the value is a command for the active taskmanager -->
 ````
 And a last basic example: 
 ````xml
@@ -1570,10 +1567,10 @@ Now the server is active and can be connected to. (putty raw localhost:5542)
 > Welcome back 0:0:0:0:0:0:0:1!  
 
 By default, everything send to this server will be assumed to be a command. However, compared to telnet, replies won't be 
-received. Because of this, it's possible to change the label of this interface `>>>label:telnet` will make it behave like
+received. Because of this, it's made possible to change the label of this interface `>>>label:telnet` will make it behave like
 a telnet session. The label can be verified using `>>>label?`.
 
-The welcome back above indicates that sessions can be stored.
+The 'welcome back' above indicates that sessions can be stored.
 1. Give the session an id, `>>>id:transtest`  
   Check this with either `>>>id?` or (if using in telnet or system label ) `ts:list`
     > Server running on port 5542  
@@ -1632,7 +1629,7 @@ Just like `raw:dice` the data received on a trans session can be used as a sourc
 
 ### 4. I2CWorker
 
-Would be the logical next part to explain... but this goes passed the 'getting started' idea of this guide. Check the 
+Would be the logical next part to explain... but this goes beyond the 'getting started' idea of this guide. Check the 
 [reference guide](i2cworker) instead.
 
 ### 5. IssuePool
