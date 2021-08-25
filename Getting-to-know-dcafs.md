@@ -512,29 +512,43 @@ The most commonly used ones:
 Usage is pretty much the same as filters, this editor will pretend that we actually wanted a d10 instead of a d20 if the
 result was less than 10.
 
+Use `ef:addblank,swapdice,filter:lowroll` to add a blank editor with id 'swapdice' and src 'filter:lowroll'.  
+So now we want to replace d2 with d1 (so a twenty sided dice became a ten sided), the standard command for adding an edit 
+is `ef:addedit,id,type:values`.  
+To add a replace to the created editor, the order of the needed values can be received with: `ef:addedit,swapdice,replace:?`
+and this will return `ef:addedit,swapdice,replace:what,with` or filled in `ef:addedit,swapdice,replace:d2,d1`.    
+Finally, set the label with `ef:alter,swapdice,label:generic:dice_gen`
+````xml
+  <editors>
+    <editor id="swapdice" src="filter:lowroll" label="generic:dice_gen">
+        <!-- Replace d2 with d1 -->
+        <edit find="d2" type="replace">d1</edit>
+    </editor>
+</editors>
+````
+Or if you want to reduce it to a single line:  
 ````xml
 <editors>
-    <!-- Input: d20:9 -->
-    <editor id="swapdice" src="filter:lowroll"> <!-- lowroll only gives those that are below 10 -->
-        <edit type="replace" find="d2">d1</edit>
-    </editor>
-    <!-- Or shorter -->
-    <editor id="swapdice" src="filter:lowroll" type="replace" find="d20">d10</editor>
+    <!-- Just like math and filter, there's a 'shorter' alternative -->
+    <editor id="swapdice" label="generic:dice_gen" src="filter:lowroll" type="replace" find="d20">d10</editor>
     <!-- Output: d10:9 -->
 </editors>
 ````
 
-The resplit one is a bit more complex so to give an example of yet another cheat method.
-
+The resplit one is a bit more complex so to give an example of yet another cheat method.  
+First, check the values again with `ef:addedit,swapdice,resplit:?`.  
+Then the cmd is `ed:addedit,swapdice,resplit::,i0:1i1`
 ````xml
-    <editor id="improve" delimiter=":">
-        <!-- Inpuy d20:9  -->
-        <edit type="resplit" leftover="append">i0:1i1</edit>
+<editor id="improve" label="generic:dice_gen">
+    <!-- Replace d2 with d1 -->
+    <edit find="d2" type="replace">d1</edit> <!-- Remove this line to test the resplit -->
+    <!-- Split on : then combine according to i0:1i1 -->
+    <edit delimiter=":" leftover="append" type="resplit">i0:1i1</edit>
     <!-- Split in i0=d20 and i1=9 -->
     <!-- Replace those in i0:1i1 so it becomes d20:19 -->
-    <!-- leftover would determine what happens with unused ix either appended according to delimiter or removed -->
+    <!-- leftover would determine what happens with unused ix either append according to delimiter or remove -->
     <!-- It's possible to repeat ix's because the code will just do a replace ix-->
-    </editor>
+</editor>
 ````
 
 ### 7. Summary
@@ -912,7 +926,7 @@ If the corresponding rtval isn't found def will be used instead (if no def is de
 
 This pretty much covers it (for now).
 
-### 3. Forwards expanded with datapaths
+### 3. Forwards expanded with paths
 
 Earlier we learned about the three forwards: FilterForward, MathForward and EditorForward.  
 Using these, the xml always ended up like this:
