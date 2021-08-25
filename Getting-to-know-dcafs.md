@@ -568,8 +568,8 @@ Then the cmd is `ed:addedit,swapdice,resplit::,i0:1i1`
 A major aspect of dcafs is the concept of source and writable. Source means 'it can provide data' while writable means 
 'it can accept data'. Most components are both, when the raw data was provided to the filter, the stream was the source, 
 and the filter the writable (which in turn became a source).  
-Everytime you want to see data in telnet, that interface acts as a Writable.   
-Not that it matters for the user, but for example a filter will only request data from its source if it has a writable for the
+Everytime you want to see data in telnet, that interface acts as the writable.   
+Not that it matters for the user, but for example a filter will only request data from its source if it has a writable/target for the
 filtered data. 
 
 #### About commands
@@ -578,9 +578,11 @@ filtered data.
 * If you want to collect data from TCP,UDP and serial, `ss:?`
   * Once you have this data, get it with `raw:id`
 * If you have the data, but it needs filtering, `ff:?`
-  * Once you have this data, get it with `filter:id`
+  * Once you've setup this forward, get the result with `filter:id`
 * If (even after filtering) the data still needs some maths, `mf:?`
-    * Once you have this data, get it with `math:id`  
+  * Once you've setup this forward, get the result with `math:id`  
+* If (even after filtering) the data still needs some edits, `ef:?`
+    * Once you've setup this forward, get the result with `editor:id`
 * If you are happy with the data, store it in memory with generics, `gens:?`
   * The resulting data can be seen with `rtvals`
 * For persistent storage in a database, `dbm:?`
