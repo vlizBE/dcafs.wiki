@@ -661,7 +661,7 @@ The dicer accepts more commands, to test them out first send `S1:dicer:!!` so th
 
 (send `!!` to go back to normal)
 
-Next up will introduce a triggered option which are also the final nodes for the stream. 
+Next up will introduce triggered actions which are also the final nodes for the stream. 
 ````xml
 <stream>
     <cmd when="">cmd</cmd>
@@ -675,7 +675,10 @@ A stream can have multiple of these cmd/write nodes and there are a couple 'when
   * `wakeup` to send something when the connection has been idle
   
 Suppose we don't actually want to receive the d20s, but want a d6 every 5 seconds...
-The xml needs to be altered too (because there's no command to add cmd nodes yet)
+The command to add a write is `ss:addwrite,id,when:data` so:
+- `ss:addwrite,dice,hello:dicer:stopd20s` to send the stop
+- `ss:addwrite,dice,wakeup:dicer:rolld6` to request a d6 on idle
+- `ss:alter,dice,ttl:5s` to trigger idle after 5s of not receiving data
 ````xml
     <stream id="dice" type="tcp">   
         <address>localhost:4000</address>   
