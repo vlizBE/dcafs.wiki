@@ -675,7 +675,7 @@ A stream can have multiple of these cmd/write nodes and there are a couple 'when
   * `wakeup` to send something when the connection has been idle
   
 Suppose we don't actually want to receive the d20s, but want a d6 every 5 seconds...
-The command to add a write is `ss:addwrite,id,when:data` so:
+The command to add a 'write' is `ss:addwrite,id,when:data` so: (requires 0.10.13)
 - `ss:addwrite,dice,hello:dicer:stopd20s` to send the stop
 - `ss:addwrite,dice,wakeup:dicer:rolld6` to request a d6 on idle
 - `ss:alter,dice,ttl:5s` to trigger idle after 5s of not receiving data
@@ -698,6 +698,8 @@ The cmd node has four triggers, but those are for issuing (local) commands inste
 * `idle` executed when the ttl is passed and thus idle
 * `!idle` executed when idle is resolved
 * `close` executed when it's closed
+
+These can be added with the command `ss:addcmd,id,when:data`
 
 So the main difference is that hello and wakeup send data to somewhere, while open,idle and close are local commands.
 
