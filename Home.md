@@ -10,11 +10,41 @@
 
 Starting from 0.10.0 I'll list new note-worthy functionality that has been added in the current major version and then integrate it in the getting to know etc. Pretty much a 'if you don't read the changelog, you should at least now about this'.
 
+### 0.10.13
+
+Bugfixes again, and small change to doubleval node again.
+It's now possible to trigger on standard deviation if history is enabled:  `<cmd when="stdev below 0.01">dosomething</cmd>`  
+Note that this will only start working once a full history is available (if history:10, it will wait for 10 values).
+
+### 0.10.12
+
+Mainly bugfixes, but a small change to doubleval nodes. Timekeep and history are now in a single 'options node'
+```xml
+<!-- To enable time keeping and a history of 10 values -->
+<double id="group_name" options="time,history:10"/>
+<!-- New options include:
+  minmax -> store min/max value (visible in th rtvals output) usage options="minmax"
+  order -> determine which position this takes in a group listing with same order beind sorted alphabetically, usage options="order:1" (default is -1),
+-->
+```
+
+### 0.10.11
+Another bugfix release.
+
+Only thing changed was that paths now allow for multiple customsrc nodes.
+```xml
+<path id="example">
+   <customsrc interval="1s">Hello World?</customsrc>
+   <customsrc interval="2s">Anybody home?</customsrc>
+</path>
+```
+So now this can be used to simulate a device outputting multiple lines.
+
 ### 0.10.10
 
 #### Generics
 - Improved the `gens:addblank` command to set up a generic almost completely in a single command.  
-For example: to create a generic with the name 'example', the delimiter ':' and an process an integer on index 1 named humidty and a real on 4 named temp  
+For example: to create a generic with the name 'example', the delimiter ':' and process an integer on index 1 named humidty and a real on 4 named temp  
 `gens:addblank,example,i1humidity,r4temp,:`
 ````xml
 <generic delimiter=":" id="example" table="">
