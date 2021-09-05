@@ -43,13 +43,15 @@ For the sake of consistency, we'll follow the 'recommend workflow' from the help
 ## A. Let's take it slow
 
 ### 1. Connect to a datasource  
-The datasource (our dummy simulating a d20 dice) is a TCP server. Typing `ss:?` in the telnet session will give a lot of information, but the only line interesting now is:  
+The datasource (our dummy simulating a d20 dice) is a TCP server. Typing `ss:?` in the telnet session will give a lot 
+of information, but the only line interesting now is:  
 `ss:addtcp,id,ip:port,label` which connects to a tcp server.  
 
 For this example this becomes `ss:addtcp,dice,localhost:4000` (the label is optional).  
 You should see _Connected to dice, use `raw:dice` to see incoming data._ as the reply.
 
-Use `st` to see the current state of dcafs. This will give you a lot of info including a section about streams which should look like this:
+Use `st` to see the current state of dcafs. This will give you a lot of info including a section about streams which 
+should look like this:
 If you happen to try that earlier command, sending enter will stop it (sometimes two are needed).  
 
 >Streams  
@@ -57,7 +59,8 @@ If you happen to try that earlier command, sending enter will stop it (sometimes
 
 If there's something wrong there are three options:
 * **NC** at the beginning of the line means Not Connected
-* **!!** at the beginning of the line means no data was received in the chosen timeout window (in our case this is [-1s], so disabled)
+* **!!** at the beginning of the line means no data was received in the chosen timeout window (in our case this is 
+[-1s], so disabled)
 * **No data yet** at the end, means that no data has been received since the connection was made
 
 To explain the whole line:
@@ -67,11 +70,10 @@ To explain the whole line:
 * 870ms : Received last data 870ms ago
 * [-1s] : The stream is never considered idle, the term used for this period is ttl or 'Time to live'
 
-Some properties of the stream can be changed via telnet commands. For this,there's this command
-`ss:alter,id,ref:value`.  
+Some properties of the stream can be changed via telnet commands. For this,there's `ss:alter,id,ref:value`.  
 Some examples:  
 * `ss:alter,dice,ttl:3s` would change the ttl for the connection to 3 seconds, do note that 3000ms is also allowed 
-(as well as 1m, 1h etc.)
+(as well as 1m10s, 1h etc.)
 * `ss:alter,dice,eol:cr` would change the eol (end-of-line) character(s) to carriage return (\xD would also be accepted)
 from the default crlf (or \xD\xA)
 * `ss:alter,dice,label:newlabel` would change the label of the stream to 'newlabel'
@@ -123,54 +125,45 @@ To actually keep the last value in memory there are two options. For now, we'll 
 Generics will split the data according to the given delimiter and create an array of objects. The program needs to 
 know what those objects (the fields in the original message) are, so that is what the format is for.
 
-For a full list of all the related commands use `gens:?`, we'll use `gens:addblank,id,format(s),delimiter` to interpret our input.  
+For a full list of all the related commands use `gens:?`, we'll use `gens:addblank,id,group,format(s),delimiter` to interpret our input.  
 
-So, for the command we need an id and the format. 
+So, for the command we need an id, group and the format. 
 * Let's take 'dice_gen' as id
-Given that the data looks like 'd20:xx' in which:
+* Group is to which group the values will belong, we can leave this empty for now
+* Given that the data looks like 'd20:xx' in which:
   * `d20` is the prefix 
   * `:` is the delimiter
   * `xx` is the possible roll result (1-20)
-The format will be **i1rolled**
-  * the result is an **i**nteger and it's on index 1 after splitting on : => i(nteger)
-  * Then rolled will be the id of the integer
-  * multiple need to be delimited with , fe. i1rolled,i2other,i5missing etc.
+  * The format will be **i1rolled**
+    * the result is an **i**nteger and it's on index 1 after splitting on : => i(nteger)
+    * Then rolled will be the id of the integer
+    * multiple need to be delimited with , fe. i1rolled,i2other,i5missing etc.
 
 > Note: The other most common options are r(eal),t(ext), there are a couple more, but will be shown later.
 
-So the command is `gens:addblank,dice_gen,i1rolled,:` and this resulted in the following node added to our settings.xml.  
-This will trigger a reload because dcafs assumes the generic is complete. Although it still doesn't contain database info,
-it should write to rtvals if anything has the generic set as the label.
-
-Looking at the settings.xml shows this.
+So the command is `gens:addblank,dice_gen,,i1rollet,:` (typo is on purpose) and this resulted in the following node 
+added to our settings.xml.  
 ```xml
   <generics>
-    <generic delimiter=":" id="dice_gen" table="">
-      <int index="1">rolled</int>
+    <generic delimiter=":" group="" id="dice_gen">
+      <int index="1">rollet</int>
     </generic>
   </generics>
 ```
-If you happen to have typed the wrong delimiter, it can be altered with:  
-`gens:alter,genid,attr:value` suppose you wanted ; instead `gens:alter,dice_gen,delimiter:;` this will trigger a reload.
-> If you actually execute this, don't forget to change it back to :
+> **Note:** This will trigger a reload because dcafs assumes the generic is complete. It would start write-ing to rtvals 
+> if anything already has the generic set as the label.
 
-No name was given yet to the received integer. 
-Either replace it manually and do `gens:reload` 
- ```xml
-  <generics>
-    <generic delimiter=":" id="dice_gen" table="">
-      <int index="1">rolled</int> 
-    </generic>
-  </generics>
-```
+There's a typo in the name, this can be fixed with the alter cmd `gens:alter,dice_gen,attr:value`. 
+So this would be `gens:alter,dice_gen,names:rolled`, in which the attr is names (all the other ones do match the xml 
+attributes). No position information seems to be given in the command, this is because it happens to be the first 
+name.  
+If only the second needs to be altered this would be `names:.,rolled` in which the dot means that one is skipped.  
+So this could become something like: `names:first,.,third,.,.,sixth`. Even if seventh exist, the dot can be omitted because 
+it got all the info needed to do the alteration.
+Finally, alter will trigger a reload.
 
-Or with the alter cmd `gens:alter,dice_gen,names:rolled` is alter now for the names, note that the names:value could 
-set all the names at once or alter just one. suppose we wanted to name the second one rolled, it would be names:.,rolled
-again dot acting as a placeholder to indicate that one stays as it was. You only need to provide dots in front of actual names.  
-So if the generic used three indexes and we wanted to only change the second one, it would still be names:.,rolled.  
-As mentioned earlier, alter triggers a reload so no need to do that manually.
-
-
+Other attr options are: id, db, delimiter, group.
+  
 Next check if this was all properly applied with `gens:list`
 >Generics:  
 > dice_gen has delimiter ':'  
@@ -222,7 +215,7 @@ There's two options to do this:
 
 **Option 1**  
 `dbm:addtable,diceresults,d20s,ti`
-  * id is the one from the database
+  * id is the database id
   * the tablename will be d20s
   * the format of the columns is a timestamp column (auto-filled) and an integer (for the result) hence ti
 
@@ -253,32 +246,32 @@ Save the file and to apply this `dbm:reload,diceresults`.
   - All the same except it's i for integer (there's also t for text and r for real) 
 > Note: `dbm:addcolumn,diceresults:d20s,integer:rolled` would have the same result
 
-To apply this `dbm:reload,diceresults`.  
+To apply this `dbm:reload,diceresults`, this will generate the table in the database.  
 
 To check if either option actually worked: `dbm:tables,diceresults`  
 >Info about diceresults  
 > Table 'd20s'  
 >\> timestamp TEXT (alias=d20s_timestamp)  
->\> rolled INTEGER (alias=d20s_roll)  
+>\> rolled INTEGER (alias=d20s_rolled)  
 
-Don't mind the alias for now, that will be explained later.
+A column has a name and an alias, the name is how it's called in the database while the alias is the corresponding
+rtval in dcafs. The defaul alias is tablename_columnname
 
 And `st` (for status) also got updated:
 > ...  
 > Databases  
 > diceresults : db\diceresults.sqlite -> 0/30 (NC)
 
-So now there's a database ready (go ahead and open the sqlite db in a viewer!).
-It is, however, still empty as no data gets written to it... Yet.
+So now there's a database ready (go ahead and open the sqlite db in a viewer).
+It is, however, still empty as no data gets written to it... yet.
 
 In order to actually get data in it, the generic must know about where the data needs to go to.  
-With `gens:alter,genid,attr:value` which becomes `gens:alter,dice_gen,dbid:diceresults`. 
+With `gens:alter,genid,attr:value` which becomes `gens:alter,dice_gen,db:diceresults:d20s`. 
+Note that group also gets filled in (if it was empty) to match the default alias.
 ```xml
-    <generic delimiter=":" id="dice_gen" dbid="diceresults" table="d20s"/>
-    <!-- Note: dbid can contain multiple id's separated with "," but the table structure must match between databases.
-               As such, it's easy to have an sqlite database as backup for a server without any additional code       
-               The presence of the dbid attribute is also the reason for the database write, if only table            
-               is filled in, rtvals will be the same but no write queries will be attempted.       
+    <generic delimiter=":" id="dice_gen" db="diceresults:d20s" group="d20s"/>
+    <!-- Note: db can contain multiple id's separated with "," but the table structure must match between databases.
+               As such, it's easy to have an sqlite database as backup for a server without any additional code      
      -->
 ```
 To check if something is actually happening, check `st` again, and you'll see that it's no longer 0/30 (NC) and the 
@@ -294,7 +287,7 @@ Something else changed in the background, try `rtvals` again.
 >    rolled : 17.0
 
 Here the earlier seen alias has returned. In order for the table to make the query alias and rtval name must match.  
-Generics take this in account and that's why it will always append table name in front of the value name.  
+Generics take this in account and that's why it will always append group in front of the value name.  
 Do note that the alias can be changed, but that will be used in the next chapter.
 
 ### 5. What if...
@@ -327,6 +320,8 @@ To apply it: `dbm:reload,diceresults` (but note that you'll lose the queries in 
 
 #### Using a database server?
 
+> Note: this just serves to show how to add a server to dcafs, this won't install said database server
+
 Going back to the `dbm:?` command, its shown that database servers are also an option.  
 Let's take MariaDB as an example: `dbm:addmariadb,id,db name,ip:port,user:pass`  
 
@@ -349,7 +344,7 @@ Which in turn fills in the xml.
     </server>
 </databases>
 ````
-All the rest is the same as the SQLite. (meaning adding the table and using the generic with the new dbid)
+All the rest is the same as the SQLite. (meaning adding the table and using the generic with the new db attribute)
 
 #### Nothing happens or something goes wrong?
 
@@ -365,13 +360,13 @@ Sure, that's possible and might actually be easier in some cases.
 It's explained the other way around because that explains the workings better (I think).
 
 Suggest you have the database up and running, and the table d20s defined.
-There a command for it  `gens:fromtable,dbid,dbtable,gen id(,delimiter)` delimiter is by default ','.  
+There a command for it  `gens:fromtable,dbid,tablename,gen_id(,delimiter)` delimiter is by default ','.  
 So in this case this would be `gens:fromtable,diceresults,d20s,dice_gen,:`
 
 This results in :
 ````xml
   <generics>
-    <generic dbid="diceresults" delimiter=":" id="dice_gen" table="d20s">
+    <generic db="diceresults:d20s" delimiter=":" group="d20s" id="dice_gen" >
         <integer index="0">rolled</integer>
     </generic>
 </generics>
@@ -380,7 +375,7 @@ Advantage is that you can't miss with the names, but still need to alter the ind
 
 ### 6. Altering the raw data
 
-Again, restore the settings.xml and restart for a clean slate. 
+Again, restore the settings.xml to restart from a clean slate. 
 ````xml
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <dcafs>
