@@ -40,6 +40,14 @@ As a first step type `help`, which would result in the screen below:
 
 For the sake of consistency, we'll follow the 'recommend workflow' from the help.
 
+#### Nothing happens or something goes wrong?
+
+Congratulations, you found a bug! Or made a typo...  
+If you suspect a bug, check the subfolder 'logs' it should contain a dated errorlog and a single info.log. Both might
+give a hint on what went wrong.
+If this doesn't help, create an [issue](https://github.com/vlizBE/dcafs/issues) about it (and maybe attach those logs)
+and I'll look into it.
+
 ## A. Let's take it slow
 
 ### 1. Connect to a datasource  
@@ -266,8 +274,9 @@ So now there's a database ready (go ahead and open the sqlite db in a viewer).
 It is, however, still empty as no data gets written to it... yet.
 
 In order to actually get data in it, the generic must know about where the data needs to go to.  
-With `gens:alter,genid,attr:value` which becomes `gens:alter,dice_gen,db:diceresults:d20s`. 
-Note that group also gets filled in (if it was empty) to match the default alias.
+With `gens:alter,genid,attr:value` which becomes `gens:alter,dice_gen,db:diceresults:d20s`.   
+Note that the group still needs to be filled in to match the default alias `gens:alter,dice_gen,group:d20s`.  
+The result:
 ```xml
     <generic delimiter=":" id="dice_gen" db="diceresults:d20s" group="d20s"/>
     <!-- Note: db can contain multiple id's separated with "," but the table structure must match between databases.
@@ -286,8 +295,8 @@ Something else changed in the background, try `rtvals` again.
 > Doubles
 >    rolled : 17.0
 
-Here the earlier seen alias has returned. In order for the table to make the query alias and rtval name must match.  
-Generics take this in account and that's why it will always append group in front of the value name.  
+Here the earlier seen alias has returned. In order for the table to make the query, alias and rtval id must match.  
+Generics take this in account and that's why it will always append group in front of the name.  
 Do note that the alias can be changed, but that will be used in the next chapter.
 
 ### 5. What if...
@@ -345,14 +354,6 @@ Which in turn fills in the xml.
 </databases>
 ````
 All the rest is the same as the SQLite. (meaning adding the table and using the generic with the new db attribute)
-
-#### Nothing happens or something goes wrong?
-
-Congratulations, you found a bug! Or made a typo...  
-If you suspect a bug, check the subfolder 'logs' it should contain a dated errorlog and a single info.log. Both might
-give a hint on what went wrong. 
-If this doesn't help, create an [issue](https://github.com/vlizBE/dcafs/issues) about it (and maybe attach those logs)
-and I'll look into it.
 
 #### Got a table and want the generic?
 
@@ -495,7 +496,7 @@ This is a really short intro into MathForward, check the dedicated wiki page for
 Start of with clearing the maths `mf:reset` (this removes all the math nodes and reloads).
 
 The third forward is capable of altering the data with string operations.  
-There are to many edit options to list here, so use `ef:edits` to get an overview including example syntax.  
+There are to many edit options to list here, so use `ef:edits` to get an overview including example xml syntax.  
 
 The most commonly used ones:
 - replace - replace one string with another one
@@ -523,7 +524,7 @@ Or if you want to reduce it to a single line:
 ````xml
 <editors>
     <!-- Just like math and filter, there's a 'shorter' alternative -->
-    <editor id="swapdice" label="generic:dice_gen" src="filter:lowroll" type="replace" find="d20">d10</editor>
+    <editor id="swapdice" label="generic:dice_gen" src="filter:lowroll" type="replace" find="d2">d1</editor>
     <!-- Output: d10:9 -->
 </editors>
 ````
@@ -586,7 +587,9 @@ For consistency's sake, a lot of subcommands are repeated.
 * `cmd:?` gives info on the command
 * `cmd:list` gives a list of all the elements with some info (fe. `ff:list` will list all the filters)
 * `cmd:addblank` will be the start of creation of a blank element
+* `cmd:reload` will reload all the elements of the component
 * `cmd:reload,id` will reload the element with that id
+
 
 Bonus!
 * There's a command `cmds` that list ALL available command just as if you'd do `cmd:?` for each one. It does support * 
