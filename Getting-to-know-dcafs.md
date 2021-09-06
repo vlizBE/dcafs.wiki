@@ -776,7 +776,7 @@ Anything new/added will be explained in the comments.
     </settings>
     <stream id="dice" type="tcp">
         <address>localhost:4000</address>
-        <cmd trigger="hello">dicer:rolld6s</cmd> <!-- We also want to receive d6 results -->
+        <write when="hello">dicer:rolld6s</write> <!-- We also want to receive d6 results -->
     </stream>
     <filters>
         <filter id="d20s" src="raw:dice" label="generic:d20" type="start">d20</filter> <!-- redirect the d20's -->
