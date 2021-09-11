@@ -11,9 +11,10 @@ Filter out data from a source in order for the next steps to only receive what t
 
 ### Main features
 * Filter based content (starts with, contains, char at)
-* Filter baseon the length of the data  
+* Filter based on the length of the data  
 * Filter based on valid NMEA checksum present
 * Allow the 'discarded' data to be requested with the filter:!id command
+* Filter based on mathematical comparison
 
 ### Example
 
@@ -98,6 +99,51 @@ Between option 2 and 3, the third one seems the obvious choice but this comes wi
 another sentence, this will fail. At the moment this all happens synchronous with data arriving, so it needs
 to be processed between sentences arriving in order to not introduce a delay. 
 
+### Extra
+
+To have the same result in datapaths, it would be:
+````xml
+<path id="gps">
+    <filter type="nmea">true</filter>
+    <filter start="$GPZDA"/> <!-- if a filter is preceded by another filter, the result is used -->
+    <!-- processing steps -->
+    <filter id="gga" start="$GPGGA"/> <!-- if a filter isn't preceded by another filter, the reverse of the last filter is used -->
+    <!-- processing steps -->
+    <filter start="$GPVTG"/>
+    <!-- or the earlier id gga (optional), allows to use src="!gga" in a step instead of another filter -->
+    <editor src="!gga" ></editor>
+</path>
+````
+## Current filter options
+> Note: `ff:rules` might give a more up to data overview
+
+* `start` Which text the data should start with
+  * The data must start with $ `<filter type='star'>$</filter>` 
+* `nostart` Which text the data can't start with
+  * The data can't start with $ `<filter type='nostart'>$</filter>` 
+* `end` Which text the data should end with
+  * The data must end with !? `<filter type='end'>!?</filter>` 
+* `contain` Which text the data should contain
+  * The data must contain zda somewhere `<filter type='contain'>zda</filter>`
+* `c_start` Which character should be found on position c from the start (1=first)
+  * The first character must be a + `<filter type='c_start'>1,+</filter>` 
+* `c_end` Which character should be found on position c from the end (1=last)
+  * The third last character must be a + `<filter type='c_end'>3,+</filter>`
+* `minlength` The minimum length the data should be
+  * if data is shorter than 6 chars, filter out `<filter type='minlength'>6</filter>`
+* `maxlength` The maximum length the data can be
+  * If data is longer than 10, filter out `<filter type='maxlength'>10</filter>`   
+* `nmea` True or false that it's a valid nmea string
+  * The data must end be a valid nmea string `<filter type='nmea'>true</filter>`  
+* `regex` Matches the given regex
+  * The data must contain an empty character followed by a in any case `<filter type='regex'>\\s[a,A]</filter>` 
+* `math` Checks a mathematical comparison
+  * The number on index 1 must be between 10 and 2500: `<filter type='math' delimiter=','>i1 below 2500 and i1 above 10</filter>`
+
+## Extra Attributes
+
+* `negate` true/false, reverse the result of the filter, default false
+* `ignores` how many false's are ignored after a true, default 0
 
 ## Creating filters
 
