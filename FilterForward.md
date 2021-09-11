@@ -90,7 +90,7 @@ This decreases the amount of checks further:
 Total checks: 8 per message
 
 #### Conclusion
-The first option might be the fastest, but that might not be noticeable. If we consider all filters acitve and compare...  
+The first option might be the fastest, but that might not be noticeable. If we consider all filters active and compare...  
 * Option 1: raw:gps sends out 9 sentences per message, for a total of 18 checks but only one extra step for the result
 * Option 2: raw:gps sends out 3 sentences per message, for a total of 12 checks but two steps for the result
 * Option 3: raw:gps sends out 3 sentences per message, for a total of 8 checks but worst but two steps for the result
@@ -111,39 +111,41 @@ To have the same result in datapaths, it would be:
     <!-- processing steps -->
     <filter start="$GPVTG"/>
     <!-- or the earlier id gga (optional), allows to use src="!gga" in a step instead of another filter -->
-    <editor src="!gga" ></editor>
+    <editor src="!gga" />
 </path>
 ````
 ## Current filter options
-> Note: `ff:rules` might give a more up to data overview
+> Note: `ff:rules` might give a more up-to-date overview
 
 * `start` Which text the data should start with
-  * The data must start with $ `<filter type='star'>$</filter>` 
+  * The data must start with $ `<filter type="start">$</filter>` 
 * `nostart` Which text the data can't start with
-  * The data can't start with $ `<filter type='nostart'>$</filter>` 
+  * The data can't start with $ `<filter type="nostart">$</filter>` 
 * `end` Which text the data should end with
-  * The data must end with !? `<filter type='end'>!?</filter>` 
+  * The data must end with !? `<filter type="end">!?</filter>` 
 * `contain` Which text the data should contain
-  * The data must contain zda somewhere `<filter type='contain'>zda</filter>`
+  * The data must contain zda somewhere `<filter type="contain">zda</filter>`
 * `c_start` Which character should be found on position c from the start (1=first)
-  * The first character must be a + `<filter type='c_start'>1,+</filter>` 
+  * The first character must be a + `<filter type="c_start">1,+</filter>` 
 * `c_end` Which character should be found on position c from the end (1=last)
-  * The third last character must be a + `<filter type='c_end'>3,+</filter>`
+  * The third last character must be a + `<filter type="c_end">3,+</filter>`
 * `minlength` The minimum length the data should be
-  * if data is shorter than 6 chars, filter out `<filter type='minlength'>6</filter>`
+  * if data is shorter than 6 chars, filter out `<filter type="minlength">6</filter>`
 * `maxlength` The maximum length the data can be
-  * If data is longer than 10, filter out `<filter type='maxlength'>10</filter>`   
+  * If data is longer than 10, filter out `<filter type="maxlength">10</filter>`   
 * `nmea` True or false that it's a valid nmea string
-  * The data must end be a valid nmea string `<filter type='nmea'>true</filter>`  
+  * The data must end be a valid nmea string `<filter type="nmea">true</filter>`  
 * `regex` Matches the given regex
-  * The data must contain an empty character followed by a in any case `<filter type='regex'>\\s[a,A]</filter>` 
+  * The data must contain an empty character followed by 'a' in any case `<filter type="regex">\\s[a,A]</filter>` 
 * `math` Checks a mathematical comparison
-  * The number on index 1 must be between 10 and 2500: `<filter type='math' delimiter=','>i1 below 2500 and i1 above 10</filter>`
+  * The number on index 1 must be between 10 and 2500: `<filter type="math" delimiter=",">i1 below 2500 and i1 above 10</filter>`
 
 ## Extra Attributes
 
 * `negate` true/false, reverse the result of the filter, default false
-* `ignores` how many false's are ignored after a true, default 0
+* `ignores` how many false's are ignored after a true, default 0. The use case for this is mainly for processing files
+with multiple messages. For example only keep gps messages between two timestamps, use ignores 1 to always approve the
+second message if the first was ok.
 
 ## Creating filters
 
@@ -180,18 +182,31 @@ If the filter shouldn't be written to the xml then addtemp should be used instea
 
 ## Using filters
 
-**As mentioned earlier:**  
-`ff:addsrc,id,source` Add the source to a filter  
-`ff:addrule,id,type:value` Add the rule to a filter
+To get the list below use `ff:?`
+
+**Add or remove a filter:**  
+* `ff:addblank,id<,source>` Add a blank filter with an optional source, is stored in xml.
+* `ff:addshort,id,src,rule:value` Adds a filter with the given source and rule (type:value).
+* `ff:addtemp,id<,source>` Add a temp filter with an optional source with the issuer as target. Not stored in xml.
+* `ff:remove,id` Remove the filter with the given id.
+
+**Alter an existing filter**
+* `ff:addsrc,id,source` Add the source to a filter.
+* `ff:addrule,id,type:value` Add the rule to a filter.
+* `ff:delrule,id,index` Remove a rule from a filter based on the index given with fs:list.
+* `ff:alter,id,param:value`  Alter a parameter, for now only altering the label is possible.
+
+**Get information**
+* `ff:rules` Get a list of all the possible rules with a short explanation.
+* `ff:list` Returns a list of all the stored filters.
 
 **Other commands:**  
-`ff:?` Returns a list of all the available commands  
-`ff:list` Returns a list of all the stored filters  
-`ff:remove,id` Remove the filter with the given id  
-`ff:delrule,id,index` Remove a rule from a filter based on the index given with fs:list  
-`ff:rules` Get a list of all the possible rules with a short explanation  
+* `ff:reload,id` Reload the filter with the given id.
+* `ff:reload` Reload all filters.
+* `ff:test,id,data` Test if the data would pass the filter.
+* `ff:swaprawsrc,id,ori,new` Swap the raw ori source of the given filter with the new raw one, mimic redundancy.
 
 **Remarks** 
 * A filter isn't active if there's no request issued for its data. Meaning the source won't send data to a filter that isn't sending the filtered data to somewhere.
-* Like all the other commands, a task can create or alter a filter (not that i know a use case)
-* The id is case insensitive, stored in lowercase
+* Like all the other commands, a task can create or alter a filter (not that I know a use case)
+* The id is case-insensitive, stored in lowercase
