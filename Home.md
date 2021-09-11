@@ -1,6 +1,6 @@
 ## Welcome to the dcafs wiki!
 
-> Note: I'm still building this wiki and it's far from complete (or in final form) as of 9 august 2021. 
+> Note: I'm still building this wiki, and it's far from complete (or in final form) as of 9 september 2021. 
 
 * To slowly be introduced to how dcafs works, follow: [Getting to know dcafs](Getting-to-know-dcafs)
 * To look up more in depth information on a specific topic, check the links to the right.
@@ -8,7 +8,29 @@
 
 ## New Functionality
 
-Starting from 0.10.0 I'll list new note-worthy functionality that has been added in the current major version and then integrate it in the getting to know etc. Pretty much a 'if you don't read the changelog, you should at least now about this'.
+Starting from 0.10.0 I'll list new note-worthy functionality that has been added in the current major version and then 
+integrate it in the getting to know etc. Pretty much a 'if you don't read the changelog, you should at least now about 
+this'.
+
+### 0.11.0
+
+#### FilterForward
+* New attribute ignores, the count equals the amount of false's that are ignored after a true. So if a check succeeds
+successive checks are allowed to fail up to the ignores count. This is mainly meant for processing files in which one
+line should determine if the next x lines should pass.
+* Now allows checking with mathematical functions, it needs a delimiter
+````xml
+  <filter type="math" delimiter=",">i1 below 50000 and i1+5 above 0</filter>
+<!-- Just like all the other math functionality, count starts at 0 so i1 refers to the second element after split -->
+````
+#### Telnet
+* Added new command to broadcast messages `telnet:broadcast,info,message` besides info, warn and error are also possible.
+The only difference that makes is the color of the message.
+* A session can be given an id with `>>id:sessionid`
+* It's now possible to 'talk' to a specific session, `>>talkto:sessionname`, terminate this with '!!'
+This pretty much allows the telnet sessions to be used as a chat client.
+* It's possible to 'spy' on a session, with `spy:sessionid` and stop with `spy:off`, could come in handy for support
+purposes
 
 ### 0.10.13
 
