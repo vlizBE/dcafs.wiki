@@ -49,10 +49,10 @@ These trigger when a rtval is a certain value.
 ```xml
 <!-- If every single change of the data needs to be checked -->
 <rtvals>
-    <rtval id="datapoint" unit="things">
+    <double id="datapoint" unit="things">
         <cmd when="from 1 to 10">cmd1</cmd> <!-- triggers when datapoint goes between 1 and 10  -->
         <cmd when="below 0">cmd2</cmd>      <!-- Triggers every time the datapoint goes below 0 -->
-    </rtval>
+    </double>
 </rtvals>
 <!-- If the data arrives faster than a check is required -->
 <task output="manager" trigger="delay:0s">taskset:check</task>
