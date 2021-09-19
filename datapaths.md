@@ -28,9 +28,9 @@ Both pf and paths are valid:
 * `pf:list` Get a list of all currently existing paths
 * `pf:debug,stepnr` Request the output data of the given step in the path (first one is 0)
 
-### Example
+## Example
 
-## Standard usage 
+### Standard usage 
 
 Suggest you get the data from a stream with id 'random': 
 This is test 5
