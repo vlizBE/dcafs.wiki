@@ -1,7 +1,7 @@
 This manual won't go into the details of explaining what I2C is and how it's used. For that you should check the datasheet of the device you wish to implement.
 
 ## Setup 
-See `i2c:?` for the possible commands, the one to start with is `i2c:adddevice,id,bus,address,script`
+See `i2c:?` for the possible commands, the one to start with is `i2c:adddevice,id,bus,address,script`  
 Suggest we want to add the BME280 that uses address 0x76 on controller 0, this would become:  
 `i2c:adddevice,bme,0,0x76,BME280` and in settings.xml the following section will be added (minus the comments).
 ```xml
@@ -9,11 +9,10 @@ Suggest we want to add the BME280 that uses address 0x76 on controller 0, this w
       <bus controller="0">
         <device address="0x76" id="bme" script="bme280"/>
     <!--
-      id -> this has two uses
-                1) used to identify the device in telnet and TaskManager etc
-                2) Will be passed along to the BaseWorker extension
+      id -> this is used to identify the device in telnet and TaskManager etc
       script -> id for the command script and name of the corresponding file in i2cscripts
       address -> the 7-bit address of the device on the bus in hexadecimal format
+      Optionally, label can be set
       -->
 	</bus>
 </i2c>
