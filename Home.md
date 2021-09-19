@@ -18,7 +18,7 @@ this'.
 ```xml
 <command id="senses" info="Read the sense of the both outputs" bits="10"> 		
 	<read reg="0xE0" return="2"/> 
-        <!-- From this point i0 exists -->
+        <!-- Because the packs per 10bits and we read 2 bytes, from this point i0 exists -->
 	<read reg="0xE2" return="2"/> 
         <!-- From this point i1 exists -->
 	<math>i0=i0*62.5</math>	<!-- i0 refers to the first value read -->	
