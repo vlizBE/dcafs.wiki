@@ -12,7 +12,7 @@
   * [MathForward](mathforward)
   * [EditForward](editforward)
   * Combining
-     * [Datapaths](datapaths)
+     * [PathForward](datapaths)
 
 ### Store
   * [Generic](generics)
