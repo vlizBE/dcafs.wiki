@@ -38,7 +38,7 @@ Hello World?
 
 For the example we'll:
 - alter that 5 to 6 
-- replace 'This' to 'That'
+- replace 'This' with 'That'
   
 Before datapaths the xml would look like this.
 ````xml
