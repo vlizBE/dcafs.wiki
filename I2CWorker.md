@@ -28,7 +28,11 @@ And a blank commandset file in i2cscripts to get started:
 ```
 ## Commandset
 
-Currently there are five different instructions
+Currently there are five different instructions:
+* read: to read data from a device
+* write: to write data to a device
+* alter: to read a register, apply a logical operation and write the result to the register read
+* math: to apply a mathematical operation on read data
 
 ### Read
 
