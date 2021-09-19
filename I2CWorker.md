@@ -28,7 +28,7 @@ And a blank commandset file in i2cscripts to get started:
 ```
 ## Commandset
 
-Currently there are four different instructions
+Currently there are five different instructions
 
 ### Read
 
@@ -132,6 +132,22 @@ This instruction is to make execution of the folllowing instructions wait till t
 <wait_ack>15</wait_ack> 
 ```
 This results in the following I2C operation: [START]I2C_Address [START]I2C_Address [START]I2C_Address ... [START]I2C_Address[AS]
+
+#### Math
+
+This instruction is to perform mathematical operations on received data before it's send to targets. It follows the same rules as all 
+the other math functionality
+```xml
+<command id="senses" info="Read the sense of the both outputs" bits="10"> 		
+	<read reg="0xE0" return="2"/> 
+        <!-- Because the packs per 10bits and we read 2 bytes, from this point i0 exists -->
+	<read reg="0xE2" return="2"/> 
+        <!-- From this point i1 exists -->
+	<math>i0=i0*62.5</math>	<!-- i0 refers to the first value read -->	
+	<math>i1=i1*62.5</math> <!-- i1 refers to the second value read -->
+        <math>i1=i0*256+i1</math> <!-- This is allowed to -->
+</command> 
+```
 
 ### Using commandsets 
 
