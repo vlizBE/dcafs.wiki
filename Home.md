@@ -11,6 +11,23 @@
 Starting from 0.10.0 I'll list new note-worthy functionality that has been added in the current major version and then 
 integrate it in the getting to know etc. Pretty much a 'if you don't read the changelog, you should at least now about 
 this'.
+### 0.11.1
+
+#### I2C
+* Added new node 'math' to apply math operations on read data, do note that this happens before any logging. Meaning raw data will be less 'raw'.
+```xml
+<command id="senses" info="Read the sense of the both outputs" bits="10"> 		
+	<read reg="0xE0" return="2"/> 
+        <!-- From this point i0 exists -->
+	<read reg="0xE2" return="2"/> 
+        <!-- From this point i1 exists -->
+	<math>i0=i0*62.5</math>	<!-- i0 refers to the first value read -->	
+	<math>i1=i1*62.5</math> <!-- i1 refers to the second value read -->
+        <math>i1=i0*256+i1</math> <!-- This is allowed to -->
+</command> 
+```
+* i2c:id replaces i2c:forward,id and also allows the use of regex.
+
 
 ### 0.11.0
 
