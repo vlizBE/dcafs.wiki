@@ -56,18 +56,18 @@ Before datapaths the xml would look like this.
 ````
 To see the result we use `math:incr`.
 
-To achieve the same result with datapaths:
+To achieve the same result with paths:
 ````xml
 <!-- Src of a forward is the output of the previous one or the path src if it's the first one. 
      Filters are a special case, but this will be shown later -->
 <dcafs>
-    <datapaths>
+    <paths>
         <path id="alter" src="raw:random" > <!-- The src is what the first node gets -->
             <filter type="start">This</filter> <!--  src used is raw:random-->
             <edit type="replace" find="this">That</edit> <!-- src is data from previous step-->
             <math delimiter=" ">i3=i3+1</math><!-- src is data from previous step -->
         </path>
-    </datapaths>
+    </paths>
 </dcafs>
 ````
 To see the result we use `path:alter` because this cmd will give the target to the last step.  
@@ -77,9 +77,9 @@ What is also possible is to keep the path in a separate file.
 ````xml
 <!-- in the main settings.xml -->
 <dcafs>
-    <datapaths>
+    <paths>
         <path id="alter" src="raw:random" import="paths/alter.xml"/>
-    </datapaths>
+    </paths>
 </dcafs>
 ````
 Then a separate file alter.xml with the structure.
@@ -153,7 +153,7 @@ Easiest way to add these is with `pf:addgen,pathid<:genid>,format,delimiter` (ch
 To add the generic below, the command would be `pf:addgen,alter:randomstore,r3value, `
 ````xml
 <dcafs>
-    <datapaths>
+    <paths>
         <path id="alter" src="raw:random"> <!-- The src is what the first node gets -->
             <filter type="start">This</filter> <!-- dcafs doesn't find an id so will assume alter_f1 nor a src so use the raw:random-->
             <editor type="replace" find="this">That</editor> <!-- again assume id alter_e1 but this time use filter:alter_f1 as src-->
@@ -162,7 +162,7 @@ To add the generic below, the command would be `pf:addgen,alter:randomstore,r3va
                 <real index="3">value</real>
             </generic>
         </path>
-    </datapaths>
+    </paths>
 </dcafs>
 ````
 
@@ -173,7 +173,7 @@ sentence (Hello World), this can be done in the same path.
 Let's replace world with Europe.
 ````xml
 <dcafs>
-    <datapaths>
+    <paths>
         <path id="alter" src="raw:random"> <!-- The src is what the first node gets -->
             <filter id="filt" type="start">This</filter> 
             <editor type="replace" find="this">That</editor> 
@@ -187,7 +187,7 @@ Let's replace world with Europe.
             <!-- Reverse of the first node so !alter_0 -->
             <editor src="!alter_0" type="replace" find="world">Europe</editor>
         </path>
-    </datapaths>
+    </paths>
 </dcafs>
 ````
 This also changes the data given from `path:alter` because this always returns the result of the last node (if any)!
@@ -198,7 +198,7 @@ It's possible to set a default delimiter for all steps in the path.
 
 ````xml
 <dcafs>
-    <datapaths>
+    <paths>
         <!-- This earlier example that uses a space a delimiter in two steps -->
         <path id="alter" src="raw:random"> 
             <filter type="start">This</filter> 
@@ -217,7 +217,7 @@ It's possible to set a default delimiter for all steps in the path.
                 <real index="3">value</real>
             </generic>
         </path>
-    </datapaths>
+    </paths>
 </dcafs>
 ````
 
@@ -225,7 +225,7 @@ It's possible to set a default delimiter for all steps in the path.
 Given that filters have the option to forward the discarded data instead of the allowed data (filter:!id), it's possible to omit id and src from any filter element that should use the reverse of the previous one.
 ```xml
 <dcafs>
-    <datapaths>
+    <paths>
         <!-- This earlier example that uses a space a delimiter in two steps -->
         <path id="alter" src="raw:random"> 
             <filter id="thisf" type="start">This</filter> 
@@ -248,7 +248,7 @@ Given that filters have the option to forward the discarded data instead of the 
         <filter type="start">This</filter>  
         <filter type="end">.</filter> <!-- Will get the data that starts with This and check if it ends with a dot  -->
       </path>
-    </datapaths>
+    </paths>
 </dcafs>
 ```
 
