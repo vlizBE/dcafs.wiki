@@ -1,5 +1,6 @@
 # Introduction
 The end goal is to have the data logged on a database running on the Nano Pi and showing it all with Grafana.
+> NOTE: This is not compatible with the current version (0.11.0)
 
 ## Dcafs features used
 * [I2CWorker](i2cworker)
