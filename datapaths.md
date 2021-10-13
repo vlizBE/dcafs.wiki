@@ -115,16 +115,23 @@ What's also possible:
 ````
 Difference being that the path will look for a doubleval with the id datapoint and insert this.
 
-And finally:
+Or a cmd:
 ````xml
-<path id="custom">
+<path id="cmdrepeating">
     <customsrc type="cmd" interval="1s">st</customsrc>
 </path>
 ````
 This will assume the value (in this case 'st') is a command and will output the result from it.
 With this example it would be possible to see status result in the telnet window updated every second.
 
-But except for the last one, there's no practical use given...  
+And finally, reading from a file.
+````xml
+<path id="readfile">
+    <!-- file:3 means that the source is a file and every read is of three lines -->
+    <customsrc type="file:3" interval="1s">/raw/olddata.txt</customsrc>
+</path>
+````
+
 Let's assume you have multiple temperature sensors and want to see an overview of these
 
 ````xml
