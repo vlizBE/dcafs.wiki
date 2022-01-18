@@ -594,7 +594,7 @@ For consistency's sake, a lot of subcommands are repeated.
 Bonus!
 * There's a command `cmds` that list ALL available command just as if you'd do `cmd:?` for each one. It does support * 
   wildcard so `cmds:s*` should only give the ones starting with s. (NOTE: DISABLED AT THE MOMENT)
-* Using the up arrow (and seeing weird symbols in the telnet) and sending this, repeats the last command.
+* Using the up/down arrow can be used to go through history of send commands.
 
 ## B. Let's kick it up a notch
 
