@@ -10,7 +10,7 @@
 ### Alter & Forward
   * [Filterforward](filterforward)
   * [MathForward](mathforward)
-  * [EditForward](editforward)
+  * [EditForward](editforward) (todo)
   * Combining
      * [PathForward](datapaths)
 
