@@ -11,6 +11,27 @@
 Starting from 0.10.0 I'll list new note-worthy functionality that has been added in the current major version and then 
 integrate it in the getting to know etc. Pretty much a 'if you don't read the changelog, you should at least now about 
 this'.
+
+### 0.11.8
+* When the settings.xml is bad (fe. missing > ), telnet server will now show latest 15 lines from errorlog instead of
+of standard welcome message
+* Added admin:errors and admin:info to get the last 30 lines from those logs
+
+### 0.11.7
+* Rtvals now use real instead of double for consistency
+* Rtvals now has proper integers (used doubles till now)
+
+### 0.11.4 - 0.11.6
+* Upgraded the (barebone) CLI to use serverside editing, this allows
+  * Use of backspace and left/right arrowkeys to change current input
+  * Use up/down to go through previous inputs
+  * 
+### 0.11.3
+* Bugfix release
+### 0.11.2
+
+- Added support for GPIO pins (through diozero), can be used to trigger cmds.
+
 ### 0.11.1
 
 #### I2C
