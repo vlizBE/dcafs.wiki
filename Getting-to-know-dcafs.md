@@ -25,6 +25,7 @@ To start off with a glossary:
 4. Extract the content into the dummy folder (fe. settings.xml should be on the same level as the .jar)
 5. From now on, the dcafs version that generates the dummy (diceroller) data will be called "dummy", the other one we'll call "regular"
 6. Start both the regular and dummy dcafs (double-click on their respective .jar files). If your firewall (Windows Defender, ...) ask permissions you'll have to grant them.
+> Note: If you get a JNI error message, this likely means that it's not using the correct version of Java
 7. A settings.xml should be generated in the regular folder. The dummy version already had the settings file we copied 
 from the diceroller zip file. Open the regular settings.xml with an editor which updates on external changes (fe. Notepad++, vsc, ...)
 8. Optional: Install an SQLite viewer like [DB Browser for SQLite](https://sqlitebrowser.org/dl/)
