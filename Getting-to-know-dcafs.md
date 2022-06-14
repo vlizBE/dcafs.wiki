@@ -6,7 +6,7 @@ The dummy sensor is in fact just dcafs running a purpose made settings.xml and s
 Nothing in the source code has been altered to make it possible, so it should be independent of the version used (unless because of new bugs).   
 How the dummy works will be explained on this page (somewhere). Only thing that matters for now is that it is running a TCP server on port 4000.
 
->Note: This guide assumes [Java](https://adoptium.net/) and a telnet client (such as [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html)) have been installed already.
+>Note: This guide assumes [Java](https://adoptium.net/)(atleast 11) and a telnet client (such as [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html)) have been installed already.
 
 To start off with a glossary:
 
