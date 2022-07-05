@@ -380,10 +380,20 @@ This results in :
 </generics>
 ````
 Advantage is that you can't miss with the names, but still need to alter the indexes.
+### 5A. Summary
+This should serve as a broad, toplevel overview of what happens and what goes where or has which function.
 
-### 6. Altering the raw data
+* Create a `stream`. The ID will be what you use to refer to it afterwards.
+  * Some references that can be altered: `ttl`, `eol`, `label` (label will define what happens with the data, how it is processed. See below.)
+* A `generics` will process the data by splitting it at the delimiter.
+  * Each "field" that results from the split can be given a name and type (int, text, ?) 
+  * One of the refs of a `generic` is the group. This allows you to group incoming data (when shown using `rtvals`), but also the table in which the resulting data is stored (if using a database).
+* To add a `generic` named `gendice` to process a stream `dice`, change the label to `generic:gendice` (so `ss:alter,dice,label:generic:gendice`)
+* This will create an rtvals
 
-Again, restore the settings.xml to restart from a clean slate. 
+### 6. Altering the raw data (=forwards)
+
+Restore the settings.xml to restart from a clean slate. 
 ````xml
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <dcafs>
@@ -402,8 +412,10 @@ Again, restore the settings.xml to restart from a clean slate.
 </dcafs>
 ````
 
+Then use the `sd` command to shut down dcafs and restart a new instance (launch the `.jar`)
+
 #### FilterForward
-There's very little to filter... unless you want to cheat! (in a way to obvious way)   
+There's very little data to filter... unless you want to cheat! (in a much too obvious way)   
 Start with the command `ff:?` to get more info on the options.  
 So filtering is based on rules, `ff:rules` might contain something to cheat with.  
 Given how the data looks, choices are limited...  
