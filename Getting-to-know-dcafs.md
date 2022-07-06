@@ -4,37 +4,42 @@ The basis will be interacting with a dummy sensor that simulates rolling a d20 (
 
 The dummy sensor is in fact just dcafs running a purpose made settings.xml and script.  
 Nothing in the source code has been altered to make it possible, so it should be independent of the version used (unless because of new bugs).   
-How the dummy works will be explained on this page (somewhere). Only thing that matters for now is that it is running a TCP server on port 4000.
+How the dummy works will be explained on this page (somewhere). The only thing that matters for now is that it is running a TCP server on port 4000.
 
->Note: This guide assumes [Java](https://adoptium.net/)(atleast 11) and a telnet client (such as [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html)) have been installed already.
+>Note: This guide assumes [Java](https://adoptium.net/) (at least 11, install the latest LTS version) and a telnet client (such as [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html)) have been installed already.
 
 To start off with a glossary:
 
-* stream: tcp/udp/serial connection that can receive/transmit data
-* source: any possible source of (processed) data
-* command: a readable instruction that can affect any part of the program, always abbreviated to cmd
-* label: a designation used by a worker thread to determine how to process the data fe. label 'system' means the data is a command
-* writable: a reference to a target that is given to a source to send data to
-* datagram: an object containing the raw data and metadata like label, writable etc
-* forward: an object that receives data from a source, does something with it and then gives it to a writable
+* `stream`: tcp/udp/serial connection that can receive/transmit data
+* `source`: any possible source of (processed) data
+* `command`: a readable instruction that can affect any part of the program, always abbreviated to cmd
+* `label`: a designation used by a worker thread to determine how to process the data. Example: label 'system' means the data is a command
+* `writable`: a reference to a target that is given to a source to send data to
+* `datagram`: an object containing the raw data and metadata like label, writable etc
+* `forward`: an object that receives data from a source, does something with it and then gives it to a writable
+
+And some important commands:
+* For a general beginners aid, use `help`
+* To get an overview/status of all the streams,databases and such, use `st`  
+* To shut down the instance of dcafs, `sd:reason` fe. `sd:updating to new version`
 
 ## Setup & startup
-1. Download the latest release version of decafs from the [dcafs releases page](https://github.com/vlizBE/dcafs/releases). Pick the zip file that contains all files.
+1. Download the latest release version of dcafs from the [dcafs releases page](https://github.com/vlizBE/dcafs/releases). Pick the zip file that contains all files.
 2. Extract it to a working folder, make a second copy of it and rename that one to dummy. Keep the original.
 3. Download the [Diceroller](examples/Diceroller.zip) package
 4. Extract the content into the dummy folder (fe. settings.xml should be on the same level as the .jar)
 5. From now on, the dcafs version that generates the dummy (diceroller) data will be called "dummy", the other one we'll call "regular"
 6. Start both the regular and dummy dcafs (double-click on their respective .jar files). If your firewall (Windows Defender, ...) ask permissions you'll have to grant them.
 > Note: If you get a JNI error message, this likely means that it's not using the correct version of Java
-7. A settings.xml should be generated in the regular folder. The dummy version already had the settings file we copied 
-from the diceroller zip file. Open the regular settings.xml with an editor which updates on external changes (fe. Notepad++, vsc, ...)
+7. A `settings.xml` should be generated in the regular folder. The dummy version already had the settings file we copied 
+from the diceroller zip file. Open the regular `settings.xml` with an editor which updates on external changes (fe. Notepad++, Visual Studio Code, ...)
 8. Optional: Install an SQLite viewer like [DB Browser for SQLite](https://sqlitebrowser.org/dl/)
 > Note: Dummy can be accessed via telnet if needed, it is listening on port 24 instead of the standard 23. Dcafs refuses to start if there is a telnet active on port 23. This prevents duplicate instances running.
 
 
-## Interacting with dummy
+## Interacting with Regular
 
-Connect to the 'regular' dcafs telnet (if using PuTTY, the default is SSH. Be certain to change the connection type to telnet) session (localhost:23).
+Connect to the 'regular' dcafs telnet. To do this, open PuTTY, select telnet as the protocol, use `localhost` as the ip and port `23` (be certain to change the connection type to telnet as the default is SSH).
 
 As a first step type `help`, which would result in the screen below:
 [[images/helpCmd.jpg]]
@@ -58,19 +63,13 @@ of information, but the only line interesting now is:
 
 For this example this becomes `ss:addtcp,dice,localhost:4000` (the label is optional).  
 You should see _Connected to dice, use `raw:dice` to see incoming data._ as the reply.
+Hit `enter` to stop (sometimes two are needed).  
 
 Use `st` to see the current state of dcafs. This will give you a lot of info including a section about streams which 
 should look like this:
-If you happen to try that earlier command, sending enter will stop it (sometimes two are needed).  
 
 >Streams  
 >TCP [dice|void] localhost/127.0.0.1:4000        870ms [-1s]  
-
-If there's something wrong there are three options:
-* **NC** at the beginning of the line means Not Connected
-* **!!** at the beginning of the line means no data was received in the chosen timeout window (in our case this is 
-[-1s], so disabled)
-* **No data yet** at the end, means that no data has been received since the connection was made
 
 To explain the whole line:
 * TCP : It's a TCP connection
@@ -79,18 +78,24 @@ To explain the whole line:
 * 870ms : Received last data 870ms ago
 * [-1s] : The stream is never considered idle, the term used for this period is ttl or 'Time to live'
 
-Some properties of the stream can be changed via telnet commands. For this,there's `ss:alter,id,ref:value`.  
+If there's something wrong there are three options:
+* **NC** at the beginning of the line means Not Connected
+* **!!** at the beginning of the line means no data was received in the chosen timeout window (in our case this is 
+[-1s], so disabled)
+* **No data yet** at the end, means that no data has been received since the connection was made
+
+Some properties of the stream can be changed via telnet commands. To do this, the command is like `ss:alter,id,ref:value`.  
 Some examples:  
 * `ss:alter,dice,ttl:3s` would change the ttl for the connection to 3 seconds, do note that 3000ms is also allowed 
 (as well as 1m10s, 1h etc.)
 * `ss:alter,dice,eol:cr` would change the eol (end-of-line) character(s) to carriage return (\xD would also be accepted)
 from the default crlf (or \xD\xA)
-* `ss:alter,dice,label:newlabel` would change the label of the stream to 'newlabel'
-> **Note:** If you try them, make sure to overwrite the settings file to match the one below. They are meant as examples 
-> of what is possible.
+* `ss:alter,dice,label:newlabel` would change the label of the stream to 'newlabel'. Note that the label is not the same as the streamid.
+> **Note:** If you try them, this will change the settings you'll see below. 
+> Make sure to correct the settings file to match the one below before proceeding any further.
 
 There are more, but those are the most commonly used. 
-Starting up, connecting to a stream generated a settings.xml that looks like this (without some comments):
+What we did so far (starting up dcafs and connecting to a stream) generated a `settings.xml` file that looks like this (without some comments):
 ```xml
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <dcafs>
@@ -103,13 +108,13 @@ Starting up, connecting to a stream generated a settings.xml that looks like thi
     <!-- Defining the various streams that need to be read -->
     <stream id="dice" type="tcp">
       <eol>crlf</eol> <!-- Messages should end with \r\n or carriage return + line feed -->
-      <address>localhost:4000</address> <!-- In the address, both ipv4 and hostname are accepted IPv6 is wip -->
+      <address>localhost:4000</address> <!-- In the address, both ipv4 and hostname are accepted, IPv6 is wip -->
     </stream>
   </streams>
 </dcafs>
 ```
-Everything in a stream node of the settings.xml file (except the ID) can be altered while running and will be applied 
-without restart. To reload after changing something use `ss:reload,id` or in our case `ss:reload,dice`.
+Everything in a stream node of the `settings.xml` file (except the ID) can be altered while running and will be applied 
+without restart. To reload after changing something in the `settings.xml` file use `ss:reload,id` or in our case `ss:reload,dice`.
 
 ### 2. Look at the received data
 
@@ -122,19 +127,21 @@ d20:7
 d20:19
 d20:12
 ```
-To stop this constant stream of data, send an empty command (so press enter).
+To stop this constant stream of data, send an empty command (press enter).
 
 > Note: By default all data received (but not send) is stored in .log files that can be found in the /raw subfolder.
 
 ### 3. Store the last value in memory
 
 For now, the only thing done is storing the data from the dummy sensor in the log file, that's it.  
-To actually keep the last value in memory there are two options. For now, we'll stick to the easiest one namely **Generics**.
+To actually keep the last value in memory there are two options. For now, we'll stick to the easiest one: **Generics**.
 
-Generics will split the data according to the given delimiter and create an array of objects. The program needs to 
-know what those objects (the fields in the original message) are, so that is what the format is for.
+Generics will split the data according to the given delimiter (so split the fields) and create an array of objects. The program needs to 
+know what those objects (the fields in the original message) are, we will specify that in the `format`.
 
-For a full list of all the related commands use `gens:?`, we'll use `gens:addblank,id,group,format(s),delimiter` to interpret our input.  
+> Note: The generic we will declare will need to be assigned to a stream afterwards to actually do something. So first we declare the generic, then we declare where to use it.
+
+For a full list of all the related commands use `gens:?`, we will use `gens:addgen,id,group,format(s),delimiter` to interpret our input.  
 
 So, for the command we need an id, group and the format. 
 * Let's take 'dice_gen' as id
@@ -143,14 +150,16 @@ So, for the command we need an id, group and the format.
   * `d20` is the prefix 
   * `:` is the delimiter
   * `xx` is the possible roll result (1-20)
-  * The format will be **i1rolled**
+  * we want to tell the generic to use the integer at index 1 (index 0 is `d20` which we don't need). The format will be **i1rolled**
     * the result is an **i**nteger and it's on index 1 after splitting on : => i(nteger)
-    * Then rolled will be the id of the integer
-    * multiple need to be delimited with , fe. i1rolled,i2other,i5missing etc.
+    * Then `rolled` will be the id of the integer
 
-> Note: The other most common options are r(eal),t(ext), there are a couple more, but will be shown later.
 
-So the command is `gens:addblank,dice_gen,,i1rollet,:` (typo is on purpose) and this resulted in the following node 
+> Note: If our stream would have multiple fields, then we could define this as (note the commas): i1rolled,i2other,i5missing etc.
+
+> Note: The other most common options are r(eal),t(ext), there are a couple more, but these will be shown later.
+
+So let's use the command `gens:add,dice_gen,,i1rollet,:` (typo is on purpose) and this results in the following node 
 added to our settings.xml.  
 ```xml
   <generics>
@@ -159,7 +168,7 @@ added to our settings.xml.
     </generic>
   </generics>
 ```
-> **Note:** This will trigger a reload because dcafs assumes the generic is complete. It would start write-ing to rtvals 
+> **Note:** This will trigger a reload because dcafs assumes the generic is complete. It would start writing to rtvals 
 > if anything already has the generic set as the label.
 
 There's a typo in the name, this can be fixed with the alter cmd `gens:alter,dice_gen,attr:value`. 
@@ -169,17 +178,17 @@ name.
 If only the second needs to be altered this would be `names:.,rolled` in which the dot means that one is skipped.  
 So this could become something like: `names:first,.,third,.,.,sixth`. Even if seventh exist, the dot can be omitted because 
 it got all the info needed to do the alteration.
-Finally, alter will trigger a reload.
+Finally, `alter` will automatically trigger a reload.
 
-Other attr options are: id, db, delimiter, group.
+Other attr options are: `id`, `db`, `delimiter`, `group`.
   
 Next check if this was all properly applied with `gens:list`
 >Generics:  
 > dice_gen has delimiter ':'  
 > \> At [1] get an INTEGER called rolled  
 
-Streams are processed based on their label, so now we'd like to use the generic to process the stream.  
-That's with the earlier mentioned `ss:alter,dice,label:newlabel`.  
+Streams are processed based on their label, so now we'd like to use the generic to process the stream we defined earlier.  
+The earlier mentioned `ss:alter,dice,label:newlabel` command does this as we will add the generic as part of the streams label.
 The new label for the stream is `generic:dice_gen` so the command becomes `ss:alter,dice,label:generic:dice_gen`.
 
 You could check this with `st` to see the stream configuration or go straight to the value with `rtvals` (short for 
@@ -187,9 +196,6 @@ You could check this with `st` to see the stream configuration or go straight to
 > Ungrouped  
 > doubles  
 >   rolled : 4.0  
-
-Rtvals are always double precision, even if the value is an integer. So now we got a rtval with the name rolled and 
-value 4.
 
 Extra, you can get updates on specific rtvals using `rtval:id` so in this case `rtval:rolled`. Once again, press 
 return to cancel the request for updates. Alternatively `double:rolled` does the same thing.
@@ -439,7 +445,7 @@ First we'll add another filter that keeps the ones below 10 `ff:addshort,lowroll
 Next use the command `mf:?` to get an overview on the MathForward. This component allows applying mathematical formulas
 on any part of the received data. 
 
-We start with `mf:addblank,id,source<,op>` this becomes `mf:addblank,improve,filter:lowroll,i1=i1+5`
+We start with `mf:addgen,id,source<,op>` this becomes `mf:add,improve,filter:lowroll,i1=i1+5`
 This means:
 * The id of the math is 'improve'
 * The src of the data is 'filter:lowroll'
@@ -507,9 +513,9 @@ The most commonly used ones:
 Usage is pretty much the same as filters, this editor will pretend that we actually wanted a d10 instead of a d20 if the
 result was less than 10.
 
-Use `ef:addblank,swapdice,filter:lowroll` to add a blank editor with id 'swapdice' and src 'filter:lowroll'.  
+Use `ef:add,swapdice,filter:lowroll` to add a blank editor with id 'swapdice' and src 'filter:lowroll'.  
 So now we want to replace d2 with d1 (so a twenty sided dice became a ten sided), the standard command for adding an edit 
-is `ef:addedit,id,type:values`.  
+is `ef:add,id,type:values`.  
 To add a replace to the created editor, the order of the needed values can be received with: `ef:addedit,swapdice,replace:?`
 and this will return `ef:addedit,swapdice,replace:what,with` or filled in `ef:addedit,swapdice,replace:d2,d1`.    
 Finally, set the label with `ef:alter,swapdice,label:generic:dice_gen`
@@ -587,7 +593,7 @@ filtered data.
 For consistency's sake, a lot of subcommands are repeated. 
 * `cmd:?` gives info on the command
 * `cmd:list` gives a list of all the elements with some info (fe. `ff:list` will list all the filters)
-* `cmd:addblank` will be the start of creation of a blank element
+* `cmd:add` will be the start of creation of a blank element
 * `cmd:reload` will reload all the elements of the component
 * `cmd:reload,id` will reload the element with that id
 
@@ -1023,7 +1029,7 @@ The main use case for that are sensors that output multiple strings like a gps: 
 ````
 #### Commands
 
-The basic structure of a path can be made with `pf:addblank,id,src,format,delimiter`.  
+The basic structure of a path can be made with `pf:add,id,src,format,delimiter`.  
 The format is similar to how tables are added to a database in that it uses single letters.
 
 Those are:
@@ -1052,9 +1058,9 @@ To mimic the earlier path:
 </dcafs>
 ````
 The commands would be:  
-`pf:addblank,bump,raw:d20s,FEM,:`   
+`pf:add,bump,raw:d20s,FEM,:`   
 followed by:  
-`pf:addgen,bump:roll,i1d20roll`, this adds a generic 'roll' to the path 'bump' using the same format as seen earlier for `gens:addblank`
+`pf:add,bump:roll,i1d20roll`, this adds a generic 'roll' to the path 'bump' using the same format as seen earlier for `gens:add`
 ````xml
 <path delimiter=":" id="bump" src="raw:d20s" >
       <filter type="">.</filter>
@@ -1726,8 +1732,8 @@ Next up is processing it, add a datapath with the id proc that has:
   * 2x integer (pump_state and pump_cooler)
   * 2x real (pump_temp,pump_ambient)
 
-This can be partially done with the command `pf:addblank,pump,raw:pump,eeeeiirr` in which:  
-* pf:addblank is the command
+This can be partially done with the command `pf:add,pump,raw:pump,eeeeiirr` in which:  
+* pf:add is the command
 * proc is the id
 * raw:pump is the src
 * eeeeiirr => Editor with 4 edits, generic with integer+integer+real+real
@@ -1742,8 +1748,8 @@ The result:
         <edit type="">.</edit>
     </editor>
     <generic id="pump">
-        <integer index="1">pump_</integer>
-        <integer index="2">pump_</integer>
+        <int index="1">pump_</int>
+        <int index="2">pump_</int>
         <real index="3">pump_</real>
         <real index="4">pump_</real>
     </generic>
@@ -1751,7 +1757,7 @@ The result:
 ```
 So now to fill it in:
 ````xml
-<datapaths>
+<paths>
     <path delimiter="," id="pump" src="raw:pump" >
       <editor>
         <edit find=":" type="replace">,</edit> <!-- First replace the : with , -->
@@ -1766,5 +1772,5 @@ So now to fill it in:
         <real index="7">pump_ambient</real>
       </generic>
     </path>
-  </datapaths>
+  </paths>
 ````
