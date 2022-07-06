@@ -197,7 +197,7 @@ You could check this with `st` to see the stream configuration or go straight to
 > doubles  
 >   rolled : 4.0  
 
-Extra, you can get updates on specific rtvals using `rtval:id` so in this case `rtval:rolled`. Once again, press 
+Extra: you can get updates on specific rtvals using `rtval:id` so in this case `rtval:rolled`. Once again, press 
 return to cancel the request for updates. Alternatively `double:rolled` does the same thing.
 
 Another option is`rtvals:name,rolled` which list those with the name rolled (once instead of streaming).   
@@ -270,7 +270,7 @@ To check if either option actually worked: `dbm:tables,diceresults`
 >\> rolled INTEGER (alias=d20s_rolled)  
 
 A column has a name and an alias, the name is how it's called in the database while the alias is the corresponding
-rtval in dcafs. The defaul alias is tablename_columnname
+rtval in dcafs. The default alias is `tablename_columnname`.
 
 And `st` (for status) also got updated:
 > ...  
