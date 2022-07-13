@@ -194,7 +194,7 @@ The new label for the stream is `generic:dice_gen` so the command becomes `ss:al
 You could check this with `st` to see the stream configuration or go straight to the value with `rtvals` (short for 
 'realtimevalues').  
 > Ungrouped  
-> doubles  
+> int  
 >   rolled : 4.0  
 
 Extra: you can get updates on specific rtvals using `rtval:id` so in this case `rtval:rolled`. Once again, press 
