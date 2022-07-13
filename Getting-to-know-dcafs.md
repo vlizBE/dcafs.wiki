@@ -408,6 +408,11 @@ Restore the settings.xml to restart from a clean slate.
       <address>localhost:4000</address> <!-- In the address, both ipv4 and hostname are accepted IPv6 is wip -->
     </stream>
   </streams>
+<generics>
+    <generic db="diceresults:d20s" delimiter=":" group="d20s" id="dice_gen">
+      <int index="1">rolled</int>
+    </generic>
+</generics>
 </dcafs>
 ````
 
@@ -420,7 +425,7 @@ So filtering is based on rules, `ff:rules` might contain something to cheat with
 Given how the data looks, choices are limited...  
 > minlength -> The minimum length the message should be    
 
-Let us use that to claim we never roll below 10, the command to add a simple filter `ff:addshort,id,src,rule:value`.  
+Let us use that to claim we never roll below 10, the command to add a filter with a single rule `ff:addshort,id,src,rule:value`.  
 Filled in: `ff:addshort,cheat,raw:dice,minlength:6`  
 The filter will be named 'cheat', will get the data from 'raw:dice' and has the rule of minimum 6 characters.  
 Now type `filter:cheat` to see the result. If you don't see anything, it either doesn't work, or the rolls are really unlucky.  
@@ -428,9 +433,7 @@ You could open a second telnet session and use `raw:dice` to see the unfiltered 
 
 > Note: You can also request the data the filter discarded with `filter:!id` so `filter:!cheat` will return the high rolls
 
-To use these values instead of the raw ones, we need to do two things:
-1. Remove the label from the raw stream, so the generic no longer gets it `ss:alter,dice,label:void`.  
-1. Add the label to the filter, so the generic gets the 'filtered' data `ff:alter,cheat,label:generic:dice_gen`.  
+To use these values instead of the raw ones: add the label to the filter, so the generic gets the 'filtered' data `ff:alter,cheat,label:generic:dice_gen`.  
 
 Below is what was added to the settings.xml.
 ````xml
