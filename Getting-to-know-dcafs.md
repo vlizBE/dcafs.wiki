@@ -523,7 +523,7 @@ This is a really short intro into MathForward, check the dedicated wiki page for
 
 #### EditorForward
 
-Start of with clearing the maths `mf:reset` (this removes all the math nodes and reloads).
+Start of with clearing the maths `mf:clear` (this clears all the math nodes and reloads).
 
 The third forward is capable of altering the data with string operations.  
 There are to many edit options to list here, so use `ef:edits` to get an overview including example xml syntax.  
