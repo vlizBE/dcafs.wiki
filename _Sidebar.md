@@ -1,6 +1,14 @@
 ### Introduction
   * [Getting to know dcafs](Getting-to-know-dcafs)
     * [Introduction](Getting-to-know-dcafs#Introduction)
+    * [Setup&Startup](Getting-to-know-dcafs#setup--startup)
+    * [A. Lets take it slow](Getting-to-know-dcafs#a-lets-take-it-slow)
+      * [1. Connect to datasource](Getting-to-know-dcafs#1-connect-to-a-datasource)
+      * [2. Look at the received data](Getting-to-know-dcafs#2-look-at-the-received-data)
+      * [3. Store the value in memory](Getting-to-know-dcafs#3-store-the-last-value-in-memory)
+      * [4. Store the last value in a database](Getting-to-know-dcafs#4-store-the-last-value-in-a-database)
+      * [5. What if...](Getting-to-know-dcafs#5-what-if) 
+      * [6. Summary](Getting-to-know-dcafs#5a-summary)
 
 ### Collect
   * [StreamManager](streampool)
