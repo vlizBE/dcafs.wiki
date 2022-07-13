@@ -198,7 +198,7 @@ You could check this with `st` to see the stream configuration or go straight to
 >   rolled : 4  
 
 Extra: you can get updates on specific rtvals using `rtval:id` so in this case `rtval:rolled`. Once again, press 
-return to cancel the request for updates. Alternatively `double:rolled` does the same thing.
+return to cancel the request for updates. Alternatively `int:rolled` does the same thing.
 
 Another option is`rtvals:name,rolled` which list those with the name rolled (once instead of streaming).   
 Or if not so certain on the name `rtvals:name,rol*` or actually using regex `rtvals:name,rol.*` 
@@ -299,7 +299,7 @@ Something else changed in the background, try `rtvals` again.
 >    rolled : 4.0
 > 
 > Ungrouped
-> Doubles
+> int
 >    rolled : 17.0
 
 Here the earlier seen alias has returned. In order for the table to make the query, alias and rtval id must match.  
