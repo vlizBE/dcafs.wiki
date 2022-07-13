@@ -377,7 +377,7 @@ This results in :
 </generics>
 ````
 Advantage is that you can't miss with the names, but still need to alter the indexes.
-### 5A. Summary
+### 6. Summary
 This should serve as a broad, toplevel overview of what happens and what goes where or has which function.
 
 * Create a `stream`. The ID will be what you use to refer to it afterwards.
@@ -388,7 +388,7 @@ This should serve as a broad, toplevel overview of what happens and what goes wh
 * To add a `generic` named `gendice` to process a stream `dice`, change the label to `generic:gendice` (so `ss:alter,dice,label:generic:gendice`)
 * This will create an rtvals
 
-### 6. Altering the raw data (=forwards)
+## B. Altering the raw data (=forwards)
 
 Restore the settings.xml to restart from a clean slate. 
 ````xml
@@ -426,7 +426,7 @@ Restore the settings.xml to restart from a clean slate.
 
 Then use the `sd` command to shut down dcafs and restart a new instance (launch the `.jar`)
 
-#### FilterForward
+### 1. FilterForward
 There's very little data to filter... unless you want to cheat! (in a much too obvious way)   
 Start with the command `ff:?` to get more info on the options.  
 So filtering is based on rules, `ff:rules` might contain something to cheat with.  
@@ -459,7 +459,7 @@ be obvious that there are gaps... this could be fixed but that's for another sec
  
 This is a really short intro into FilterForward, check the dedicated wiki page for more.
 
-#### MathForward
+### 2. MathForward
 
 So we managed to cheat, but it's way too easy to spot, so we'll make it harder...
 First we'll add another filter that keeps the ones below 10 `ff:addshort,lowroll,raw:dice,maxlength:5`
@@ -519,7 +519,7 @@ its random, so we might just be lucky.
 
 This is a really short intro into MathForward, check the dedicated wiki page for more.
 
-#### EditorForward
+### 3. EditorForward
 
 Start of with clearing the maths `mf:clear` (this clears all the math nodes and reloads).
 
@@ -573,7 +573,7 @@ Then the cmd is `ed:addedit,swapdice,resplit::,i0:1i1`
 </editor>
 ````
 
-### 7. Summary
+### C. Summary
 
 #### Repeating the glossary
 
@@ -622,7 +622,7 @@ Bonus!
   wildcard so `cmds:s*` should only give the ones starting with s. (NOTE: DISABLED AT THE MOMENT)
 * Using the up/down arrow can be used to go through history of send commands.
 
-## B. Let's kick it up a notch
+## D. Let's kick it up a notch
 
 Now that we got the basics looked at, we'll expand on it. 
 
