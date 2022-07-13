@@ -401,6 +401,16 @@ Restore the settings.xml to restart from a clean slate.
     <!-- Settings related to the telnet server -->
     <telnet port="23" title="dcafs"/> <!-- The telnet server is available on port 23 and the title presented is dcafs -->
   </settings>
+  <databases>
+    <sqlite id="diceresults" path="db\diceresults.sqlite">
+      <flush age="30s" batchsize="30"/>
+      <idleclose>-1</idleclose>
+      <table name="d20s">
+        <timestamp>timestamp</timestamp>
+        <integer>rolled</integer>
+      </table>
+    </sqlite>
+  </databases>
   <streams>
     <!-- Defining the various streams that need to be read -->
     <stream id="dice" type="tcp">
