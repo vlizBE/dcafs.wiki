@@ -459,7 +459,7 @@ First we'll add another filter that keeps the ones below 10 `ff:addshort,lowroll
 Next use the command `mf:?` to get an overview on the MathForward. This component allows applying mathematical formulas
 on any part of the received data. 
 
-We start with `mf:addgen,id,source<,op>` this becomes `mf:add,improve,filter:lowroll,i1=i1+5`
+We start with `mf:add,id,source<,op>` this becomes `mf:add,improve,filter:lowroll,i1=i1+5`
 This means:
 * The id of the math is 'improve'
 * The src of the data is 'filter:lowroll'
@@ -485,7 +485,6 @@ As a (last) reminder, press enter to stop the rolls from appearing.
 
 Now the final maths node in xml should look like this:
 ````xml
-
   <maths>
       <!-- Some info on what the improve math does -->
       <!-- Short version, if only a single op is done -->
