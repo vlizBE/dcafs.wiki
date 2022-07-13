@@ -194,7 +194,7 @@ The new label for the stream is `generic:dice_gen` so the command becomes `ss:al
 You could check this with `st` to see the stream configuration or go straight to the value with `rtvals` (short for 
 'realtimevalues').  
 > Ungrouped  
-> int  
+> Integers  
 >   rolled : 4  
 
 Extra: you can get updates on specific rtvals using `rtval:id` so in this case `rtval:rolled`. Once again, press 
@@ -293,13 +293,12 @@ The result:
 To check if something is actually happening, check `st` again, and you'll see that it's no longer 0/30 (NC) and the 
 sqlite is slowly getting bigger.
 
-Something else changed in the background, try `rtvals` again.  
-> Grouped
+Something else changed in the background, try `rtvals` again. 
 > Group: d20s
 >    rolled : 4.0
 > 
 > Ungrouped
-> int
+> Integers
 >    rolled : 17.0
 
 Here the earlier seen alias has returned. In order for the table to make the query, alias and rtval id must match.  
