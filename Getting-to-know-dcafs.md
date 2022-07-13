@@ -294,11 +294,11 @@ To check if something is actually happening, check `st` again, and you'll see th
 sqlite is slowly getting bigger.
 
 Something else changed in the background, try `rtvals` again. 
-> Group: d20s
->    rolled : 4.0
-> 
-> Ungrouped
-> Integers
+> Group: d20s  
+>    rolled : 4.0  
+>   
+> Ungrouped  
+> Integers  
 >    rolled : 17.0
 
 Here the earlier seen alias has returned. In order for the table to make the query, alias and rtval id must match.  
