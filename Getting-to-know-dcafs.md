@@ -386,7 +386,7 @@ This should serve as a broad, toplevel overview of what happens and what goes wh
   * Some references that can be altered: `ttl`, `eol`, `label` (label will define what happens with the data, how it is processed. See below.)
 * A `generics` will process the data by splitting it at the delimiter.
   * Each "field" that results from the split can be given a name and type (int, text, ?) 
-  * One of the refs of a `generic` is the group. This allows you to group incoming data (when shown using `rtvals`), but also the table in which the resulting data is stored (if using a database).
+  * One of the attributes of a `generic` is the group. This allows you to group incoming data (when shown using `rtvals`), but also the table in which the resulting data is stored (if using a database).
 * To add a `generic` named `gendice` to process a stream `dice`, change the label to `generic:gendice` (so `ss:alter,dice,label:generic:gendice`)
 * This will create an rtvals
 
