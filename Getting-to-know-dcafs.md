@@ -195,7 +195,7 @@ You could check this with `st` to see the stream configuration or go straight to
 'realtimevalues').  
 > Ungrouped  
 > int  
->   rolled : 4.0  
+>   rolled : 4  
 
 Extra: you can get updates on specific rtvals using `rtval:id` so in this case `rtval:rolled`. Once again, press 
 return to cancel the request for updates. Alternatively `double:rolled` does the same thing.
