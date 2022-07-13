@@ -231,7 +231,13 @@ There's two options to do this:
   * id is the database id
   * the tablename will be d20s
   * the format of the columns is a utcnow column (auto-filled) and an integer (for the result) hence ui
-  * All the format options
+  * All the format options:
+    * u is 'utcnow' or a column that gets filled with the current UTC timestamp upon insert
+    * i is 'integer' so containing an integer
+    * r is 'real' so a real/double precision
+    * c is 'characters' so just a string
+    * m is 'epochmillis' so autofilled with the epoch millis upon insert
+    * t is 'timestamp' so a datetime object
 
 Then we need to change the column names, this happens in the settings.xml file.
 
@@ -242,7 +248,7 @@ Change the column names as follows:
         <flush age="30s" batchsize="30"/>
         <idleclose>-1</idleclose>
         <table name="d20s">
-          <utcnow>timestamp</timestamp> <!-- columnname -> timestamp -->
+          <utcnow>timestamp</utcnow> <!-- columnname -> timestamp -->
           <integer>rolled</integer>  <!-- columnname -> rolled -->
         </table>
       </sqlite>
@@ -252,12 +258,12 @@ Save the file and to apply this `dbm:reload,diceresults`.
 
 **Option 2**
 - Create the table with:`dbm:addtable,diceresults,d20s` like before but without ti
-- Add the first column with: `dbm:addcol,d20s,ts:timestamp`
+- Add the first column with: `dbm:addcol,d20s,utc:timestamp`
   - addcol - short for add column
   - d20s - refers to the table, could also be diceresults:d20s but given that there's only one d20s this can be omitted
-  - ts:timestamp - columntype is text/timestamp and the name is also timestamp
+  - utc:timestamp - columntype is 'utcnow' and the name is timestamp
 - Add the second column with: `dbm:addcol,d20s,i:rolled`
-  - All the same except it's i for integer (there's also t for text and r for real) 
+  - All the same except it's i for integer (there's also t/text,r/real,ldt=localdt now,dt=datetime) 
 > Note: `dbm:addcolumn,diceresults:d20s,integer:rolled` would have the same result
 
 To apply this `dbm:reload,diceresults`, this will generate the table in the database.  
@@ -265,7 +271,7 @@ To apply this `dbm:reload,diceresults`, this will generate the table in the data
 To check if either option actually worked: `dbm:tables,diceresults`  
 >Info about diceresults  
 > Table 'd20s'  
->\> timestamp TEXT (alias=d20s_timestamp)  
+>\> timestamp UTCNOW (alias=d20s_timestamp)  
 >\> rolled INTEGER (alias=d20s_rolled)  
 
 A column has a name and an alias, the name is how it's called in the database while the alias is the corresponding
@@ -294,11 +300,11 @@ sqlite is slowly getting bigger.
 
 Something else changed in the background, try `rtvals` again. 
 > Group: d20s  
->    rolled : 4.0  
+>    rolled : 4
 >   
 > Ungrouped  
 > Integers  
->    rolled : 17.0
+>    rolled : 17
 
 Here the earlier seen alias has returned. In order for the table to make the query, alias and rtval id must match.  
 Generics take this in account and that's why it will always append group in front of the name.  
@@ -325,7 +331,7 @@ To apply it: `dbm:reload,diceresults` (but note that you'll lose the queries in 
         <flush age="30s" batchsize="30"/>
         <idleclose>-1</idleclose>
         <table name="d20s">
-          <timestamp>timestmap</timestamp> 
+          <utcnow>timestmap</utcnow> 
           <integer>rolled</integer>  
         </table>
       </sqlite>
@@ -405,7 +411,7 @@ Restore the settings.xml to restart from a clean slate.
       <flush age="30s" batchsize="30"/>
       <idleclose>-1</idleclose>
       <table name="d20s">
-        <timestamp>timestamp</timestamp>
+        <utcnow>timestamp</utcnow>
         <integer>rolled</integer>
       </table>
     </sqlite>
@@ -413,7 +419,6 @@ Restore the settings.xml to restart from a clean slate.
   <streams>
     <!-- Defining the various streams that need to be read -->
     <stream id="dice" type="tcp">
-      <eol>crlf</eol> <!-- Messages should end with \r\n or carriage return + line feed -->
       <address>localhost:4000</address> <!-- In the address, both ipv4 and hostname are accepted IPv6 is wip -->
     </stream>
   </streams>
