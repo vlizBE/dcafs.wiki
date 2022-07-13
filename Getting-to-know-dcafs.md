@@ -14,8 +14,6 @@ To start off with a glossary:
 * `source`: any possible source of (processed) data
 * `command`: a readable instruction that can affect any part of the program, always abbreviated to cmd
 * `label`: a designation used by a worker thread to determine how to process the data. Example: label 'system' means the data is a command
-* `writable`: a reference to a target that is given to a source to send data to
-* `datagram`: an object containing the raw data and metadata like label, writable etc
 * `forward`: an object that receives data from a source, does something with it and then gives it to a writable
 
 And some important commands:
@@ -583,8 +581,6 @@ Then the cmd is `ed:addedit,swapdice,resplit::,i0:1i1`
 * source: any possible source of (processed) data
 * command: a readable instruction that can affect any part of the program
 * label: a designation used by a worker thread to determine how to process the data eg. label system means the data is a command
-* writable: a reference to a target, this is given to a source to send data from it
-* datagram: an object containing the raw data and metadata like label, writable etc
 * forward: an object that receives data from a source, does something with it and then gives it to a writable
 
 #### About dataflow
