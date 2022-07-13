@@ -577,11 +577,11 @@ Then the cmd is `ed:addedit,swapdice,resplit::,i0:1i1`
 
 #### Repeating the glossary
 
-* stream: tcp/udp/serial connection that can receive/transmit data
-* source: any possible source of (processed) data
-* command: a readable instruction that can affect any part of the program
-* label: a designation used by a worker thread to determine how to process the data eg. label system means the data is a command
-* forward: an object that receives data from a source, does something with it and then gives it to a writable
+* `stream` tcp/udp/serial connection that can receive/transmit data
+* `source` any possible source of (processed) data
+* `command` a readable instruction that can affect any part of the program
+* `label` a designation used by a worker thread to determine how to process the data eg. label system means the data is a command
+* `forward` an object that receives data from a source, does something with it and then gives it to a writable
 
 #### About dataflow
 
