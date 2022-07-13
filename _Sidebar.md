@@ -1,5 +1,6 @@
 ### Introduction
   * [Getting to know dcafs](Getting-to-know-dcafs)
+    * [Introduction](Getting-to-know-dcafs#Introduction)
 
 ### Collect
   * [StreamManager](streampool)
