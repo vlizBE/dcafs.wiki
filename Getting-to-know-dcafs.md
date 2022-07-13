@@ -227,10 +227,11 @@ Next the database needs a table to store the results `dbm:addtable,id,tablename<
 There's two options to do this:  
 
 **Option 1**  
-`dbm:addtable,diceresults,d20s,ti`
+`dbm:addtable,diceresults,d20s,ui`
   * id is the database id
   * the tablename will be d20s
-  * the format of the columns is a timestamp column (auto-filled) and an integer (for the result) hence ti
+  * the format of the columns is a utcnow column (auto-filled) and an integer (for the result) hence ui
+  * All the format options
 
 Then we need to change the column names, this happens in the settings.xml file.
 
@@ -241,7 +242,7 @@ Change the column names as follows:
         <flush age="30s" batchsize="30"/>
         <idleclose>-1</idleclose>
         <table name="d20s">
-          <timestamp>timestamp</timestamp> <!-- columnname -> timestamp -->
+          <utcnow>timestamp</timestamp> <!-- columnname -> timestamp -->
           <integer>rolled</integer>  <!-- columnname -> rolled -->
         </table>
       </sqlite>
