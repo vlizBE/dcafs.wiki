@@ -137,7 +137,7 @@ To actually keep the last value in memory there are two options. For now, we'll 
 Generics will split the data according to the given delimiter (so split the fields) and create an array of objects. The program needs to 
 know what those objects (the fields in the original message) are, we will specify that in the `format`.
 
-> Note: The generic we will declare will need to be assigned to a stream afterwards to actually do something. So first we declare the generic, then we declare where to use it.
+> **Note**: The generic we will declare will need to be assigned to a stream afterwards to actually do something. So first we declare the generic, then we declare where to use it.
 
 For a full list of all the related commands use `gens:?`, we will use `gens:addgen,id,group,format(s),delimiter` to interpret our input.  
 
@@ -372,7 +372,7 @@ Sure, that's possible and might actually be easier in some cases.
 It's explained the other way around because that explains the workings better (I think).
 
 Suggest you have the database up and running, and the table d20s defined.
-There a command for it  `gens:fromtable,dbid,tablename,gen_id(,delimiter)` delimiter is by default ','.  
+The command for it  `gens:fromtable,dbid,tablename,gen_id(,delimiter)` delimiter is optional and by default ','.  
 So in this case this would be `gens:fromtable,diceresults,d20s,dice_gen,:`
 
 This results in :
@@ -384,14 +384,16 @@ This results in :
 </generics>
 ````
 Advantage is that you can't miss with the names, but still need to alter the indexes.
+> Note: The timestamp column was skipped because it's autofilled.
+
 ### 6. Summary
 This should serve as a broad, toplevel overview of what happens and what goes where or has which function.
 
 * Create a `stream`. The ID will be what you use to refer to it afterwards.
   * Some references that can be altered: `ttl`, `eol`, `label` (label will define what happens with the data, how it is processed. See below.)
-* A `generics` will process the data by splitting it at the delimiter.
-  * Each "field" that results from the split can be given a name and type (int, text, ?) 
-  * One of the attributes of a `generic` is the group. This allows you to group incoming data (when shown using `rtvals`), but also the table in which the resulting data is stored (if using a database).
+* A `generic` will process the data by splitting it at the delimiter.
+  * Each "field" that results from the split can be given a name and type (int, text ...) 
+  * One of the attributes of a `generic` is the group. This allows you to group incoming data (shown using `rtvals`), but also the table in which the resulting data is stored (if using a database).
 * To add a `generic` named `gendice` to process a stream `dice`, change the label to `generic:gendice` (so `ss:alter,dice,label:generic:gendice`)
 * This will create an rtvals
 
@@ -437,15 +439,15 @@ There's very little data to filter... unless you want to cheat! (in a much too o
 Start with the command `ff:?` to get more info on the options.  
 So filtering is based on rules, `ff:rules` might contain something to cheat with.  
 Given how the data looks, choices are limited...  
-> minlength -> The minimum length the message should be    
+> minlength : the minimum length the message should be    
 
 Let us use that to claim we never roll below 10, the command to add a filter with a single rule `ff:addshort,id,src,rule:value`.  
 Filled in: `ff:addshort,cheat,raw:dice,minlength:6`  
 The filter will be named 'cheat', will get the data from 'raw:dice' and has the rule of minimum 6 characters.  
-Now type `filter:cheat` to see the result. If you don't see anything, it either doesn't work, or the rolls are really unlucky.  
+Now use `filter:cheat` to see the result. If you don't see anything, it either doesn't work, or the rolls are really unlucky.  
 You could open a second telnet session and use `raw:dice` to see the unfiltered data.
 
-> Note: You can also request the data the filter discarded with `filter:!id` so `filter:!cheat` will return the high rolls
+> Note: You can also request the data the filter discarded with `filter:!id` so `filter:!cheat` will return the low rolls
 
 To use these values instead of the raw ones: add the label to the filter, so the generic gets the 'filtered' data `ff:alter,cheat,label:generic:dice_gen`.  
 
@@ -488,7 +490,7 @@ Below is how it will look in xml.
     <math delimiter=";" id="improve" src="filter:lowroll">i1=i1+5</math>
   </maths>
 ````
-This won't work yet because the delimiter still needs to be altered from the default ';':
+This won't work yet because the delimiter still needs to be altered from the default ';', two options:
 1. With a command `mf:alter,improve,delim::` (delimiter:: would also work)
 2. Altering the xml and reloading the math with `mf:reload,improve`
 
@@ -523,7 +525,7 @@ There's no function (yet) for logical operations in MathForward nor FilterForwar
 It still might be obvious that 1 to 5 never appear but there's little that can be done about that (for now), besides
 its random, so we might just be lucky.
 
-This is a really short intro into MathForward, check the dedicated wiki page for more.
+This was a really short intro into MathForward, check the dedicated wiki page for more.
 
 ### 3. EditorForward
 
@@ -565,9 +567,9 @@ Or if you want to reduce it to a single line:
 
 The resplit one is a bit more complex so to give an example of yet another cheat method.  
 First, check the values again with `ef:addedit,swapdice,resplit:?`.  
-Then the cmd is `ed:addedit,swapdice,resplit::,i0:1i1`
+Then the cmd is `ef:addedit,swapdice,resplit::,i0:1i1`
 ````xml
-<editor id="improve" label="generic:dice_gen">
+<editor id="improve" src="filter:lowroll" label="generic:dice_gen">
     <!-- Replace d2 with d1 -->
     <edit find="d2" type="replace">d1</edit> <!-- Remove this line to test the resplit -->
     <!-- Split on : then combine according to i0:1i1 -->
@@ -612,20 +614,18 @@ filtered data.
 * If you are happy with the data, store it in memory with generics, `gens:?`
   * The resulting data can be seen with `rtvals`
 * For persistent storage in a database, `dbm:?`
-  * The easiest way to keep track of this is by checking `st` and seeing the */30 go up (if down, increase buffer size)
-* To shut down the instance of dcafs, `sd:reason` fe. `sd:updating to new version`
+  * The easiest way to keep track of this is by checking `st` and seeing the */30 go up
+* To shut down the instance of dcafs, `sd:reason` fe. `sd:updating to new version` or just `sd`
 
 For consistency's sake, a lot of subcommands are repeated. 
 * `cmd:?` gives info on the command
 * `cmd:list` gives a list of all the elements with some info (fe. `ff:list` will list all the filters)
-* `cmd:add` will be the start of creation of a blank element
+* `cmd:add` will be the start of creation of a new/blank element
 * `cmd:reload` will reload all the elements of the component
 * `cmd:reload,id` will reload the element with that id
 
 
 Bonus!
-* There's a command `cmds` that list ALL available command just as if you'd do `cmd:?` for each one. It does support * 
-  wildcard so `cmds:s*` should only give the ones starting with s. (NOTE: DISABLED AT THE MOMENT)
 * Using the up/down arrow can be used to go through history of send commands.
 
 ## D. Let's kick it up a notch
