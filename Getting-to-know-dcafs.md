@@ -1242,16 +1242,16 @@ Rtvals also have their own xml structure to prepare them in advance and add some
 ````xml
 <rtvals>
     <group id="temps"> <!-- Multiple rtvals can belong to a single group -->
-        <double name="temp"/>  <!-- Without metadata -->      
-        <double name="offsettemp" unit="°C" default="-999"/> <!-- With the unit and start value as metadata-->
+        <real name="temp"/>  <!-- Without metadata -->      
+        <real name="offsettemp" unit="°C" default="-999"/> <!-- With the unit and start value as metadata-->
     </group>
     <!-- Other option, the atribute id actually derives as group_name -->
-    <double id="temps_temp"/>  <!-- Without metadata -->
-    <double id="temps_offsettemp" unit="°C" default="-999"/> <!-- With the unit and start value as metadata-->
+    <real id="temps_temp"/>  <!-- Without metadata -->
+    <real id="temps_offsettemp" unit="°C" default="-999"/> <!-- With the unit and start value as metadata-->
     <!-- Or still the same -->
-    <double id="temp"> <!-- No _ found, so assumes it's the name -->
+    <real id="temp"> <!-- No _ found, so assumes it's the name -->
         <group>temps</group>
-    </double>
+    </real>
     
     <flag id="temps_serviced" default="no"/>
     <!-- The text one is limited to just id and default -->
@@ -1259,8 +1259,8 @@ Rtvals also have their own xml structure to prepare them in advance and add some
     
     <!-- So cleaning it up -->
     <group id="temps" doubledefault="-999"> <!-- all doubles will use -999 as default -->
-        <double name="temp"/>  <!-- Without metadata -->
-        <double name="offsettemp" unit="°C"/> <!-- With the unit and start value as metadata-->
+        <real name="temp"/>  <!-- Without metadata -->
+        <real name="offsettemp" unit="°C"/> <!-- With the unit and start value as metadata-->
         <text name="location" default="outdoor"/> <!-- global default would be textdefault -->
         <flag name="serviced" default="no"/> <!-- global default would be flagdefault -->
     </group>
@@ -1272,7 +1272,7 @@ Rtvals also have their own xml structure to prepare them in advance and add some
 
 ````xml
 <rtvals>
-    <double id="humidity" options="scale:1,history:10" />
+    <real id="humidity" options="scale:1,history:10" />
 </rtvals>
 ````
 
@@ -1282,24 +1282,24 @@ As usual these (except text) allow for triggered commands. So combining the earl
 ````xml
 <rtvals>
     <group id="temps">
-        <double name="temp">  <!-- Without metadata -->
+        <real name="temp">  <!-- Without metadata -->
             <cmd>dv:update,offsettemp,$+5</cmd> <!-- When temp is updated, offsettemp will be calculated -->
             <!-- $ is replaced with the new value of temp -->
             <cmd>dv:update,offsettemp,$+{d:offset}</cmd> <!-- Is also allowed if offset exists -->
-        </double>
-        <double name="offsettemp" unit="°C" default="-999"/> <!-- With metadata -->
+        </real>
+        <real name="offsettemp" unit="°C" default="-999"/> <!-- With metadata -->
     </group>
-    <double id="humidity"/>
+    <real id="humidity"/>
 </rtvals>
 ````
 So a command can be issued everytime a value is set, that is the default trigger...  
 All options:
 ````xml
-<double>
+<real>
     <cmd when="always">dv:update,temps_offsettemp,$+5</cmd> <!-- default is always execute -->
     <cmd when="changed">dv:update,temps_offsettemp,$+5</cmd> <!-- only run if the new value is different from the previous one -->
     <cmd when="below x">dv:update,temps_offsettemp,$+5</cmd> <!-- runs once if the value drops below x, reset when going above -->
-</double>
+</real>
 ````
 Besides 'below', the other options are:
 - not below
@@ -1311,9 +1311,9 @@ Besides 'below', the other options are:
 > Note: It's really easy to create an endless loop with this, the user is responsible for not causing it!
 ````xml
 <rtvals>
-    <double name="temp">  <!-- Without metadata -->
+    <real name="temp">  <!-- Without metadata -->
         <cmd>dv:update,temp,$+5</cmd> <!-- Endlessly increase temp with 5 -->
-    </double>
+    </real>
 </rtvals>
 ````
 
@@ -1332,12 +1332,12 @@ To get back to the (much) earlier mentioned generic replacement for database wri
         </databases>
         
         <rtvals>
-            <double id="indoortemp">
+            <real id="indoortemp">
                 <cmd>dv:update,offsettemp,$+5</cmd>
-            </double>
-            <double id="offsettemp">
+            </real>
+            <real id="offsettemp">
                 <cmd>dbm:store,tempdb,temptable</cmd> <!-- Ask the database to fetch the data and write insert -->
-            </double>
+            </real>
         </rtvals>
     </settings>
     <streams>
