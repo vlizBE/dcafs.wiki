@@ -1141,13 +1141,13 @@ When using `path:stupdate` in a telnet session, the result of `st` will be shown
 
 ### 4. How the generics store the data, rtvals
 
-Up till now the only rtval used are the integers. But there's also double/real, text and flag(boolean).
+Up till now the only rtval used are the integers. But there's also real/double, text and flag(boolean).
 So far to get data stored in memory, the only option was to go through generics.  
 There are however ways to bypass this.
 
 #### Labels
 
-The label double:x allows for direct storing in memory **if the data is just that value**.  
+The label real:x allows for direct storing in memory **if the data is just that value**.  
 So if the data only contains a number and doesn't need splitting or anything.
 ````xml
 <dcafs>
@@ -1165,7 +1165,7 @@ So if the data only contains a number and doesn't need splitting or anything.
     <!-- The same can be achieved using -->
     <streams>
         <stream id="tempsensor" type="tcp" >
-            <label>double:indoortemp</label>
+            <label>real:indoortemp</label>
         </stream>
     </streams>
 </dcafs>
@@ -1175,12 +1175,12 @@ But this doesn't allow writing to a database, which the generic one does... but 
 Going back to forward's of earlier, math can use labels:
 ````xml
 <maths>
-    <math id="tempincr" label="double:offsettemp">i0=i0+5</math>
+    <math id="tempincr" label="real:offsettemp">i0=i0+5</math>
 </maths>
 ````
 #### Commands
 
-For double rtvals, there are two commands available `doubles:new,id,value` or `doubles:update,id,value`. New will 
+For real rtvals, there are two commands available `doubles:new,id,value` or `doubles:update,id,value`. New will 
 also create the variable (if needed) but update needs it to exist already. Shorter alternatives are `dv:new,id,value`
 and `dv:update,id,value`in which dv stands for doubleVal. 
 > Note: Even though the command is 'new', it just means that a new val will be made if it doesn't exist yet. If so, it 
@@ -1189,7 +1189,7 @@ and `dv:update,id,value`in which dv stands for doubleVal.
 
 ### Other Rtvals
 
-So far only doubles and integers were used, but there are actually two other options: texts, flags.
+So far only reals and integers were used, but there are actually two other options: texts, flags.
 For texts, the label is `text:id`, the commands `texts:new,id,value` and `texts:update,id,value` or `tv:new,id,value` 
 and `tv:update,id,value` with tv being textVal.
 
@@ -1201,7 +1201,7 @@ These can be used in telnet etc.
 Or in a math forward:
 ````xml
 <maths>
-    <math id="tempincr" label="double:temp">i0=i0+5</math> <!-- Only possible if the result is a single number -->
+    <math id="tempincr" label="real:temp">i0=i0+5</math> <!-- Only possible if the result is a single number -->
     <!-- So it's also possible to -->
     <math id="temps">
         <op cmd="doubles:new,temp,$">i0</op> <!-- $ will be replaced with the result of the op -->
@@ -1213,7 +1213,7 @@ Or in a math forward:
 ### Reading rtvals
 
 We saw how to write to the rtvals but not how to read them:
-* double: {d:id} or {double:id}, there's also {D:id} which first creates the double if it doesn't exist yet
+* real: {r:id} or {real:id}, there's also {D:id} which first creates the real if it doesn't exist yet
 * int: {i:id} or {int:id}
 * text: {t:id} or {text:id}
 * flag: {f:id} or {flag:id}
@@ -1228,7 +1228,7 @@ references while update will fail if any are missing.
     <!-- Only one ref can be given on the left, if not needed the i0 can be omitted on the left -->
     <!-- Editor can also use them in the resplit command -->
     <editor type="resplit">i0,i1,{d:temp}</editor>
-    <!-- These WILL FAIL if a double doesn't exist -->
+    <!-- These WILL FAIL if a real doesn't exist -->
 </examples>
 ````
 * There are some more, but those haven't been introduced yet.
@@ -1258,7 +1258,7 @@ Rtvals also have their own xml structure to prepare them in advance and add some
     <text id="temps_location" default="outdoor"/>
     
     <!-- So cleaning it up -->
-    <group id="temps" doubledefault="-999"> <!-- all doubles will use -999 as default -->
+    <group id="temps" realdefault="-999"> <!-- all reals will use -999 as default -->
         <real name="temp"/>  <!-- Without metadata -->
         <real name="offsettemp" unit="°C"/> <!-- With the unit and start value as metadata-->
         <text name="location" default="outdoor"/> <!-- global default would be textdefault -->
@@ -1267,8 +1267,8 @@ Rtvals also have their own xml structure to prepare them in advance and add some
 </rtvals>
 ````
 ***Other metadata***
-- doubles: fractiondigits or scale attribute: will round the value to that amount of digits
-- doubles/integers have a history node : keep x values of history in memory, no use through xml yet
+- reals: fractiondigits or scale attribute: will round the value to that amount of digits
+- reals/integers have a history node : keep x values of history in memory, no use through xml yet
 
 ````xml
 <rtvals>
