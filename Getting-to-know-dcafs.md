@@ -214,7 +214,7 @@ So `dbm:addsqlite,diceresults`
 And indeed in the settings.xml the following section has been added (comments here added for information):
 ```xml
     <databases>
-      <sqlite id="diceresults" path="db\diceresults.sqlite"> <!-- This might be an absolute path instead -->       
+      <sqlite id="diceresults" path="db\diceresults.sqlite"> <!-- This will be an absolute path instead -->       
         <flush batchsize="30" age="30s"/>
         <idleclose>-1</idleclose> <!-- Do note that this means the file remains locked till dcafs closes -->
         <!-- batchsize means, store x queries before flushing to db -->
@@ -223,14 +223,14 @@ And indeed in the settings.xml the following section has been added (comments he
       </sqlite>
     </databases>
 ```
-Next the database needs a table to store the results `dbm:addtable,id,tablename<,format>`
+Next the database needs a table to store the results `dbm:addtable,id,tablename(,format)`
 There's two options to do this:  
 
 **Option 1**  
 `dbm:addtable,diceresults,d20s,ui`
   * id is the database id
   * the tablename will be d20s
-  * the format of the columns is a utcnow column (auto-filled) and an integer (for the result) hence ui
+  * the format of the columns is an utcnow column (auto-filled with utc timestamp) and an integer (for the result) hence ui
   * All the format options:
     * u is 'utcnow' or a column that gets filled with the current UTC timestamp upon insert
     * i is 'integer' so containing an integer
@@ -291,10 +291,17 @@ Note that the group still needs to be filled in to match the default alias `gens
 The result:
 ```xml
     <generic delimiter=":" id="dice_gen" db="diceresults:d20s" group="d20s"/>
-    <!-- Note: db can contain multiple id's separated with "," but the table structure must match between databases.
-               As such, it's easy to have an sqlite database as backup for a server without any additional code      
-     -->
+    <!-- db can contain multiple id's separated with "," but the table structure must match between databases.
+               As such, it's easy to have a sqlite database as backup for a server without any additional code -->
 ```
+Not sure if this is going to explain it or make it harder to understand.  
+The db attribute doesn't mean that the generic is the one writing to the database.  
+If you check `dbm:?`, under the title 'Working with tables' there's `dbm:store,dbid,tableid`.  
+So what the generic does is execute that cmd with the data from the attribute. In other words, there doesn't 
+have to be any relationship between the generic and the table(s).
+
+> Note: db="diceresults:d20s" can be written like db="d20s" if there's only one database.
+
 To check if something is actually happening, check `st` again, and you'll see that it's no longer 0/30 (NC) and the 
 sqlite is slowly getting bigger.
 
@@ -814,7 +821,8 @@ Anything new/added will be explained in the comments.
         <filter id="d6s"  src="raw:dice"  label="generic:d6"  type="start">d6</filter> <!-- redirect the d6's -->
     </filters>
   <generics>
-      <generic delimiter=":" id="d20" db="diceresults:d20s" group="d20s">
+      <!-- If there's only one database, than this can be omitted from the db attribute -->
+      <generic delimiter=":" id="d20" db="d20s" group="d20s">
           <integer index="1">rolld20</integer>
       </generic>
       <generic delimiter=":" id="d6" db="d6s" group="d6s">
@@ -871,13 +879,13 @@ An alternative way that does exactly the same thing uses the 'alias' functionali
 ````xml
 <dcafs>
     <table name="rolls">
-        <timestamp>timestamp</timestamp>
+        <utcnow>timestamp</utcnow>
         <integer>rolld20</integer>
         <integer alias="rolld6">rolld6</integer> <!-- Instead of looking for rolls_rolld6 look for rolld6 -->
     </table>
 
     <generics>
-        <generic delimiter=":" id="d20" db="diceresults:rolls" group="rolls">
+        <generic delimiter=":" id="d20" db="rolls" group="rolls"> 
             <integer index="1">rolld20</integer>
         </generic>
         <generic delimiter=":" id="d6">
@@ -894,19 +902,19 @@ The main purpose of alias is allowing overlap between multiple tables. Like the 
 ````xml
  <dcafs>
     <table name="rolls">
-        <timestamp>timestamp</timestamp>
+        <utcnow>timestamp</utcnow>
         <integer>rolld20</integer>
         <integer alias="d6s_rolld6">rolld6</integer> <!-- Instead of looking for rolls_rolld6 look for d6s_rolld6 -->
     </table>
     <table name="d6s"> <!-- Add an extra table for d6s -->
-        <timestamp>timestamp</timestamp>
+        <utcnow>timestamp</utcnow>
         <integer>rolld6</integer>
     </table>
     <generics>
-        <generic delimiter=":" id="d20" dbid="diceresults" table="rolls">
+        <generic delimiter=":" id="d20" db="rolls" group="rolls">
             <integer index="1">rolld20</integer>
         </generic>
-        <generic delimiter=":" id="d6" dbid="diceresults" table="d6s">
+        <generic delimiter=":" id="d6" db="d6s" group="d6s">
             <integer index="1">rolld6</integer> <!-- Table defined, so stored as d6s_rolld6 in the rtvals -->
         </generic>
     </generics>
@@ -1133,12 +1141,14 @@ When using `path:stupdate` in a telnet session, the result of `st` will be shown
 
 ### 4. How the generics store the data, rtvals
 
+Up till now the only rtval used are the integers. But there's also double/real, text and flag(boolean).
 So far to get data stored in memory, the only option was to go through generics.  
 There are however ways to bypass this.
 
 #### Labels
 
-The label double:x allows for direct storing in memory **if the data is just that value**.
+The label double:x allows for direct storing in memory **if the data is just that value**.  
+So if the data only contains a number and doesn't need splitting or anything.
 ````xml
 <dcafs>
     <streams>
@@ -1173,12 +1183,13 @@ Going back to forward's of earlier, math can use labels:
 For double rtvals, there are two commands available `doubles:new,id,value` or `doubles:update,id,value`. New will 
 also create the variable (if needed) but update needs it to exist already. Shorter alternatives are `dv:new,id,value`
 and `dv:update,id,value`in which dv stands for doubleVal. 
-> Note: Even though the command is 'new', it just means that a new val will be made if it doesn't exist yet.  
+> Note: Even though the command is 'new', it just means that a new val will be made if it doesn't exist yet. If so, it 
+> will just update.  
 > "Why would I use update than?" Using update you'll get an error if it doesn't exist, so to warn  in case of typo's.
 
 ### Other Rtvals
 
-So far only doubles were mentioned, but there are actually two other options: texts, flags.
+So far only doubles and integers were used, but there are actually two other options: texts, flags.
 For texts, the label is `text:id`, the commands `texts:new,id,value` and `texts:update,id,value` or `tv:new,id,value` 
 and `tv:update,id,value` with tv being textVal.
 
@@ -1201,8 +1212,9 @@ Or in a math forward:
 
 ### Reading rtvals
 
-So far we saw how to write to the rtvals but not how to read them:
+We saw how to write to the rtvals but not how to read them:
 * double: {d:id} or {double:id}, there's also {D:id} which first creates the double if it doesn't exist yet
+* int: {i:id} or {int:id}
 * text: {t:id} or {text:id}
 * flag: {f:id} or {flag:id}
 
@@ -1232,7 +1244,6 @@ Rtvals also have their own xml structure to prepare them in advance and add some
     <group id="temps"> <!-- Multiple rtvals can belong to a single group -->
         <double name="temp"/>  <!-- Without metadata -->      
         <double name="offsettemp" unit="°C" default="-999"/> <!-- With the unit and start value as metadata-->
-    
     </group>
     <!-- Other option, the atribute id actually derives as group_name -->
     <double id="temps_temp"/>  <!-- Without metadata -->
@@ -1255,9 +1266,9 @@ Rtvals also have their own xml structure to prepare them in advance and add some
     </group>
 </rtvals>
 ````
-***Other metadata for the doubles***
-- fractiondigits or scale attribute: will round the value to that amount of digits
-- history node : keep x values of history in memory, no use through xml yet
+***Other metadata***
+- doubles: fractiondigits or scale attribute: will round the value to that amount of digits
+- doubles/integers have a history node : keep x values of history in memory, no use through xml yet
 
 ````xml
 <rtvals>
@@ -1348,7 +1359,6 @@ So this will cause:
 7. The databasemanager asks tempdb to run an insert query on temptable based on current values
 
 #### Other cmds
-* `rtvals` will return a list of all the double's
 * `rtvals:group,groupid` will return a list of **all** rtvals belonging to requested id, fe. the earlier temps  
   <b>Group: temps</b>  
   &nbsp;&nbsp;&nbsp;&nbsp;temp : -999°C  
@@ -1588,7 +1598,7 @@ The earlier shown cmd `dbm:store,dbId,tableid` can be called with the system out
 <task output="system" trigger="interval:10s">dbm:store,diceresults,rolls</task>
 ````
 So if the rolls come in every second, this will cause a single result to be stored every 10 seconds instead.  
-Given you didn't forget to remove the dbid attribute from the generic...
+Given you didn't forget to remove the db attribute from the generic...
 
 ### 3. TransServer
 
