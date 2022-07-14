@@ -12,6 +12,17 @@ Starting from 0.10.0 I'll list new note-worthy functionality that has been added
 integrate it in the getting to know etc. Pretty much a 'if you don't read the changelog, you should at least now about 
 this'.
 
+### 1.0.0
+* Bugfix, general cleanup release
+
+### 0.11.10
+* Simple file monitor option, xml only for now. Allows cmd's to be executed when a file was
+changed etc.
+### 0.11.9
+* Initial Matrix support, can send and read messages
+* Improved modbus support
+* Interval (taskmanager) now tries to start on a clean interval (fe. 5min will actually 
+run add the multiples of 5 in an hour etc)
 ### 0.11.8
 * When the settings.xml is bad (fe. missing > ), telnet server will now show latest 15 lines from errorlog instead of
 of standard welcome message
