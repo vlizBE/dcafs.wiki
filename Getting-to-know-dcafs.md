@@ -653,13 +653,14 @@ It's up to the user to add these or not (if using the defaults).
     </stream>
     <!-- For a serial stream -->
     <stream id="dice" type="serial">
+        <!-- All of the above and... -->
         <serialsettings>19200,8,1,,none</serialsettings> <!-- by default, baudrate is 19200 with 8 databits,one stopbit and no parity -->
     </stream>
 </streams>
 ````
 This also means that the evidence of the earlier cheating is present in the log files...
 
-So far we only received data from a stream, no transmissions yet.  
+So far we were only on the receiving end from a stream, no talking back yet.  
 Sending data isn't anything special and certainly not 'kicking it up a notch', but the bit afterwards will be...
 
 Send streams (or ss) to get a list of available streams, this will return a list with currently only **S1:dice**  
@@ -673,11 +674,11 @@ As always, this has a couple of extras...
 * ending with \0 will signal to dcafs to omit the eol sequence so `S1:hello?\0` won't get crlf appended.
 * If you plan on transmitting multiple lines, you should start with `S1:!!` from then on, everything send via that
 telnet session will have S1: prepended and thus be transmitted to dice. Sending `!!` ends this.   
-  This feature can also be used to repeat a certain command over and over, because then it will just send the prepend part.
+  This feature can also be used to repeat a certain command over and over, because then it will just send the prepended part.
 
 So now you know pretty much everything there is to know about manually sending data.
 
-Let's put them to some use.  
+Let's put it to some use.  
 Have two telnet sessions open:
 * `raw:dice` running in one to see the rolls come in  
 * send `S1:dicer:stopd20s` in the other one, this should stop the d20 rolls to arrive in the first one
@@ -700,12 +701,12 @@ Next up will introduce triggered actions which are also the final nodes for the 
 </stream>
 ````
 A stream can have multiple of these cmd/write nodes and there are a couple 'when' options. 
-* To write data aka write node
+* For write data:
   * `hello` to send something upon (re)connecting
-  * `wakeup` to send something when the connection has been idle
+  * `wakeup` to send something when the connection is idle
   
 Suppose we don't actually want to receive the d20s, but want a d6 every 5 seconds...
-The command to add a 'write' is `ss:addwrite,id,when:data` so: (requires 0.10.13)
+The command to add a 'write' is `ss:addwrite,id,when:data` so:
 - `ss:addwrite,dice,hello:dicer:stopd20s` to send the stop
 - `ss:addwrite,dice,wakeup:dicer:rolld6` to request a d6 on idle
 - `ss:alter,dice,ttl:5s` to trigger idle after 5s of not receiving data
@@ -723,7 +724,7 @@ Just to clarify, this is not the proper way to handle this situation and just se
 This should actually be done using the TaskManager, but that's for a later section. Do note that dicer is actually 
 a taskmanager running on dummy...
 
-The cmd node has four triggers, but those are for issuing (local) commands instead of writing data.
+The cmd node has four 'when' options, but those are for issuing (local) commands instead of writing data.
 * `open` executed on a (re)connection
 * `idle` executed when the ttl is passed and thus idle
 * `!idle` executed when idle is resolved
@@ -741,7 +742,7 @@ We'll automate this.
 1. First restart the dummy, don't start the regular one yet
 1. Open a telnet connection to the dummy on port 24
 1. Send `raw:dummy` (in the dummy session) to later notice the updates stopping
-1. Alter the xml for the regular one
+1. Alter the stream node in the xml for the regular one
 ````xml
     <stream id="dice" type="tcp">   
         <address>localhost:4000</address>   
@@ -794,11 +795,11 @@ Anything new/added will be explained in the comments.
             <sqlite id="diceresults" path="db\diceresults.sqlite">
                 <setup batchsize="10" flushtime="10s" idletime="-1"/>
                 <table name="d20s">
-                    <timestamp>timestamp</timestamp>
-                    <integer>rolld20</integer> <!-- column added to store the d6 -->
+                    <utcnow>timestamp</utcnow>
+                    <integer>rolld20</integer> <!-- column added to store the d20 -->
                 </table>
                 <table name="d6s"> <!-- Add an extra table for d6s -->
-                    <timestamp>timestamp</timestamp>
+                    <utcnow>timestamp</utcnow>
                     <integer>rolld6</integer>
                 </table>
             </sqlite>
@@ -810,13 +811,13 @@ Anything new/added will be explained in the comments.
     </stream>
     <filters>
         <filter id="d20s" src="raw:dice" label="generic:d20" type="start">d20</filter> <!-- redirect the d20's -->
-        <filter id="d6s" src="raw:dice"  label="generic:d6"  type="start">d6</filter> <!-- redirect the d6's -->
+        <filter id="d6s"  src="raw:dice"  label="generic:d6"  type="start">d6</filter> <!-- redirect the d6's -->
     </filters>
   <generics>
-      <generic delimiter=":" id="d20" dbid="diceresults" table="d20s">
+      <generic delimiter=":" id="d20" db="diceresults:d20s" group="d20s">
           <integer index="1">rolld20</integer>
       </generic>
-      <generic delimiter=":" id="d6" dbid="diceresults" table="d6s">
+      <generic delimiter=":" id="d6" db="d6s" group="d6s">
         <integer index="1">rolld6</integer>
       </generic>
   </generics>
@@ -832,17 +833,17 @@ What will happen:
    * it will trigger diceresults.d20s to create a statement
    * this will cause the table to look in the rtvals collection for d20s_rolld20
    * if found, it will be used. If not, it will use null instead.
-   * the statement will be put in the buffer
+   * the statement will be put in the database buffer
 * When the d6 generic is called it will be pretty much the same except for the other table and rtval
 
-So the above should be anything new, next changes will be made.
+So the above shouldn't be anything new, next changes will be made.
 
 #### What if there's only a single table?
 
 Suppose the table actually looked like this.
 ````xml
     <table name="rolls">
-        <timestamp>timestamp</timestamp>
+        <utcnow>timestamp</utcnow>
         <integer>rolld20</integer>
         <integer>rolld6</integer> <!-- column added to store the d6 -->
     </table>
@@ -851,15 +852,15 @@ At the moment each generic triggers an insert into its own table, but now those 
 One way to do this is below.
 ````xml
     <generics>
-        <generic delimiter=":" id="d20" dbid="diceresults" table="rolls">
+        <generic delimiter=":" id="d20" db="rolls" group="rolls">
             <integer index="1">rolld20</integer>
         </generic>
-        <generic delimiter=":" id="d6"  table="rolls">
+        <generic delimiter=":" id="d6"  group="rolls">
             <integer index="1">rolld6</integer>
         </generic>
     </generics>
 ````
-If the d6 generic should be the trigger, just move the dbid to it. If both generics have the dbid attribute, both will 
+If the d6 generic should be the trigger, just move the db attribute to it. If both generics have the db attribute, both will 
 trigger a database insert.  
 This means that the rolls written to the database will be the ones that are currently in the rtvals collection and the
 timestamp will refer to the roll that initiated the trigger!   
@@ -876,7 +877,7 @@ An alternative way that does exactly the same thing uses the 'alias' functionali
     </table>
 
     <generics>
-        <generic delimiter=":" id="d20" dbid="diceresults" table="rolls">
+        <generic delimiter=":" id="d20" db="diceresults:rolls" group="rolls">
             <integer index="1">rolld20</integer>
         </generic>
         <generic delimiter=":" id="d6">
