@@ -1272,15 +1272,13 @@ Rtvals also have their own xml structure to prepare them in advance and add some
 
 ````xml
 <rtvals>
-    <double id="humidity" fractiondigits="1" >
-        <history>10</history>
-    </double>
+    <double id="humidity" options="scale:1,history:10" />
 </rtvals>
 ````
 
 #### Triggers
 
-As usual these (only double for now) allow for triggered commands. So combining the earlier seen things...
+As usual these (except text) allow for triggered commands. So combining the earlier seen things...
 ````xml
 <rtvals>
     <group id="temps">
@@ -1294,13 +1292,13 @@ As usual these (only double for now) allow for triggered commands. So combining 
     <double id="humidity"/>
 </rtvals>
 ````
-So a command can be issued everytime a value is set, that is the base trigger...  
+So a command can be issued everytime a value is set, that is the default trigger...  
 All options:
 ````xml
 <double>
     <cmd when="always">dv:update,temps_offsettemp,$+5</cmd> <!-- default is always execute -->
     <cmd when="changed">dv:update,temps_offsettemp,$+5</cmd> <!-- only run if the new value is different from the previous one -->
-    <cmd when="below 10">dv:update,temps_offsettemp,$+5</cmd> <!-- runs once if the value drops below 10, reset when going above -->
+    <cmd when="below x">dv:update,temps_offsettemp,$+5</cmd> <!-- runs once if the value drops below x, reset when going above -->
 </double>
 ````
 Besides 'below', the other options are:
@@ -1310,7 +1308,7 @@ Besides 'below', the other options are:
 - (not) between x and y
 - (not) equals x
 
-> Note: It's really easy to create an endless loop with this, the user is responsible for not causing it.
+> Note: It's really easy to create an endless loop with this, the user is responsible for not causing it!
 ````xml
 <rtvals>
     <double name="temp">  <!-- Without metadata -->
@@ -1326,7 +1324,7 @@ To get back to the (much) earlier mentioned generic replacement for database wri
         <databases>
             <sqlite id="tempdb">
                 <table name="temptable">
-                    <utcdtnow>timestamp</utcdtnow>
+                    <utcnow>timestamp</utcnow>
                     <real alias="indoortemp">temp</real>
                     <real alias="offsettemp">offsettemp</real>
                 </table>
