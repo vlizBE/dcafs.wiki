@@ -112,11 +112,14 @@ What we did so far (starting up dcafs and connecting to a stream) generated a `s
 </dcafs>
 ```
 Everything in a stream node of the `settings.xml` file (except the ID) can be altered while running and will be applied 
-without restart. To reload after changing something in the `settings.xml` file use `ss:reload,id` or in our case `ss:reload,dice`.
+without restart. To reload a stream after changing something in the `streams` node use `ss:reload,id` or in our case `ss:reload,dice`.
 
 ### 2. Look at the received data
 
 To see the data as it's coming in, use the `raw:streamid` command, so `raw:dice`.  
+>**Note:** You don't need to type the full id, just make sure it atleast 'starts with' and is the only option.
+> So `raw:dic` would have worked  or even `raw:d`. Because no other stream id's start with dic or d.
+
 Result could be (highly unlikely, because its random):
 ```
 d20:9
@@ -155,8 +158,6 @@ So, for the command we need an id, group and the format.
 
 > Note: If our stream would have multiple fields, then we could define this as (note the commas): i1rolled,i2other,i5missing etc.
 
-> Note: The other most common options are r(eal),t(ext), there are a couple more, but these will be shown later.
-
 So let's use the command `gens:add,dice_gen,,i1rollet,:` (typo is on purpose) and this results in the following node 
 added to our settings.xml.  
 ```xml
@@ -166,13 +167,12 @@ added to our settings.xml.
     </generic>
   </generics>
 ```
-> **Note:** This will trigger a reload because dcafs assumes the generic is complete. It would start writing to rtvals 
-> if anything already has the generic set as the label.
 
-There's a typo in the name, this can be fixed with the alter cmd `gens:alter,dice_gen,attr:value`. 
-So this would be `gens:alter,dice_gen,names:rolled`, in which the attr is names (all the other ones do match the xml 
+There's a typo in the name, this can be fixed with the alter cmd `gens:alter,dice_gen,attribute:value`.  
+So this would be `gens:alter,dice_gen,names:rolled`, in which the attribute is names (all the other ones do match the xml 
 attributes). No position information seems to be given in the command, this is because it happens to be the first 
 name.  
+
 If only the second needs to be altered this would be `names:.,rolled` in which the dot means that one is skipped.  
 So this could become something like: `names:first,.,third,.,.,sixth`. Even if seventh exist, the dot can be omitted because 
 it got all the info needed to do the alteration.
@@ -182,21 +182,21 @@ Other attr options are: `id`, `db`, `delimiter`, `group`.
   
 Next check if this was all properly applied with `gens:list`
 >Generics:  
-> dice_gen has delimiter ':'  
-> \> At [1] get an INTEGER called rolled  
+> dice_gen has delimiter ':', used 0 times  
+> /> At [1] get an INTEGER called rolled in default group
 
 Streams are processed based on their label, so now we'd like to use the generic to process the stream we defined earlier.  
 The earlier mentioned `ss:alter,dice,label:newlabel` command does this as we will add the generic as part of the streams label.
 The new label for the stream is `generic:dice_gen` so the command becomes `ss:alter,dice,label:generic:dice_gen`.
 
-You could check this with `st` to see the stream configuration or go straight to the value with `rtvals` (short for 
+You could check this with `st` to see the stream configuration or go straight to the values with `rtvals` (short for 
 'realtimevalues').  
-> Ungrouped  
+> Default group  
 > Integers  
 >   rolled : 4  
 
-Extra: you can get updates on specific rtvals using `valtype:id` so in this case `int:rolled`. Once again, press 
-return to cancel the request for updates. other options are double/real or text.
+**Extra:** you can get updates on specific rtvals using `valtype:id` so in this case `int:rolled` or `integer:rolled`.  
+Once again, press return to cancel the request for updates. other options are double/real or text.
 
 Another option is`rtvals:name,rolled` which list those with the name rolled (once instead of streaming).   
 Or if not so certain on the name `rtvals:name,rol*` or actually using regex `rtvals:name,rol.*` 
@@ -224,58 +224,31 @@ And indeed in the settings.xml the following section has been added (comments he
     </databases>
 ```
 Next the database needs a table to store the results `dbm:addtable,id,tablename(,format)`
-There's two options to do this:  
+There are two options to do this, but we'll just show the shortest:  
 
-**Option 1**  
-`dbm:addtable,diceresults,d20s,ui`
-  * id is the database id
-  * the tablename will be d20s
-  * the format of the columns is an utcnow column (auto-filled with utc timestamp) and an integer (for the result) hence ui
-  * All the format options:
-    * u is 'utcnow' or a column that gets filled with the current UTC timestamp upon insert
-    * i is 'integer' so containing an integer
-    * r is 'real' so a real/double precision
-    * c is 'characters' so just a string
-    * m is 'epochmillis' so autofilled with the epoch millis upon insert
-    * t is 'timestamp' so a datetime object
-
-Then we need to change the column names, this happens in the settings.xml file.
-
-Change the column names as follows:
-```xml
-    <databases>
-      <sqlite id="diceresults" path="db\diceresults.sqlite">
-        <flush age="30s" batchsize="30"/>
-        <idleclose>-1</idleclose>
-        <table name="d20s">
-          <utcnow>timestamp</utcnow> <!-- columnname -> timestamp -->
-          <integer>rolled</integer>  <!-- columnname -> rolled -->
-        </table>
-      </sqlite>
-    </databases>
-```
-Save the file and to apply this `dbm:reload,diceresults`.
-
-**Option 2**
 - Create the table with:`dbm:addtable,diceresults,d20s` like before but without ti
 - Add the first column with: `dbm:addcol,d20s,utc:timestamp`
   - addcol - short for add column
   - d20s - refers to the table, could also be diceresults:d20s but given that there's only one d20s this can be omitted
-  - utc:timestamp - columntype is 'utcnow' and the name is timestamp
+  - utc:timestamp - utc is short for columntype 'utcnow' and the name is timestamp (utcnow is auto-filled)
 - Add the second column with: `dbm:addcol,d20s,i:rolled`
   - All the same except it's i for integer (there's also t/text,r/real,ldt=localdt now,dt=datetime) 
 > Note: `dbm:addcolumn,diceresults:d20s,integer:rolled` would have the same result
 
 To apply this `dbm:reload,diceresults`, this will generate the table in the database.  
 
-To check if either option actually worked: `dbm:tables,diceresults`  
+To check if it actually worked: `dbm:tables,diceresults`  
 >Info about diceresults  
 > Table 'd20s'  
->\> timestamp UTCNOW (alias=d20s_timestamp)  
->\> rolled INTEGER (alias=d20s_rolled)  
+>\> timestamp TEXT (rtval=d20s_timestamp)  
+>\> rolled INTEGER (rtval=d20s_rolled)  
 
-A column has a name and an alias, the name is how it's called in the database while the alias is the corresponding
-rtval in dcafs. The default alias is `tablename_columnname`.
+
+A column has a name and a rtval, the name is how it's called in the database while the rtval is the corresponding
+rtval in dcafs. The default rtval is `tablename_columnname`.  
+
+Do note that the columntype of timestamp is TEXT. This is because sqlite doesn't have an equivalent and TEXT is 
+the recommended columntype for datetime.
 
 And `st` (for status) also got updated:
 > ...  
@@ -286,8 +259,8 @@ So now there's a database ready (go ahead and open the sqlite db in a viewer).
 It is, however, still empty as no data gets written to it... yet.
 
 In order to actually get data in it, the generic must know about where the data needs to go to.  
-With `gens:alter,genid,attr:value` which becomes `gens:alter,dice_gen,db:diceresults:d20s`.   
-Note that the group still needs to be filled in to match the default alias `gens:alter,dice_gen,group:d20s`.  
+With `gens:alter,genid,attribute:value` which becomes `gens:alter,dice_gen,db:diceresults:d20s`.   
+Note that the group still needs to be filled in to match the default rtval `gens:alter,dice_gen,group:d20s`.  
 The result:
 ```xml
     <generic delimiter=":" id="dice_gen" db="diceresults:d20s" group="d20s"/>
@@ -302,20 +275,20 @@ have to be any relationship between the generic and the table(s).
 
 > Note: db="diceresults:d20s" can be written like db="d20s" if there's only one database.
 
-To check if something is actually happening, check `st` again, and you'll see that it's no longer 0/30 (NC) and the 
+To check if something is actually happening, check `st` again, you'll see that it's no longer 0/30 (NC) and the 
 sqlite is slowly getting bigger.
 
 Something else changed in the background, try `rtvals` again. 
 > Group: d20s  
 >    rolled : 4
 >   
-> Ungrouped  
+> Default group  
 > Integers  
 >    rolled : 17
 
-Here the earlier seen alias has returned. In order for the table to make the query, alias and rtval id must match.  
+Here the earlier seen rtval has returned. In order for the table to make the query, these must match.  
 Generics take this in account and that's why it will always append group in front of the name.  
-Do note that the alias can be changed, but that will be used in the next chapter.
+Do note that the rtval can be changed, but that will be used in the next chapter.
 
 ### 5. What if...
 
@@ -391,7 +364,7 @@ This results in :
 </generics>
 ````
 Advantage is that you can't miss with the names, but still need to alter the indexes.
-> Note: The timestamp column was skipped because it's autofilled.
+> Note: The utcnow column was skipped because it's auto-filled.
 
 ### 6. Summary
 This should serve as a broad, toplevel overview of what happens and what goes where or has which function.
@@ -402,7 +375,7 @@ This should serve as a broad, toplevel overview of what happens and what goes wh
   * Each "field" that results from the split can be given a name and type (int, text ...) 
   * One of the attributes of a `generic` is the group. This allows you to group incoming data (shown using `rtvals`), but also the table in which the resulting data is stored (if using a database).
 * To add a `generic` named `gendice` to process a stream `dice`, change the label to `generic:gendice` (so `ss:alter,dice,label:generic:gendice`)
-* This will create an rtvals
+* This will create a rtvals
 
 ## B. Altering the raw data (=forwards)
 
