@@ -12,8 +12,8 @@ Starting from 0.10.0 I'll list new note-worthy functionality that has been added
 integrate it in the getting to know etc. Pretty much a 'if you don't read the changelog, you should at least now about 
 this'.
 
-### 1.0.0
-* Bugfix, general cleanup release
+### 1.0.0 - 1.0.5
+* Bugfix, general cleanup releases
 
 ### 0.11.10
 * Simple file monitor option, xml only for now. Allows cmd's to be executed when a file was
