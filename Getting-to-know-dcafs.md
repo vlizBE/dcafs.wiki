@@ -1215,16 +1215,12 @@ Rtvals also have their own xml structure to prepare them in advance and add some
 ````xml
 <rtvals>
     <group id="temps"> <!-- Multiple rtvals can belong to a single group -->
-        <real name="temp"/>  <!-- Without metadata -->      
-        <real name="offsettemp" unit="°C" default="-999"/> <!-- With the unit and start value as metadata-->
+        <real id="temp"/>  <!-- Without metadata -->      
+        <real id="offsettemp" unit="°C" default="-999"/> <!-- With the unit and start value as metadata-->
     </group>
     <!-- Other option, the atribute id actually derives as group_name -->
     <real id="temps_temp"/>  <!-- Without metadata -->
     <real id="temps_offsettemp" unit="°C" default="-999"/> <!-- With the unit and start value as metadata-->
-    <!-- Or still the same -->
-    <real id="temp"> <!-- No _ found, so assumes it's the name -->
-        <group>temps</group>
-    </real>
     
     <flag id="temps_serviced" default="no"/>
     <!-- The text one is limited to just id and default -->
@@ -1232,10 +1228,10 @@ Rtvals also have their own xml structure to prepare them in advance and add some
     
     <!-- So cleaning it up -->
     <group id="temps" realdefault="-999"> <!-- all reals will use -999 as default -->
-        <real name="temp"/>  <!-- Without metadata -->
-        <real name="offsettemp" unit="°C"/> <!-- With the unit and start value as metadata-->
-        <text name="location" default="outdoor"/> <!-- global default would be textdefault -->
-        <flag name="serviced" default="no"/> <!-- global default would be flagdefault -->
+        <real id="temp"/>  <!-- Without metadata -->
+        <real id="offsettemp" unit="°C"/> <!-- With the unit and start value as metadata-->
+        <text id="location" default="outdoor"/> <!-- global default would be textdefault -->
+        <flag id="serviced" default="no"/> <!-- global default would be flagdefault -->
     </group>
 </rtvals>
 ````
@@ -1256,9 +1252,9 @@ As usual these (except text) allow for triggered commands. So combining the earl
 <rtvals>
     <group id="temps">
         <real name="temp">  <!-- Without metadata -->
-            <cmd>rv:update,offsettemp,$+5</cmd> <!-- When temp is updated, offsettemp will be calculated -->
+            <cmd>rv:update,temps_offsettemp,$+5</cmd> <!-- When temp is updated, offsettemp will be calculated -->
             <!-- $ is replaced with the new value of temp -->
-            <cmd>rv:update,offsettemp,$+{r:offset}</cmd> <!-- Is also allowed if offset exists -->
+            <cmd>rv:update,temps_offsettemp,$+{r:offset}</cmd> <!-- Is also allowed if offset exists -->
         </real>
         <real name="offsettemp" unit="°C" default="-999"/> <!-- With metadata -->
     </group>
