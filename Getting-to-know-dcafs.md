@@ -1,4 +1,7 @@
 ## Introduction
+
+**Document is being revised to fit 1.0.0, up till B has been updated.**
+
 The purpose of this (probably in the end very long) page is to slowly introduce the different components in dcafs and how to use them.
 The basis will be interacting with a dummy sensor that simulates rolling a d20 (a 20 sided die). This sensor wil be simulated by another instance of dcafs running on the same system. Do note that practicality isn't the mean concern, showing what is (or isn't) possible is.  
 
@@ -22,7 +25,7 @@ And some important commands:
 * To shut down the instance of dcafs, `sd:reason` fe. `sd:updating to new version`
 
 ## Setup & startup
-1. Download the latest release version of dcafs from the [dcafs releases page](https://github.com/vlizBE/dcafs/releases). Pick the zip file that contains all files.
+1. Download the latest (pre)release version of dcafs from the [dcafs releases page](https://github.com/vlizBE/dcafs/releases). Pick the zip file that contains all files.
 2. Extract it to a working folder, make a second copy of it and rename that one to dummy. Keep the original.
 3. Download the [Diceroller](examples/Diceroller.zip) package
 4. Extract the content into the dummy folder (fe. settings.xml should be on the same level as the .jar)
@@ -412,7 +415,7 @@ Restore the settings.xml to restart from a clean slate.
 </dcafs>
 ````
 
-Then use the `sd` command to shut down dcafs and restart a new instance (launch the `.jar`)
+Then use the `sd` command to shut down dcafs and start a new instance (launch the `.jar`)
 
 ### 1. FilterForward
 There's very little data to filter... unless you want to cheat! (in a much too obvious way)   
@@ -1153,12 +1156,9 @@ Going back to forward's of earlier, math can use labels:
 ````
 #### Commands
 
-For real rtvals, there are two commands available `doubles:new,id,value` or `doubles:update,id,value`. New will 
-also create the variable (if needed) but update needs it to exist already. Shorter alternatives are `dv:new,id,value`
-and `dv:update,id,value`in which dv stands for doubleVal. 
-> Note: Even though the command is 'new', it just means that a new val will be made if it doesn't exist yet. If so, it 
-> will just update.  
-> "Why would I use update than?" Using update you'll get an error if it doesn't exist, so to warn  in case of typo's.
+For real rtvals, there are two commands available `reals:add,id,value` or `reals:update,id,value`. Add will 
+create the variable (if needed) but update needs it to exist already. Shorter alternatives are `rv:add,id,value`
+and `rv:update,id,value`in which rv stands for realVal. 
 
 ### Other Rtvals
 
@@ -1177,8 +1177,8 @@ Or in a math forward:
     <math id="tempincr" label="real:temp">i0=i0+5</math> <!-- Only possible if the result is a single number -->
     <!-- So it's also possible to -->
     <math id="temps">
-        <op cmd="doubles:new,temp,$">i0</op> <!-- $ will be replaced with the result of the op -->
-        <op cmd="dv:new,offsettemp,$">i0=i0+5</op>
+        <op cmd="rv:new,temp,$">i0</op> <!-- $ will be replaced with the result of the op -->
+        <op cmd="rv:add,offsettemp,$">i0=i0+5</op>
     </math>
 </maths>
 ````
@@ -1186,28 +1186,28 @@ Or in a math forward:
 ### Reading rtvals
 
 We saw how to write to the rtvals but not how to read them:
-* real: {r:id} or {real:id}, there's also {D:id} which first creates the real if it doesn't exist yet
+* real: {r:id} or {real:id}
 * int: {i:id} or {int:id}
 * text: {t:id} or {text:id}
 * flag: {f:id} or {flag:id}
 
 This is possible in various places:
-* cmd: Allows both d and f `dv:new,offsettemp,{d:temp}+5*{f:withoffset}` do note that new will also resolve all 
+* cmd: Allows both r and f `rv:new,offsettemp,{r:temp}+5*{f:withoffset}` do note that new will also resolve all 
 references while update will fail if any are missing.
 * forward:
 ````xml
 <examples>
-    <math>{d:offsettemp},i0={d:temp}+5*{f:withoffset}</math>
+    <math>{r:offsettemp},i0={r:temp}+5*{f:withoffset}</math>
     <!-- Only one ref can be given on the left, if not needed the i0 can be omitted on the left -->
     <!-- Editor can also use them in the resplit command -->
-    <editor type="resplit">i0,i1,{d:temp}</editor>
+    <editor type="resplit">i0,i1,{r:temp}</editor>
     <!-- These WILL FAIL if a real doesn't exist -->
 </examples>
 ````
 * There are some more, but those haven't been introduced yet.
 
-> Note: Just FYI, a math op will check if the command it needs to execute is a doubles command, and if so will directly 
-> apply it instead of issuing the command. So behind the scenes the command way and the {d:xxx} actually run the same code.
+> Note: Just FYI, a math op will check if the command it needs to execute is a reals command, and if so will directly 
+> apply it instead of issuing the command. So behind the scenes the command way and the {r:xxx} actually run the same code.
 
 #### XML
 
@@ -1256,9 +1256,9 @@ As usual these (except text) allow for triggered commands. So combining the earl
 <rtvals>
     <group id="temps">
         <real name="temp">  <!-- Without metadata -->
-            <cmd>dv:update,offsettemp,$+5</cmd> <!-- When temp is updated, offsettemp will be calculated -->
+            <cmd>rv:update,offsettemp,$+5</cmd> <!-- When temp is updated, offsettemp will be calculated -->
             <!-- $ is replaced with the new value of temp -->
-            <cmd>dv:update,offsettemp,$+{d:offset}</cmd> <!-- Is also allowed if offset exists -->
+            <cmd>rv:update,offsettemp,$+{r:offset}</cmd> <!-- Is also allowed if offset exists -->
         </real>
         <real name="offsettemp" unit="°C" default="-999"/> <!-- With metadata -->
     </group>
@@ -1269,9 +1269,9 @@ So a command can be issued everytime a value is set, that is the default trigger
 All options:
 ````xml
 <real>
-    <cmd when="always">dv:update,temps_offsettemp,$+5</cmd> <!-- default is always execute -->
-    <cmd when="changed">dv:update,temps_offsettemp,$+5</cmd> <!-- only run if the new value is different from the previous one -->
-    <cmd when="below x">dv:update,temps_offsettemp,$+5</cmd> <!-- runs once if the value drops below x, reset when going above -->
+    <cmd when="always">rv:update,temps_offsettemp,$+5</cmd> <!-- default is always execute -->
+    <cmd when="changed">rv:update,temps_offsettemp,$+5</cmd> <!-- only run if the new value is different from the previous one -->
+    <cmd when="below x">rv:update,temps_offsettemp,$+5</cmd> <!-- runs once if the value drops below x, reset when going above -->
 </real>
 ````
 Besides 'below', the other options are:
@@ -1285,7 +1285,7 @@ Besides 'below', the other options are:
 ````xml
 <rtvals>
     <real name="temp">  <!-- Without metadata -->
-        <cmd>dv:update,temp,$+5</cmd> <!-- Endlessly increase temp with 5 -->
+        <cmd>rv:update,temp,$+5</cmd> <!-- Endlessly increase temp with 5 -->
     </real>
 </rtvals>
 ````
@@ -1306,7 +1306,7 @@ To get back to the (much) earlier mentioned generic replacement for database wri
         
         <rtvals>
             <real id="indoortemp">
-                <cmd>dv:update,offsettemp,$+5</cmd>
+                <cmd>rv:update,offsettemp,$+5</cmd>
             </real>
             <real id="offsettemp">
                 <cmd>dbm:store,tempdb,temptable</cmd> <!-- Ask the database to fetch the data and write insert -->
@@ -1325,7 +1325,7 @@ So this will cause:
 2. The data is put in a datagram with label, double:indoortemp
 3. indoortemp will be asked to update 
 4. indoortemp checks for 'changed' cmds, but finds none, so updates the current value
-5. indoortemp triggers the 'always' cmds, this causes the cmd 'dv:update,offsettemp,$+5' to be run
+5. indoortemp triggers the 'always' cmds, this causes the cmd 'rv:update,offsettemp,$+5' to be run
 6. offsettemp updates to the new version and runs 'dbm:store,tempdb,temptable'
 7. The databasemanager asks tempdb to run an insert query on temptable based on current values
 
@@ -1735,7 +1735,7 @@ So the three states are idle,active,broken.
 
 Next up is processing it, add a datapath with the id proc that has:
 * editor node to alter the received states to numbers, and : to , for easier generic use
-* generic to write those numbers to doublevals
+* generic to write those numbers to realvals
   * 2x integer (pump_state and pump_cooler)
   * 2x real (pump_temp,pump_ambient)
 
