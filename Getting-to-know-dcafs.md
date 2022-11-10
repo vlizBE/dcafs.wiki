@@ -9,8 +9,9 @@ The dummy sensor is in fact just dcafs running a purpose made settings.xml and s
 Nothing in the source code has been altered to make it possible, so it should be independent of the version used (unless because of new bugs).   
 How the dummy works will be explained on this page (somewhere). The only thing that matters for now is that it is running a TCP server on port 4000.
 
->Note: This guide assumes [Java](https://adoptium.net/) (at least 11, install the latest LTS version) and a telnet client (such as [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html)) have been installed already.
-
+>Note: This guide assumes [Java](https://adoptium.net/) (at least 17, install the latest LTS version) and a telnet client (such as [PuTTY](https://www.chiark.greenend.org.uk/~sgtatham/putty/latest.html)) have been installed already.
+Dcafs doesn't have a GUI and uses a telnet server for interaction instead.
+ 
 To start off with a glossary:
 
 * `stream`: tcp/udp/serial connection that can receive/transmit data
@@ -41,6 +42,7 @@ from the diceroller zip file. Open the regular `settings.xml` with an editor whi
 ## Interacting with Regular
 
 Connect to the 'regular' dcafs telnet. To do this, open PuTTY, select telnet as the protocol, use `localhost` as the ip and port `23` (be certain to change the connection type to telnet as the default is SSH).
+Localhost means that dcafs is running on your PC/laptop 'locally'.
 
 As a first step type `help`, which would result in the screen below:
 [[images/helpCmd.jpg]]
@@ -116,6 +118,8 @@ What we did so far (starting up dcafs and connecting to a stream) generated a `s
 ```
 Everything in a stream node of the `settings.xml` file (except the ID) can be altered while running and will be applied 
 without restart. To reload a stream after changing something in the `streams` node use `ss:reload,id` or in our case `ss:reload,dice`.
+
+>**Note:** To connect to other datasources, the command`ss:?` shows a list of the other options. 
 
 ### 2. Look at the received data
 
