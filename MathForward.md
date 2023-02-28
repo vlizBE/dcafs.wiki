@@ -128,11 +128,11 @@ Or if you want to save the result of the op in such double, this can be done lik
 ````
 Or
 ````xml
-<math id="degrees">i2,{d:latitude}=(i2-i2%100) + (i2%100)/60</math>
+<math id="degrees">i2,{r:latitude}=(i2-i2%100) + (i2%100)/60</math>
 ````
 If you don't care about i2 in the following steps, it can be omitted
 ````xml
-<math id="degrees">{d:latitude}=(i2-i2%100) + (i2%100)/60</math>
+<math id="degrees">{r:latitude}=(i2-i2%100) + (i2%100)/60</math>
 ````
 
 Flags can also be referenced, using {f:flagid} but NOT on the left side of the =. On the right these will be replaced
@@ -158,19 +158,10 @@ Another main attribute is label. This does the same as the label of a stream (se
 ````
 
 **Scale**
-
-The standard type of operation is 'complex', this is the default type meaning it can be omitted. 
+This attribute allows to have the result of an operation scaled to a certain amount of digits.
 ```xml
-<op type="complex">i2=(i2-i2%100) + (i2%100)/60</op> <!-- latitude -->
+<op scale="3">i2=(i2-i2%100) + (i2%100)/60</op><!-- latitude 51.7077183 becomes 51.708-->
 ``` 
-Another type is 'scale', as the name implies this scales an element to the given amount of digits according to the rounding rule 'half up'.
-```xml
-<op type="scale" index="3">3</op> <!-- latitude 51.7077183 becomes 51.708-->
-``` 
-It's also possible to scale the result of an op.
-````xml
-<op scale="3">i2=(i2-i2%100) + (i2%100)/60</op> <!-- latitude 51.7077183 becomes 51.708-->
-````
 
 #### Cmd
 
