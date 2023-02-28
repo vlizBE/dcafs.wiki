@@ -12,6 +12,70 @@ Starting from 0.10.0 I'll list new note-worthy functionality that has been added
 integrate it in the getting to know etc. Pretty much a 'if you don't read the changelog, you should at least now about 
 this'.
 
+### 1.0.8
+- (Re)loading Taskmanager scripts now gives feedback in the telnet interface instead of only the logs.
+- Now possible to use `CTRL+s` in telnet to send something without eol, mainly usefull to interact
+with a sensor CLI. Related is that `\e` is replaced with \x1B or ESC.
+
+### 1.0.7
+- Added the optional node 'store' to a stream, this allows for processing inside the acquire thread.
+  This is as an alternative to the real/int/text label and some of the generic uses.
+````xml
+    <!-- Example -->
+    <!-- Before -->
+    <stream id="sbe38" type="tcp">
+      <address>localhost:4001</address>
+      <label>generic:sbe38</label>
+    </stream>
+    <rtvals>
+        <group id="sbe38">
+            <real name="temp" unit="°C"/> 
+        </group>
+    </rtvals>
+    <generics>
+      <generic id="sbe38" group="sbe38" delimiter=":">
+          <real index="1">temp</real>
+      </generic>
+    </generics>
+    <!-- Now -->
+    <stream id="sbe38" type="tcp">
+      <address>localhost:4001</address>
+      <store delimiter=":"> <!-- Take the group id from the stream id, delimiter is : -->
+        <ignore/> <!-- ignore the first element of the split, can be repeated -->
+        <real id="temp" unit="°C"/> <!-- second element is a real -->
+        <!-- don't care about any other elements -->
+      </store>
+    </stream>
+    <!-- or -->
+  <stream id="sbe38" type="tcp">
+    <setup>
+        <address>localhost:4001</address>  
+    </setup>
+    <store delimiter=":"> <!-- Take the group id from the stream id, delimiter is : -->
+      <real index="1" id="temp" unit="°C"/> <!-- second element is a real, starts at 0 -->
+    </store>
+  </stream>
+````
+- Now possible to add path node to a stream node, do note, this is checked when reading paths *not* when reading streams (for now)
+````xml
+    <stream id="test" type="tcp">
+      <eol>crlf</eol>
+      <address>localhost:4001</address>
+      <!-- Option one -->
+      <path>paths/rtk.xml</path>
+      <!-- Option two -->
+      <path import="paths/rtk.xml"/>
+    </stream>
+````
+### 1.0.6
+- Added listreplace to allow to replace a digit at a certain position with another value.
+````xml
+<editor type="listreplace" index="1" delimiter="," first="1">cat,dog,horse</editor>
+        <!-- index is the position of the value in the input after split on delimiter
+             first means that the first element of the list corresponds to that number, default is 0
+             So if the input was 'cow,chicken,3,goat' this will become 'cow,chicken,horse,goat' because horse is third
+         -->
+````
 ### 1.0.0 - 1.0.5
 * Bugfix, general cleanup releases
 
