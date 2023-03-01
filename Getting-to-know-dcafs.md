@@ -1,6 +1,6 @@
 ## Introduction
 
-**Document is being revised to fit 1.0.0, up till B has been updated.**
+**Document is being revised to fit 1.0.9.**
 
 The purpose of this (probably in the end very long) page is to slowly introduce the different components in dcafs and how to use them.
 The basis will be interacting with a dummy sensor that simulates rolling a d20 (a 20 sided die). This sensor wil be simulated by another instance of dcafs running on the same system. Do note that practicality isn't the mean concern, showing what is (or isn't) possible is.  
@@ -26,7 +26,7 @@ And some important commands:
 * To shut down the instance of dcafs, `sd:reason` fe. `sd:updating to new version`
 
 ## Setup & startup
-1. Download the latest (pre)release version of dcafs from the [dcafs releases page](https://github.com/vlizBE/dcafs/releases). Pick the zip file that contains all files.
+1. Download the latest release version of dcafs from the [dcafs releases page](https://github.com/vlizBE/dcafs/releases). Pick the zip file that contains all files.
 2. Extract it to a working folder, make a second copy of it and rename that one to dummy. Keep the original.
 3. Download the [Diceroller](examples/Diceroller.zip) package
 4. Extract the content into the dummy folder (fe. settings.xml should be on the same level as the .jar)
@@ -124,7 +124,7 @@ without restart. To reload a stream after changing something in the `streams` no
 ### 2. Look at the received data
 
 To see the data as it's coming in, use the `raw:streamid` command, so `raw:dice`.  
->**Note:** You don't need to type the full id, just make sure it atleast 'starts with' and is the only option.
+>**Note:** You don't need to type the full id, just make sure it at least 'starts with' and is the only option.
 > So `raw:dic` would have worked  or even `raw:d`. Because no other stream id's start with dic or d.
 
 Result could be (highly unlikely, because its random):

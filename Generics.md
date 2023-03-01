@@ -17,37 +17,28 @@ The above is the minimum...
 
 ### Possible attributes for the generic node
 * id -> the reference to this generic, used as the label eg. label="generic:id" or multiple label="generic:id1,id2"
-* dbid -> one or more id's from databases (except InfluxDB) , multiple are allowed if the table is identical
-* table -> the id of the table this generic will write to
+* db -> one or more id's from databases (except InfluxDB) , multiple are allowed if the table is identical
+* group -> the group the defined rtvals belong to unless specified otherwise 
 * influx -> id of the influx db to write to
 * delimiter -> the characters used to split the received data
-* startswith -> only data starting with this will be processed
 
-For example, a meteo sensor outputs two distinct NMEA data lines. One contains the environmentals and the other wind info.
-We want both in the same datatable and know that WIXDR is always received first.
-
+For example, a meteo sensor outputs temperature,humidity and pressure in the wixdr nmea string.
 ```xml
 <generics>	
-  <generic id="meteo" delimiter="," table="aws" startswith="$WIXDR">			
+  <generic id="meteo" delimiter="," group="aws" db="sensors:aws">			
     <real index="2">temperature</real>
     <integer index="6">humidity</integer> <!-- low accuracy humidity in percentage -->
-    <real index="10">pressure</real>			
-  </generic>
-  <generic id="wind" delimiter="," dbid="sensors" table="aws" startswith="$WIMWV">			
-    <real index="1">winddirection</real>
-    <real index="3">windspeed</real>
+    <real group="pressures" index="10">pressure</real>
   </generic>
 </generics>
 ```
-To use both, the label needs to be generic:meteo,wind
+To use it, the label needs to be generic:meteo
 
 This tells Dcafs:
-* Check if the data starts with $WIXDR if so, use that generic.
-    * Store the received data in the realtimevalues hashmap using aws_temperature etc
-    * Do note write to the database (dbwrite="no"), just use the table info
-* Check if the data starts with $WIMWV if so, use that generic.
-    * Store the received data in the realtimevalues hashmap using aws_winddirection etc
-    * Write in the table aws of the database with id sensors
+  * Create rtvals according to the given items, with default group id being 'aws'
+    * The real 'pressure' uses the 'pressures' group instead of the default 'aws' 
+  * Where to find the values after splitting on ',' and store these in the given rtvals
+  * Write to the table 'aws' in the database with id 'sensors'
 
 ### Other tags
 
