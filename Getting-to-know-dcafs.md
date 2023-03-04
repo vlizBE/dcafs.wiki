@@ -1,6 +1,6 @@
 ## Introduction
 
-**Document is being revised to fit 1.0.9.**
+**Document is being revised to fit 1.1.0.**
 
 The purpose of this (probably in the end very long) page is to slowly introduce the different components in dcafs and how to use them.
 The basis will be interacting with a dummy sensor that simulates rolling a d20 (a 20 sided die). This sensor wil be simulated by another instance of dcafs running on the same system. Do note that practicality isn't the mean concern, showing what is (or isn't) possible is.  
@@ -17,7 +17,6 @@ To start off with a glossary:
 * `stream`: tcp/udp/serial connection that can receive/transmit data
 * `source`: any possible source of (processed) data
 * `command`: a readable instruction that can affect any part of the program, always abbreviated to cmd
-* `label`: a designation used by a worker thread to determine how to process the data. Example: label 'system' means the data is a command
 * `forward`: an object that receives data from a source, does something with it and then gives it to a writable
 
 And some important commands:
@@ -62,21 +61,21 @@ and I'll look into it.
 ### 1. Connect to a datasource  
 The datasource (our dummy simulating a d20 dice) is a TCP server. Typing `ss:?` in the telnet session will give a lot 
 of information, but the only line interesting now is:  
-`ss:addtcp,id,ip:port,label` which connects to a tcp server.  
+`ss:addtcp,id,ip:port` which connects to a tcp server.  
 
-For this example this becomes `ss:addtcp,dice,localhost:4000` (the label is optional).  
+For this example this becomes `ss:addtcp,dice,localhost:4000`.  
 You should see _Connected to dice, use `raw:dice` to see incoming data._ as the reply.
-Hit `enter` to stop (sometimes two are needed).  
+If you try that, hit `enter` to stop it.  
 
 Use `st` to see the current state of dcafs. This will give you a lot of info including a section about streams which 
 should look like this:
 
 >Streams  
->TCP [dice|void] localhost/127.0.0.1:4000        870ms [-1s]  
+>TCP [dice] localhost/127.0.0.1:4000        870ms [-1s]  
 
 To explain the whole line:
 * TCP : It's a TCP connection
-* [dice|void] : The ID is 'dice', and the label is 'void'
+* [dice] : The ID is 'dice'
 * localhost/127.0.0.1:4000 : The hostname is localhost, IP is 127.0.0.1, and we connected to port 4000
 * 870ms : Received last data 870ms ago
 * [-1s] : The stream is never considered idle, the term used for this period is ttl or 'Time to live'
@@ -93,7 +92,6 @@ Some examples:
 (as well as 1m10s, 1h etc.)
 * `ss:alter,dice,eol:cr` would change the eol (end-of-line) character(s) to carriage return (\xD would also be accepted)
 from the default crlf (or \xD\xA)
-* `ss:alter,dice,label:newlabel` would change the label of the stream to 'newlabel'. Note that the label is not the same as the streamid.
 > **Note:** If you try them, this will change the settings you'll see below. 
 > Make sure to correct the settings file to match the one below before proceeding any further.
 
@@ -117,8 +115,8 @@ What we did so far (starting up dcafs and connecting to a stream) generated a `s
 </dcafs>
 ```
 Everything in a stream node of the `settings.xml` file (except the ID) can be altered while running and will be applied 
-without restart. To reload a stream after changing something in the `streams` node use `ss:reload,id` or in our case `ss:reload,dice`.
-
+without restart. To reload a stream after changing something in the `streams` node use `ss:reload,id` or in our case `ss:reload,dice`.  
+Or all at once with `ss:reload`.
 >**Note:** To connect to other datasources, the command`ss:?` shows a list of the other options. 
 
 ### 2. Look at the received data
@@ -142,67 +140,55 @@ To stop this constant stream of data, send an empty command (press enter).
 ### 3. Store the last value in memory
 
 For now, the only thing done is storing the data from the dummy sensor in the log file, that's it.  
-To actually keep the last value in memory there are two options. For now, we'll stick to the easiest one: **Generics**.
+To actually keep the last value in memory there are multiple options. For now, we'll stick to the easiest one, 'store'.
 
-Generics will split the data according to the given delimiter (so split the fields) and create an array of objects. The program needs to 
-know what those objects (the fields in the original message) are, we will specify that in the `format`.
+Store is a node inside stream that defines how the data received can be split into usable data.
+The program needs to know what those objects (the fields in the original message) are.
 
-> **Note**: The generic we will declare will need to be assigned to a stream afterwards to actually do something. So first we declare the generic, then we declare where to use it.
-
-For a full list of all the related commands use `gens:?`, we will use `gens:addgen,id,group,format(s),delimiter` to interpret our input.  
-
-So, for the command we need an id, group and the format. 
-* Let's take 'dice_gen' as id
-* Group is to which group the values will belong, we can leave this empty for now
+So, to build the store,we need to analyse the format of the data.
 * Given that the data looks like 'd20:xx' in which:
   * `d20` is the prefix 
   * `:` is the delimiter
   * `xx` is the possible roll result (1-20)
-  * we want to tell the generic to use the integer at index 1 (index 0 is `d20` which we don't need). The format will be **i1rolled**
-    * the result is an **i**nteger and it's on index 1 after splitting on : => i(nteger)
-    * Then `rolled` will be the id of the integer
 
+The data needs to be split on ':' and then the second element (but counting from 0) is the integer we want. 
 
-> Note: If our stream would have multiple fields, then we could define this as (note the commas): i1rolled,i2other,i5missing etc.
-
-So let's use the command `gens:add,dice_gen,,i1rollet,:` (typo is on purpose) and this results in the following node 
-added to our settings.xml.  
+So according to `store:?` the command to add an integer is `store:id,addint,name<,index>`.  
+Filling that in according to the earlier info: `store:dice,addint,rolled,1`
+ * dice is the id of the stream
+ * addint because we add an integer
+ * rolled is the name given to that integer
+ * 1 is the index (because the first index is 0)
+ 
+When this command is executed, the stream node is altered to this.  
 ```xml
-  <generics>
-    <generic delimiter=":" group="" id="dice_gen">
-      <int index="1">rollet</int>
-    </generic>
-  </generics>
+<stream id="dice" type="tcp">
+    <eol>crlf</eol>
+    <address>localhost:4000</address>
+    <store delimiter=",">
+        <int id="rolled" index="1" unit=""/> <!-- unit isn't used for now -->
+    </store>
+</stream>
 ```
+But the delimiter is still the defaul ',' and needs to be ':'.  
+Again, `store:?` the command to alter the delimiter is `store:id,delim,new delimiter`.  
+This becomes `store:dice,delim,:`.
 
-There's a typo in the name, this can be fixed with the alter cmd `gens:alter,dice_gen,attribute:value`.  
-So this would be `gens:alter,dice_gen,names:rolled`, in which the attribute is names (all the other ones do match the xml 
-attributes). No position information seems to be given in the command, this is because it happens to be the first 
-name.  
+Once the store is ready, reload it `ss:reloadstore,dice` to make the changes active.
 
-If only the second needs to be altered this would be `names:.,rolled` in which the dot means that one is skipped.  
-So this could become something like: `names:first,.,third,.,.,sixth`. Even if seventh exist, the dot can be omitted because 
-it got all the info needed to do the alteration.
-Finally, `alter` will automatically trigger a reload.
+To see if it actually worked, look at the values in memory with `rtvals` (short for 'realtimevalues').  
+````
+Status at 2023-03-04 00:35:39  
 
-Other attr options are: `id`, `db`, `delimiter`, `group`.
-  
-Next check if this was all properly applied with `gens:list`
->Generics:  
-> dice_gen has delimiter ':', used 0 times  
-> /> At [1] get an INTEGER called rolled in default group
+Group: dice  
+   rolled : 20  
+````
 
-Streams are processed based on their label, so now we'd like to use the generic to process the stream we defined earlier.  
-The earlier mentioned `ss:alter,dice,label:newlabel` command does this as we will add the generic as part of the streams label.
-The new label for the stream is `generic:dice_gen` so the command becomes `ss:alter,dice,label:generic:dice_gen`.
+* To know where the value comes from, it's added to a group with the name of the stream.
+  * By default the id of the stream is used as group id. We'll change this later. 
+* If we had filled in a `unit` earlier, this would have been appended to the 20
 
-You could check this with `st` to see the stream configuration or go straight to the values with `rtvals` (short for 
-'realtimevalues').  
-> Default group  
-> Integers  
->   rolled : 4  
-
-**Extra:** you can get updates on specific rtvals using `valtype:id` so in this case `int:rolled` or `integer:rolled`.  
+**Extra:** you can get updates on specific rtvals using `valtype:id` so in this case `int:dice_rolled` or `integer:dice_rolled`.  
 Once again, press return to cancel the request for updates. other options are double/real or text.
 
 Another option is`rtvals:name,rolled` which list those with the name rolled (once instead of streaming).   
@@ -265,22 +251,26 @@ And `st` (for status) also got updated:
 So now there's a database ready (go ahead and open the sqlite db in a viewer).
 It is, however, still empty as no data gets written to it... yet.
 
-In order to actually get data in it, the generic must know about where the data needs to go to.  
-With `gens:alter,genid,attribute:value` which becomes `gens:alter,dice_gen,db:diceresults:d20s`.   
-Note that the group still needs to be filled in to match the default rtval `gens:alter,dice_gen,group:d20s`.  
+In order to actually get data in it, the store must know about where the data needs to go to.  
+With `store:id,db,dbid:table` which becomes `store:dice,db,diceresults:d20s`.   
+Note that the group still needs to be filled in to match the default rtval `store:dice,group,d20s`. If the name of the
+table was the same as the id of the stream, this could have been left as default.  
+
 The result:
 ```xml
-    <generic delimiter=":" id="dice_gen" db="diceresults:d20s" group="d20s"/>
+    <store db="diceresults:d20s"  delimiter=":" group="d20s">
+        <int id="rolled" index="1" unit=""/>
+    </store>
     <!-- db can contain multiple id's separated with "," but the table structure must match between databases.
                As such, it's easy to have a sqlite database as backup for a server without any additional code -->
 ```
-Not sure if this is going to explain it or make it harder to understand.  
-The db attribute doesn't mean that the generic is the one writing to the database.  
-If you check `dbm:?`, under the title 'Working with tables' there's `dbm:store,dbid,tableid`.  
-So what the generic does is execute that cmd with the data from the attribute. In other words, there doesn't 
-have to be any relationship between the generic and the table(s).
+To make this active `ss:reloadstore,dice`.
 
-> Note: db="diceresults:d20s" can be written like db="d20s" if there's only one database.
+Not sure if this is going to explain it or make it harder to understand.  
+The db attribute doesn't mean that the store is the one writing to the database.  
+If you check `dbm:?`, under the title 'Working with tables' there's `dbm:store,dbid,tableid`.  
+So what the store does is execute that cmd with the data from the attribute. In other words, there doesn't 
+have to be any relationship between the store and the table(s).
 
 To check if something is actually happening, check `st` again, you'll see that it's no longer 0/30 (NC) and the 
 sqlite is slowly getting bigger.
@@ -288,14 +278,11 @@ sqlite is slowly getting bigger.
 Something else changed in the background, try `rtvals` again. 
 > Group: d20s  
 >    rolled : 4
->   
-> Default group  
-> Integers  
->    rolled : 17
 
-Here the earlier seen rtval has returned. In order for the table to make the query, these must match.  
-Generics take this in account and that's why it will always append group in front of the name.  
-Do note that the rtval can be changed, but that will be used in the next chapter.
+Now the group matches the tablename. 
+> **Note:** In this case we altered the group of the store to match what the database setup expects. It's also possible to alter  
+> the database setup instead. But that will be shown later.
+
 
 ### 5. What if...
 
@@ -353,36 +340,14 @@ Which in turn fills in the xml.
 ````
 All the rest is the same as the SQLite. (meaning adding the table and using the generic with the new db attribute)
 
-#### Got a table and want the generic?
-
-Sure, that's possible and might actually be easier in some cases.
-It's explained the other way around because that explains the workings better (I think).
-
-Suggest you have the database up and running, and the table d20s defined.
-The command for it  `gens:fromtable,dbid,tablename,gen_id(,delimiter)` delimiter is optional and by default ','.  
-So in this case this would be `gens:fromtable,diceresults,d20s,dice_gen,:`
-
-This results in :
-````xml
-  <generics>
-    <generic db="diceresults:d20s" delimiter=":" group="d20s" id="dice_gen" >
-        <integer index="0">rolled</integer>
-    </generic>
-</generics>
-````
-Advantage is that you can't miss with the names, but still need to alter the indexes.
-> Note: The utcnow column was skipped because it's auto-filled.
-
 ### 6. Summary
 This should serve as a broad, toplevel overview of what happens and what goes where or has which function.
 
 * Create a `stream`. The ID will be what you use to refer to it afterwards.
   * Some references that can be altered: `ttl`, `eol`, `label` (label will define what happens with the data, how it is processed. See below.)
-* A `generic` will process the data by splitting it at the delimiter.
+* A `store` will process the data by splitting it at the delimiter.
   * Each "field" that results from the split can be given a name and type (int, text ...) 
-  * One of the attributes of a `generic` is the group. This allows you to group incoming data (shown using `rtvals`), but also the table in which the resulting data is stored (if using a database).
-* To add a `generic` named `gendice` to process a stream `dice`, change the label to `generic:gendice` (so `ss:alter,dice,label:generic:gendice`)
-* This will create a rtvals
+  * One of the attributes of a `store` is the group. This allows you to group incoming data (shown using `rtvals`), but also the table in which the resulting data is stored (if using a database).
 
 ## B. Altering the raw data (=forwards)
 
