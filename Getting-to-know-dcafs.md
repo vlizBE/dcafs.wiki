@@ -114,6 +114,15 @@ What we did so far (starting up dcafs and connecting to a stream) generated a `s
   </streams>
 </dcafs>
 ```
+Some basic information about xml to start:
+* Anything starting with <word> and closing with </word>, is called a node.
+  * The first such node is called the rootnode, so <dcafs> ... </dcafs>
+  * A node inside another node is called a childnode, so settings is a childnode of dcafs and so on
+* A node can have content, so like eol has crlf as content
+  * A node without content and without childnodes can be closed with just a / like, so like telnet
+    * This is not mandatory, just makes it a bit shorter 
+* A node can have attributes, the telnet node has port and title as attributes
+
 Everything in a stream node of the `settings.xml` file (except the ID) can be altered while running and will be applied 
 without restart. To reload a stream after changing something in the `streams` node use `ss:reload,id` or in our case `ss:reload,dice`.  
 Or all at once with `ss:reload`.
@@ -139,13 +148,19 @@ To stop this constant stream of data, send an empty command (press enter).
 
 ### 3. Store the last value in memory
 
-For now, the only thing done is storing the data from the dummy sensor in the log file, that's it.  
+For now, the only thing done is storing the data from the dummy sensor in the raw data log file, that's it.  
 To actually keep the last value in memory there are multiple options. For now, we'll stick to the easiest one, 'store'.
 
-Store is a node inside stream that defines how the data received can be split into usable data.
-The program needs to know what those objects (the fields in the original message) are.
+Values in memory are referred to as 'rtvals', which stands for realtimevalues.    
+Some basic info about rtvals:
+ * There are currently four types: real,int,text and flag
+ * Each rtval belongs to a group and has a name, the id of the rtval is group_name
+   * A name can be repeated inside a group if the type is different, but it's better not to. 
 
-So, to build the store,we need to analyse the format of the data.
+One way to create and set those values is called 'store', the name is from the optional node inside a stream.  
+Store splits incoming data and assigns the values to the predefined rtvals.
+
+So, to define the store,we need to analyse the format of the data.
 * Given that the data looks like 'd20:xx' in which:
   * `d20` is the prefix 
   * `:` is the delimiter
@@ -153,43 +168,46 @@ So, to build the store,we need to analyse the format of the data.
 
 The data needs to be split on ':' and then the second element (but counting from 0) is the integer we want. 
 
-So according to `store:?` the command to add an integer is `store:id,addint,name<,index>`.  
-Filling that in according to the earlier info: `store:dice,addint,rolled,1`
- * dice is the id of the stream
- * addint because we add an integer
- * rolled is the name given to that integer
- * 1 is the index (because the first index is 0)
- 
-When this command is executed, the stream node is altered to this.  
+An overview of all the commands available for store is given with the `store:?` command.  
+Easiest is to open a second instance to display the result of that command.
+
+Because all the commands start with the same `store:streamid,` we'll let the interface prepend this with `store:dice,!!`.  
+This tells dcafs that all the following things we'll send need to have everything in front of the '!!' appended.
+
+> Note: This can be cancelled by sending just !!
+
+Now defining the store:
+ * First we'll set the delimiter to ':' with `delimiter,:`
+   * The default delimiter is ',', so if that was the case setting it can be skipped 
+ * Next up is adding an integer `store:streamid,addint,id<,index>`
+   * which we'll call 'rolled' and it's at index 1 so this becomes `addint,rolled,1`
+
+Now that the store is defined, use `!!` to remove the prepending.
+
+The result of those commands can be seen in the settings.xml.  
 ```xml
 <stream id="dice" type="tcp">
     <eol>crlf</eol>
     <address>localhost:4000</address>
-    <store delimiter=",">
-        <int id="rolled" index="1" unit=""/> <!-- unit isn't used for now -->
+    <store delimiter=":">
+        <int name="rolled" index="1" unit=""/> <!-- unit isn't used for now -->
     </store>
 </stream>
 ```
-But the delimiter is still the defaul ',' and needs to be ':'.  
-Again, `store:?` the command to alter the delimiter is `store:id,delim,new delimiter`.  
-This becomes `store:dice,delim,:`.
+Everytime a store command is issued, dcafs applies those changes.
 
-Once the store is ready, reload it `ss:reloadstore,dice` to make the changes active.
-
-To see if it actually worked, look at the values in memory with `rtvals` (short for 'realtimevalues').  
+To see if it actually worked, look at the values in memory with `rtvals`.  
 ````
 Status at 2023-03-04 00:35:39  
 
 Group: dice  
    rolled : 20  
 ````
-
-* To know where the value comes from, it's added to a group with the name of the stream.
-  * By default the id of the stream is used as group id. We'll change this later. 
+* Because a group wasn't specified, the id of the stream is used.
 * If we had filled in a `unit` earlier, this would have been appended to the 20
 
-**Extra:** you can get updates on specific rtvals using `valtype:id` so in this case `int:dice_rolled` or `integer:dice_rolled`.  
-Once again, press return to cancel the request for updates. other options are double/real or text.
+**Extra:** you can get updates on specific rtvals using `type:id` so in this case `int:dice_rolled` or `integer:dice_rolled`.  
+Once again, press return to cancel the request for updates.
 
 Another option is`rtvals:name,rolled` which list those with the name rolled (once instead of streaming).   
 Or if not so certain on the name `rtvals:name,rol*` or actually using regex `rtvals:name,rol.*` 
@@ -199,7 +217,7 @@ Or if not so certain on the name `rtvals:name,rol*` or actually using regex `rtv
 
 The code doesn't differ much between SQLite or a database server, so we'll go with SQLite.  
 For a full list of database related commands, use `dbm:?`
-The one we are interested in now is `dbm:addsqlite,id(,filename)`, filename is optional, and the default is  id.sqlite 
+The one we are interested in now is `dbm:addsqlite,id(,filename)`, filename is optional, and the default is id.sqlite 
 inside the db subfolder.  
 So `dbm:addsqlite,diceresults`  
 >Created SQLite at db\diceresults.sqlite and wrote to settings.xml  
@@ -219,26 +237,39 @@ And indeed in the settings.xml the following section has been added (comments he
 Next the database needs a table to store the results `dbm:addtable,id,tablename(,format)`
 There are two options to do this, but we'll just show the shortest:  
 
-- Create the table with:`dbm:addtable,diceresults,d20s` like before but without ti
-- Add the first column with: `dbm:addcol,d20s,utc:timestamp`
+- Create the table with:`dbm:addtable,diceresults,dice`
+- Add the first column with: `dbm:addcol,dice,utc:timestamp`
   - addcol - short for add column
-  - d20s - refers to the table, could also be diceresults:d20s but given that there's only one d20s this can be omitted
+  - dice - refers to the table, could also be diceresults:dice but given that there's only one dice this can be omitted
   - utc:timestamp - utc is short for columntype 'utcnow' and the name is timestamp (utcnow is auto-filled)
-- Add the second column with: `dbm:addcol,d20s,i:rolled`
+- Add the second column with: `dbm:addcol,dice,i:rolled`
   - All the same except it's i for integer (there's also t/text,r/real,ldt=localdt now,dt=datetime) 
-> Note: `dbm:addcolumn,diceresults:d20s,integer:rolled` would have the same result
+> Note: `dbm:addcolumn,diceresults:dice,integer:rolled` would have the same result
+
+This will have altered the sqlite node accordingly:
+````xml
+<sqlite id="diceresults" path="C:\local_home\GIT\dcafs\db\diceresults.sqlite">
+  <flush age="30s" batchsize="30"/>
+  <idleclose>-1</idleclose>
+  <table name="dice">
+    <utcnow>timestamp</utcnow>
+    <integer>rolled</integer>
+  </table>
+</sqlite>
+````
 
 To apply this `dbm:reload,diceresults`, this will generate the table in the database.  
 
 To check if it actually worked: `dbm:tables,diceresults`  
 >Info about diceresults  
-> Table 'd20s'  
->\> timestamp TEXT (rtval=d20s_timestamp)  
->\> rolled INTEGER (rtval=d20s_rolled)  
-
+> Table 'dice'  
+>\> timestamp TEXT (rtval=dice_timestamp)  
+>\> rolled INTEGER (rtval=dice_rolled)  
 
 A column has a name and a rtval, the name is how it's called in the database while the rtval is the corresponding
 rtval in dcafs. The default rtval is `tablename_columnname`.  
+
+Given that the earlier created rtval belongs to the group dice, this is the one that will be used.
 
 Do note that the columntype of timestamp is TEXT. This is because sqlite doesn't have an equivalent and TEXT is 
 the recommended columntype for datetime.
@@ -252,41 +283,74 @@ So now there's a database ready (go ahead and open the sqlite db in a viewer).
 It is, however, still empty as no data gets written to it... yet.
 
 In order to actually get data in it, the store must know about where the data needs to go to.  
-With `store:id,db,dbid:table` which becomes `store:dice,db,diceresults:d20s`.   
-Note that the group still needs to be filled in to match the default rtval `store:dice,group,d20s`. If the name of the
-table was the same as the id of the stream, this could have been left as default.  
+With `store:id,db,dbid:table` which becomes `store:dice,db,diceresults:dice`.   
 
 The result:
 ```xml
-    <store db="diceresults:d20s"  delimiter=":" group="d20s">
+    <store db="diceresults:dice"  delimiter=":" group="d20s">
         <int id="rolled" index="1" unit=""/>
     </store>
     <!-- db can contain multiple id's separated with "," but the table structure must match between databases.
                As such, it's easy to have a sqlite database as backup for a server without any additional code -->
 ```
-To make this active `ss:reloadstore,dice`.
 
 Not sure if this is going to explain it or make it harder to understand.  
 The db attribute doesn't mean that the store is the one writing to the database.  
 If you check `dbm:?`, under the title 'Working with tables' there's `dbm:store,dbid,tableid`.  
 So what the store does is execute that cmd with the data from the attribute. In other words, there doesn't 
-have to be any relationship between the store and the table(s).
+have to be any link between the store and the table(s).
 
 To check if something is actually happening, check `st` again, you'll see that it's no longer 0/30 (NC) and the 
 sqlite is slowly getting bigger.
 
-Something else changed in the background, try `rtvals` again. 
-> Group: d20s  
->    rolled : 4
-
-Now the group matches the tablename. 
-> **Note:** In this case we altered the group of the store to match what the database setup expects. It's also possible to alter  
-> the database setup instead. But that will be shown later.
-
-
 ### 5. What if...
 
 This section will make small changes to the previous setup, mainly to show small variations and available options. 
+
+#### The name of the table doesn't match the group of the store?
+
+There are two ways to fix this, either change what the table looks for or what the store uses.  
+
+**What the table looks for**  
+
+A lot of attributes are hidden if they contain the default value. Suppose this wasn't the case and the tablename
+was actually 'd20s', then the node would have looked like this
+````xml
+<sqlite id="diceresults" path="db\diceresults.sqlite">
+  <flush age="30s" batchsize="30"/>
+  <idleclose>-1</idleclose>
+  <table name="d20s"> <!-- d20s instead of dice -->
+    <utcnow>timestamp</utcnow>
+    <integer rtval="d20s_rolled">rolled</integer> <!--rtval attribute is shown -->
+  </table>
+</sqlite>
+````
+So the easiest fix is to alter the rtval attribute in the xml to 'dice_rolled', save the file and then do 
+the `dbm:reload,diceresults` command again to apply it.
+
+**What the store uses**
+
+Just like the sqlite node, the store node also hides default attributes.
+````xml
+<store delimiter=":" group="dice">
+    <int name="rolled" index="1" unit=""/>
+</store>
+````
+The general rule is that if an attribute is defined in a node, the childnodes take the same value if it isn't defined.  
+So because int doesn't have a group node, it takes the value from the store node and becomes 'dice'.
+
+Because all the rtval can belong to the other group, just using `store:dice,group,d20s` makes the changes.
+````xml
+<store delimiter=":" group="d20s">
+    <int name="rolled" index="1" unit=""/>
+</store>
+````
+Another option would have been:
+````xml
+<store delimiter=":">
+    <int group="d20s" name="rolled" index="1" unit=""/>
+</store>
+````
 
 #### Periodic SQLite?
 
@@ -304,7 +368,7 @@ To apply it: `dbm:reload,diceresults` (but note that you'll lose the queries in 
         <rollover count="1" unit="month">yyyy_MM</rollover>
         <flush age="30s" batchsize="30"/>
         <idleclose>-1</idleclose>
-        <table name="d20s">
+        <table name="dice">
           <utcnow>timestmap</utcnow> 
           <integer>rolled</integer>  
         </table>
@@ -344,12 +408,12 @@ All the rest is the same as the SQLite. (meaning adding the table and using the 
 This should serve as a broad, toplevel overview of what happens and what goes where or has which function.
 
 * Create a `stream`. The ID will be what you use to refer to it afterwards.
-  * Some references that can be altered: `ttl`, `eol`, `label` (label will define what happens with the data, how it is processed. See below.)
+  * Some references that can be altered: `ttl`, `eol`.
 * A `store` will process the data by splitting it at the delimiter.
   * Each "field" that results from the split can be given a name and type (int, text ...) 
-  * One of the attributes of a `store` is the group. This allows you to group incoming data (shown using `rtvals`), but also the table in which the resulting data is stored (if using a database).
+  * One of the attributes of a `store` is the group. This allows you to group incoming data (shown using `rtvals`).
 
-## B. Altering the raw data (=forwards)
+## B. Altering the raw data (=paths)
 
 Restore the settings.xml to restart from a clean slate. 
 ````xml
@@ -360,55 +424,63 @@ Restore the settings.xml to restart from a clean slate.
     <!-- Settings related to the telnet server -->
     <telnet port="23" title="dcafs"/> <!-- The telnet server is available on port 23 and the title presented is dcafs -->
   </settings>
-  <databases>
-    <sqlite id="diceresults" path="db\diceresults.sqlite">
-      <flush age="30s" batchsize="30"/>
-      <idleclose>-1</idleclose>
-      <table name="d20s">
-        <utcnow>timestamp</utcnow>
-        <integer>rolled</integer>
-      </table>
-    </sqlite>
-  </databases>
   <streams>
     <!-- Defining the various streams that need to be read -->
     <stream id="dice" type="tcp">
-      <address>localhost:4000</address> <!-- In the address, both ipv4 and hostname are accepted IPv6 is wip -->
+        <address>localhost:4000</address>
     </stream>
   </streams>
-<generics>
-    <generic db="diceresults:d20s" delimiter=":" group="d20s" id="dice_gen">
-      <int index="1">rolled</int>
-    </generic>
-</generics>
 </dcafs>
 ````
 
 Then use the `sd` command to shut down dcafs and start a new instance (launch the `.jar`)
 
+### 0. Creating a path
+
+As the name implies, a path defines how the data is processed in dcafs.
+
+There are two options for the path nodes, either inside the settings.xml or in their own file.
+For small projects, inside the settings.xml is fine.
+
+But when working with multiple (longer) paths it's recommended to give each path their own file.
+This also enables easier reuse.
+
+For this example, the path will be added inside the settings.xml.
+Paths have their own cmds, which are given with the `pf:?` cmd (pf=pathforward).
+
+So create an empty path with: `pf:addpath,cheat,raw:dice`.
+* cheat is the id of the path
+* raw:dice is the source of the data
+
+The result is an extra node added:
+````xml
+  <paths>
+    <path delimiter="," id="cheat" src="raw:dice"/>
+  </paths>
+````
+> Just like earlier store, a default delimiter of ',' is assumed.
+
+Now a path can contain different childnodes, these will be shown in order to 'cheat' the dice rolls.
+
 ### 1. FilterForward
 There's very little data to filter... unless you want to cheat! (in a much too obvious way)   
-Start with the command `ff:?` to get more info on the options.  
-So filtering is based on rules, `ff:rules` might contain something to cheat with.  
+Filtering is based on rules, `ff:rules` might contain something to cheat with.  
 Given how the data looks, choices are limited...  
 > minlength : the minimum length the message should be    
 
-Let us use that to claim we never roll below 10, the command to add a filter with a single rule `ff:addshort,id,src,rule:value`.  
-Filled in: `ff:addshort,cheat,raw:dice,minlength:6`  
-The filter will be named 'cheat', will get the data from 'raw:dice' and has the rule of minimum 6 characters.  
-Now use `filter:cheat` to see the result. If you don't see anything, it either doesn't work, or the rolls are really unlucky.  
+Let us use that to claim we never roll below 10, the command to add a filter with a single rule `pf:pathid,addfilter/addf,rule:value`.  
+Filled in: `pf:cheat,addf,minlength:6`  
+  
+Now use `path:cheat` to see the result. If you don't see anything, it either doesn't work, or the rolls are really unlucky.  
 You could open a second telnet session and use `raw:dice` to see the unfiltered data.
-
-> Note: You can also request the data the filter discarded with `filter:!id` so `filter:!cheat` will return the low rolls
-
-To use these values instead of the raw ones: add the label to the filter, so the generic gets the 'filtered' data `ff:alter,cheat,label:generic:dice_gen`.  
 
 Below is what was added to the settings.xml.
 ````xml
-<filters>
-    <!-- Some info on what the cheat filter does -->
-    <filter id="cheat" label="generic:dice_gen" src="raw:dice" type="minlength">6</filter>
-</filters>
+  <paths>
+    <path delimiter="," id="cheat" src="raw:dice">
+        <filter type="minlength">6</filter>
+    </path>
+</paths>
 ````
 
 Now when you check the rtvals or the database, results below 10 shouldn't appear anymore. But in the database, it might
