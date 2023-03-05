@@ -424,6 +424,17 @@ Restore the settings.xml to restart from a clean slate.
     <!-- Settings related to the telnet server -->
     <telnet port="23" title="dcafs"/> <!-- The telnet server is available on port 23 and the title presented is dcafs -->
   </settings>
+  <databases>
+     <sqlite id="diceresults" path="db\diceresults.sqlite"> <!-- fe. db\diceresults_2021_05.sqlite -->
+        <rollover count="1" unit="month">yyyy_MM</rollover>
+        <flush age="30s" batchsize="30"/>
+        <idleclose>-1</idleclose>
+        <table name="dice">
+            <utcnow>timestmap</utcnow>
+            <integer>rolled</integer>
+        </table>
+     </sqlite>
+  </databases>
   <streams>
     <!-- Defining the various streams that need to be read -->
     <stream id="dice" type="tcp">
@@ -458,9 +469,13 @@ The result is an extra node added:
     <path delimiter="," id="cheat" src="raw:dice"/>
   </paths>
 ````
-> Just like earlier store, a default delimiter of ',' is assumed.
+For now the path is empty, but 'steps' will be added (or childnodes in the xml). 
+These are the 'steps' the data takes while being processed in the path.  
 
-Now a path can contain different childnodes, these will be shown in order to 'cheat' the dice rolls.
+A path doesn't need a delimiter, but the steps might. That's why a default delimiter can be set
+that will be used by a step if none is specified by it.
+
+Because we'll use the same data as before, the delimiter can be altered to ':': `pf:cheat,delim,:`.
 
 ### 1. FilterForward
 There's very little data to filter... unless you want to cheat! (in a much too obvious way)   
@@ -477,12 +492,25 @@ You could open a second telnet session and use `raw:dice` to see the unfiltered 
 Below is what was added to the settings.xml.
 ````xml
   <paths>
-    <path delimiter="," id="cheat" src="raw:dice">
+    <path delimiter=":" id="cheat" src="raw:dice">
         <filter type="minlength">6</filter>
     </path>
 </paths>
 ````
+To write this to the database, a store node needs to be added. Because it's inside a path, the cmds are different.  
+All the cmds start with `pf:pathid,store,`, using !! again `pf:cheat,store,!!`
+* To add (to) an int to a store: `addint,name<,index>`, so `addint,rolled,1`. 
+    * If a store is the last step in the path, the int will be added to that store
+    * If no store is at the end, a new one will be created for it.  
+* Because a store takes group from the parent id (cheat), alter it `group,dice`
+* Then to set the db reference, `db,diceresults:dice`
+* Next `!!`, to go back to normal entry
 
+````xml
+<store db="diceresults:dice" delimiter=":" group="dice">
+    <int index="1" name="rolled" unit=""/>
+</store>
+````
 Now when you check the rtvals or the database, results below 10 shouldn't appear anymore. But in the database, it might
 be obvious that there are gaps... this could be fixed but that's for another section.
 
@@ -493,50 +521,47 @@ This is a really short intro into FilterForward, check the dedicated wiki page f
 
 ### 2. MathForward
 
-So we managed to cheat, but it's way too easy to spot, so we'll make it harder...
-First we'll add another filter that keeps the ones below 10 `ff:addshort,lowroll,raw:dice,maxlength:5`
-
-Next use the command `mf:?` to get an overview on the MathForward. This component allows applying mathematical formulas
-on any part of the received data. 
-
-We start with `mf:add,id,source<,op>` this becomes `mf:add,improve,filter:lowroll,i1=i1+5`
-This means:
-* The id of the math is 'improve'
-* The src of the data is 'filter:lowroll'
-* The operation applied is i1=i1+5, this will increase the rolled value by 5
-
-> Note: This is i1 instead of i2 because the count starts at 0.
+So we managed to cheat, but it's way too easy to spot, so we'll make it bit harder...
+* Again to use !!, `pf:cheat2,!!`
+  * We'll add another path, so `new,raw:dice`.
+* Then we want a filter that removes values below 10 `addf,maxlength:5`
+* Then add a math operation, `addm,i1=i1+5`
+  * Like earlier with the store, math also splits the data and those i's refer to that (and start at 0)
+  * The operation applied is i1=i1+5, so the number at index 1 will be increased with 5
+  * After this is done, the data is reconstructed fe. d20:5 -> d20:10
+* Then just copy-paste the earlier made store underneath it or...
+  * `pf:cheat2,store,!!` , `addi,rolled,1`, `db,diceresults:dice`
+* Back to normal input with `!!`
 
 Below is how it will look in xml.  
 ````xml
-  <maths>
-    <!-- Some info on what the improve math does -->
-    <math delimiter=";" id="improve" src="filter:lowroll">i1=i1+5</math>
-  </maths>
+  <paths>
+    <path delimiter=":" id="cheat2" src="raw:dice">
+        <filter type="maxlength">5</filter>
+        <math>
+            <op>i1=i1+5</op>
+        </math>
+        <store db="diceresults:dice" delimiter=":" group="dice">
+            <int index="1" name="rolled" unit=""/>
+        </store>
+    </path>
+</paths>
 ````
-This won't work yet because the delimiter still needs to be altered from the default ';', two options:
-1. With a command `mf:alter,improve,delim::` (delimiter:: would also work)
-2. Altering the xml and reloading the math with `mf:reload,improve`
 
-So now if we use `math:improve` and `filter:cheat` you should see an update every second and never a value below 6.
-Just like filter, to make sure our cheats are also stored in the database, alter the label 
-`mf:alter,improve,label:generic:dice_gen`.  
-As a (last) reminder, press enter to stop the rolls from appearing. 
+So now if we use `integer:dice_rolled` we'll see rolled as it's updated. Add `raw:dice` to see the raw that is
+used.
+````
+d20:16
+dice_rolled:16
+d20:1
+dice_rolled:6
+d20:11
+dice_rolled:11
+d20:7
+dice_rolled:12
+````
+As a (last) reminder, press enter to stop the data from appearing. 
 
-Now the final maths node in xml should look like this:
-````xml
-  <maths>
-      <!-- Some info on what the improve math does -->
-      <!-- Short version, if only a single op is done -->
-      <math delimiter=":" id="improve" label="generic:dice_gen" src="filter:lowroll">i1=i1+5</math>
-      
-      <!-- If you want to add more op's, the format changes -->
-      <math delimiter=":" id="improve" label="generic:dice_gen" src="filter:lowroll">
-      <!-- Operations go here, possible types: complex (default) ,scale -->
-        <op>i1=i1+5</op> <!-- the result of the operation is stored at index 1 -->
-      </math>
-  </maths>
- ````
 Some extra info on maths:
 * There's no limit to the amount of op's
 * The op's are executed in order, so if the first one alters index 1 the next one will use the updated value
@@ -553,21 +578,26 @@ This was a really short intro into MathForward, check the dedicated wiki page fo
 
 ### 3. EditorForward
 
-Start of with clearing the maths `mf:clear` (this clears all the math nodes and reloads).
-
 The third forward is capable of altering the data with string operations.  
-There are to many edit options to list here, so use `ef:edits` to get an overview including example xml syntax.  
+There are to many edit options to list here, so use `ef:edits` to get an overview including example xml syntax.
 
 The most commonly used ones:
 - replace - replace one string with another one
 - remove - remove a certain string from the data
 - resplit - reorder the data and alter as needed
 
+
+
 Usage is pretty much the same as filters, this editor will pretend that we actually wanted a d10 instead of a d20 if the
 result was less than 10.
 
-Use `ef:add,swapdice,filter:lowroll` to add a blank editor with id 'swapdice' and src 'filter:lowroll'.  
-So now we want to replace d2 with d1 (so a twenty sided dice became a ten sided), the standard command for adding an edit 
+Start of with altering cheat2 to this.
+````xml
+<path delimiter=":" id="cheat2" src="raw:dice">
+    <filter type="maxlength">5</filter>
+</path>
+````
+ 
 is `ef:add,id,type:values`.  
 To add a replace to the created editor, the order of the needed values can be received with: `ef:addedit,swapdice,replace:?`
 and this will return `ef:addedit,swapdice,replace:what,with` or filled in `ef:addedit,swapdice,replace:d2,d1`.    
