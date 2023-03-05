@@ -46,6 +46,10 @@ Localhost means that dcafs is running on your PC/laptop 'locally'.
 As a first step type `help`, which would result in the screen below:
 [[images/helpCmd.jpg]]
 
+It's often handy to have two instances of the telnet interface open at the same time.  
+To do this, right-click the putty title bar and select 'Duplicate session'.
+This is most commonly done to see 'help/info/updates' in one instance and execute cmds in another. 
+
 For the sake of consistency, we'll follow the 'recommend workflow' from the help.
 
 #### Nothing happens or something goes wrong?
@@ -59,7 +63,7 @@ and I'll look into it.
 ## A. Let's take it slow
 
 ### 1. Connect to a datasource  
-The datasource (our dummy simulating a d20 dice) is a TCP server. Typing `ss:?` in the telnet session will give a lot 
+The datasource (our dummy simulating a d20 dice) is a TCP server. Typing `ss:?` in the (second) telnet session will give a lot 
 of information, but the only line interesting now is:  
 `ss:addtcp,id,ip:port` which connects to a tcp server.  
 
@@ -126,7 +130,7 @@ Some basic information about xml to start:
 Everything in a stream node of the `settings.xml` file (except the ID) can be altered while running and will be applied 
 without restart. To reload a stream after changing something in the `streams` node use `ss:reload,id` or in our case `ss:reload,dice`.  
 Or all at once with `ss:reload`.
->**Note:** To connect to other datasources, the command`ss:?` shows a list of the other options. 
+>**Note:** To connect to other datasources (like serial or modbus), the command `ss:?` shows a list of options. 
 
 ### 2. Look at the received data
 
@@ -477,9 +481,9 @@ that will be used by a step if none is specified by it.
 
 Because we'll use the same data as before, the delimiter can be altered to ':': `pf:cheat,delim,:`.
 
-### 1. FilterForward
+### 1. Filter
 There's very little data to filter... unless you want to cheat! (in a much too obvious way)   
-Filtering is based on rules, `ff:rules` might contain something to cheat with.  
+Filtering is based on rules, the list of options at `help:filter` might contain something to cheat with.  
 Given how the data looks, choices are limited...  
 > minlength : the minimum length the message should be    
 
@@ -519,7 +523,7 @@ be obvious that there are gaps... this could be fixed but that's for another sec
  
 This is a really short intro into FilterForward, check the dedicated wiki page for more.
 
-### 2. MathForward
+### 2. Math
 
 So we managed to cheat, but it's way too easy to spot, so we'll make it bit harder...
 * Again to use !!, `pf:cheat2,!!`
@@ -576,17 +580,15 @@ its random, so we might just be lucky.
 
 This was a really short intro into MathForward, check the dedicated wiki page for more.
 
-### 3. EditorForward
+### 3. Editor
 
 The third forward is capable of altering the data with string operations.  
-There are to many edit options to list here, so use `ef:edits` to get an overview including example xml syntax.
+There are to many edit options to list here, so use `help:editor` to get an overview including example xml syntax.
 
 The most commonly used ones:
 - replace - replace one string with another one
 - remove - remove a certain string from the data
 - resplit - reorder the data and alter as needed
-
-
 
 Usage is pretty much the same as filters, this editor will pretend that we actually wanted a d10 instead of a d20 if the
 result was less than 10.
@@ -598,7 +600,6 @@ Start of with altering cheat2 to this.
 </path>
 ````
  
-is `ef:add,id,type:values`.  
 To add a replace to the created editor, the order of the needed values can be received with: `ef:addedit,swapdice,replace:?`
 and this will return `ef:addedit,swapdice,replace:what,with` or filled in `ef:addedit,swapdice,replace:d2,d1`.    
 Finally, set the label with `ef:alter,swapdice,label:generic:dice_gen`
@@ -614,7 +615,7 @@ Or if you want to reduce it to a single line:
 ````xml
 <editors>
     <!-- Just like math and filter, there's a 'shorter' alternative -->
-    <editor id="swapdice" label="generic:dice_gen" src="filter:lowroll" type="replace" find="d2">d1</editor>
+    <editor type="replace" find="d2">d1</editor>
     <!-- Output: d10:9 -->
 </editors>
 ````
@@ -642,7 +643,6 @@ Then the cmd is `ef:addedit,swapdice,resplit::,i0:1i1`
 * `stream` tcp/udp/serial connection that can receive/transmit data
 * `source` any possible source of (processed) data
 * `command` a readable instruction that can affect any part of the program
-* `label` a designation used by a worker thread to determine how to process the data eg. label system means the data is a command
 * `forward` an object that receives data from a source, does something with it and then gives it to a writable
 
 #### About dataflow
