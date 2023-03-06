@@ -1,6 +1,6 @@
 ## Introduction
 
-**Document is being revised to fit 1.1.0.**
+**Document is being revised to fit 1.1.0, sections A-C done.**
 
 The purpose of this (probably in the end very long) page is to slowly introduce the different components in dcafs and how to use them.
 The basis will be interacting with a dummy sensor that simulates rolling a d20 (a 20 sided die). This sensor wil be simulated by another instance of dcafs running on the same system. Do note that practicality isn't the mean concern, showing what is (or isn't) possible is.  
@@ -739,7 +739,6 @@ It's up to the user to add these or not (if using the defaults).
 <streams>
     <stream id="dice" type="tcp">
         <log>yes</log> <!-- by default, data is written to the raw logs, note that true/yes/1 are the same-->
-        <label>void</label> <!-- by default, no label is active -->
         <ttl>-1</ttl>   <!-- by default, no ttl/idle is active --> 
         <eol>crlf</eol> <!-- default end of line sequence is carriage return + linefeed -->
         <echo>false</echo> <!-- by default, data isn't looped back to the sender, note that false/no/0 are the same -->
@@ -756,7 +755,7 @@ This also means that the evidence of the earlier cheating is present in the log 
 So far we were only on the receiving end from a stream, no talking back yet.  
 Sending data isn't anything special and certainly not 'kicking it up a notch', but the bit afterwards will be...
 
-Send streams (or ss) to get a list of available streams, this will return a list with currently only **S1:dice**  
+Send `streams` (or `ss`) to get a list of available streams, this will return a list with currently only **S1:dice**  
     * `S1:important` to send important to the dice stream  
     * `ss:send,dice,unimportant` to send unimportant to the dice stream
 
@@ -765,6 +764,7 @@ As always, this has a couple of extras...
 * hexadecimal escape characters are allowed, so `S1:hello?` and `S1:hello\x3F` send the same thing
   * alternatively, `S1:\h(0x68,0x65,0x6c,0x6c,0x6f,0x3f,0xd,0xa)` would do the same thing, note that the eol sequence needs to be added manually
 * ending with \0 will signal to dcafs to omit the eol sequence so `S1:hello?\0` won't get crlf appended.
+  * Since 1.0.9, it's also possible to use CTRL+s to omit sending eol sequence 
 * If you plan on transmitting multiple lines, you should start with `S1:!!` from then on, everything send via that
 telnet session will have S1: prepended and thus be transmitted to dice. Sending `!!` ends this.   
   This feature can also be used to repeat a certain command over and over, because then it will just send the prepended part.
@@ -785,7 +785,7 @@ The dicer accepts more commands, to test them out first send `S1:dicer:!!` so th
 
 (send `!!` to go back to normal)
 
-Next up will introduce triggered actions which are also the final nodes for the stream. 
+Next up will introduce triggered actions, which are also the final nodes for the stream. 
 ````xml
 <stream>
     <cmd when="">cmd</cmd>
@@ -794,7 +794,7 @@ Next up will introduce triggered actions which are also the final nodes for the 
 </stream>
 ````
 A stream can have multiple of these cmd/write nodes and there are a couple 'when' options. 
-* For write data:
+* To write data:
   * `hello` to send something upon (re)connecting
   * `wakeup` to send something when the connection is idle
   
