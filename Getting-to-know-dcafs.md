@@ -194,7 +194,7 @@ The result of those commands can be seen in the settings.xml.
     <eol>crlf</eol>
     <address>localhost:4000</address>
     <store delimiter=":">
-        <int name="rolled" index="1" unit=""/> <!-- unit isn't used for now -->
+        <int index="1" unit="">rolled</int> <!-- unit isn't used for now -->
     </store>
 </stream>
 ```
@@ -292,7 +292,7 @@ With `store:id,db,dbid:table` which becomes `store:dice,db,diceresults:dice`.
 The result:
 ```xml
     <store db="diceresults:dice"  delimiter=":" group="d20s">
-        <int id="rolled" index="1" unit=""/>
+        <int index="1" unit="">rolled</int>
     </store>
     <!-- db can contain multiple id's separated with "," but the table structure must match between databases.
                As such, it's easy to have a sqlite database as backup for a server without any additional code -->
@@ -337,7 +337,7 @@ the `dbm:reload,diceresults` command again to apply it.
 Just like the sqlite node, the store node also hides default attributes.
 ````xml
 <store delimiter=":" group="dice">
-    <int name="rolled" index="1" unit=""/>
+    <int index="1" unit="">rolled</int>
 </store>
 ````
 The general rule is that if an attribute is defined in a node, the childnodes take the same value if it isn't defined.  
@@ -346,13 +346,13 @@ So because int doesn't have a group node, it takes the value from the store node
 Because all the rtval can belong to the other group, just using `store:dice,group,d20s` makes the changes.
 ````xml
 <store delimiter=":" group="d20s">
-    <int name="rolled" index="1" unit=""/>
+    <int index="1" unit="">rolled</int>
 </store>
 ````
 Another option would have been:
 ````xml
 <store delimiter=":">
-    <int group="d20s" name="rolled" index="1" unit=""/>
+    <int group="d20s" index="1" unit="">rolled</int>
 </store>
 ````
 
@@ -512,7 +512,7 @@ All the cmds start with `pf:pathid,store,`, using !! again `pf:cheat,store,!!`
 
 ````xml
 <store db="diceresults:dice" delimiter=":" group="dice">
-    <int index="1" name="rolled" unit=""/>
+    <int index="1" unit="">rolled</int>
 </store>
 ````
 Now when you check the rtvals or the database, results below 10 shouldn't appear anymore. But in the database, it might
@@ -544,7 +544,7 @@ Below is how it will look in xml.
         <filter type="maxlength">5</filter>
         <math>i1=i1+5</math>
         <store db="diceresults:dice" delimiter=":" group="dice">
-            <int index="1" name="rolled" unit=""/>
+            <int index="1" unit="">rolled</int>
         </store>
     </path>
 </paths>
@@ -649,14 +649,14 @@ So far we made a path for each filter, but it's actually the same when combining
 <path delimiter=":" id="cheat" src="raw:dice">
     <filter type="minlength">6</filter>
     <store db="diceresults:dice" delimiter=":" group="dice">
-        <int index="1" name="rolled" unit=""/>
+        <int index="1" unit="">rolled</int>
     </store>
     <!-- because the previous step was a 'store', dcafs assumes you're done with the filtered data -->
     <!-- So the next step will get the discarded data -->
     <filter type="maxlength">5</filter>
     <math>i1=i1+5</math>
     <store db="diceresults:dice" delimiter=":" group="dice">
-        <int index="1" name="rolled" unit=""/>
+        <int index="1" unit="">rolled</int>
     </store>
 </path>
 ````
@@ -668,7 +668,7 @@ If this is unwanted behaviour, it's possible to override it.
     <path delimiter=":" id="cheat" src="raw:dice">
         <filter id="f1" type="minlength">6</filter> <!--  the filter was given an id -->
         <store db="diceresults:dice" delimiter=":" group="dice">
-            <int index="1" name="rolled" unit=""/>
+            <int index="1" unit="">rolled</int>
         </store>
         <!-- because the previous step was a 'store', dcafs assumes you're done with the filtered data -->
         <!-- So the next step will get the discarded data -->
