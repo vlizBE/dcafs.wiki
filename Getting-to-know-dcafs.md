@@ -495,7 +495,7 @@ You could open a second telnet session and use `raw:dice` to see the unfiltered 
 
 Below is what was added to the settings.xml.
 ````xml
-  <paths>
+<paths>
     <path delimiter=":" id="cheat" src="raw:dice">
         <filter type="minlength">6</filter>
     </path>
@@ -599,10 +599,10 @@ Start of with altering cheat2 to this.
 ````
  
 To add an editor that does a replace, check the earlier `help:editor` for the correct sequence.  
-> replace"+re+" -> Replace 'find' with the value given
-> cmd pf:patid,adde,replace:find,replace
+> replace -> Replace 'find' with the replacement
+> cmd pf:pathid,adde,replace:find|replacement
 
-So this becomes: `pf:cheat2,adde,replace:d2,d1`
+So this becomes: `pf:cheat2,adde,replace,d2|d1`
 
 ````xml
 <path delimiter=":" id="cheat2" src="raw:dice">
@@ -611,30 +611,74 @@ So this becomes: `pf:cheat2,adde,replace:d2,d1`
 ````
 Or if you want to reduce it to a single line:  
 ````xml
-<editors>
-    <!-- Just like math and filter, there's a 'shorter' alternative -->
-    <editor type="replace" find="d2">d1</editor>
-    <!-- Output: d10:9 -->
-</editors>
+<path delimiter=":" id="cheat2" src="raw:dice">
+    <filter type="maxlength">5</filter>
+    <editor>
+        <!-- Replace d2 with d1 -->
+        <edit type="replace" find="d2">d1</edit>
+    </editor>
+</path>
 ````
+Now remove the last node with `pf:cheat2,delete,last`.
 
 The resplit one is a bit more complex so to give an example of yet another cheat method.  
-First, check the values again with `ef:addedit,swapdice,resplit:?`.  
-Then the cmd is `ef:addedit,swapdice,resplit::,i0:1i1`
+According to `help:editor`, the cmd is `pf:pathid,adde,resplit,delimiter|append/remove|format`.
+* The delimiter is the same as before, so `:`.
+* The append/remove refers to what is done with the items that aren't mentioned in the format. If it's split in four but
+the format only refers to two, append will have those appended at the end (using delimiter) and remove will discard.
+* Format will be `i0:1i1` so just add a 1 in front of the second item. Because the filter only allows rolls below 10 to
+go through, this results in those rolls becoming much better.
+  
+Based on that the cmd becomes: `pf:cheat2,adde,resplit,:|append|i0:1i1`
 ````xml
-<editor id="improve" src="filter:lowroll" label="generic:dice_gen">
-    <!-- Replace d2 with d1 -->
-    <edit find="d2" type="replace">d1</edit> <!-- Remove this line to test the resplit -->
-    <!-- Split on : then combine according to i0:1i1 -->
-    <edit delimiter=":" leftover="append" type="resplit">i0:1i1</edit>
-    <!-- Split in i0=d20 and i1=9 -->
-    <!-- Replace those in i0:1i1 so it becomes d20:19 -->
-    <!-- leftover would determine what's done with unused ix either append according to delimiter or remove -->
-    <!-- It's possible to repeat ix's because the code will just do a replace ix-->
-</editor>
+<path delimiter=":" id="cheat2" src="raw:dice">
+    <filter type="maxlength">5</filter>
+    <editor>
+        <!-- Split on : then combine according to i0:1i1 -->
+        <edit delimiter=":" leftover="append" type="resplit">i0:1i1</edit>
+    </editor>
+</path>
 ````
 
-### C. Summary
+Check the result with `path:cheat2`.
+
+### C. Multiple filters in a single path
+
+So far we made a path for each filter, but it's actually the same when combining.
+````xml
+<path delimiter=":" id="cheat" src="raw:dice">
+    <filter type="minlength">6</filter>
+    <store db="diceresults:dice" delimiter=":" group="dice">
+        <int index="1" name="rolled" unit=""/>
+    </store>
+    <!-- because the previous step was a 'store', dcafs assumes you're done with the filtered data -->
+    <!-- So the next step will get the discarded data -->
+    <filter type="maxlength">5</filter>
+    <math>i1=i1+5</math>
+    <store db="diceresults:dice" delimiter=":" group="dice">
+        <int index="1" name="rolled" unit=""/>
+    </store>
+</path>
+````
+Note that the output of the `path:cheat` will be the result of the second filter because that's what reaches the end of
+the path.  
+If this is unwanted behaviour, it's possible to override it.
+````xml
+<paths>
+    <path delimiter=":" id="cheat" src="raw:dice">
+        <filter id="f1" type="minlength">6</filter> <!--  the filter was given an id -->
+        <store db="diceresults:dice" delimiter=":" group="dice">
+            <int index="1" name="rolled" unit=""/>
+        </store>
+        <!-- because the previous step was a 'store', dcafs assumes you're done with the filtered data -->
+        <!-- So the next step will get the discarded data -->
+        <math src="filter:f1">i1=i1+5</math> <!-- refer to filter with id f1 as the source -->
+    </path>
+</paths>
+````
+
+
+### D. Summary
 
 #### Repeating the glossary
 
@@ -657,13 +701,10 @@ filtered data.
 * To get an overview of all the streams,databases and such, use `st`  
 * If you want to collect data from TCP,UDP and serial, `ss:?`
   * Once you have this data, get it with `raw:id`
-* If you have the data, but it needs filtering, `ff:?`
-  * Once you've setup this forward, get the result with `filter:id`
-* If (even after filtering) the data still needs some maths, `mf:?`
-  * Once you've setup this forward, get the result with `math:id`  
-* If (even after filtering) the data still needs some edits, `ef:?`
-    * Once you've setup this forward, get the result with `editor:id`
-* If you are happy with the data, store it in memory with generics, `gens:?`
+* If you have the data, but it needs filtering, `help:filter`
+* If (even after filtering) the data still needs some maths, `help:math`
+* If (even after filtering) the data still needs some edits, `help:editor`
+* If you are happy with the data, store it in memory, `store:?`
   * The resulting data can be seen with `rtvals`
 * For persistent storage in a database, `dbm:?`
   * The easiest way to keep track of this is by checking `st` and seeing the */30 go up
