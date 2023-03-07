@@ -1,6 +1,6 @@
 ## Introduction
 
-**Document is being revised to fit 1.1.0, sections A-C done.**
+**Document is being revised to fit 1.1.0, sections A-C2 done.**
 
 The purpose of this (probably in the end very long) page is to slowly introduce the different components in dcafs and how to use them.
 The basis will be interacting with a dummy sensor that simulates rolling a d20 (a 20 sided die). This sensor wil be simulated by another instance of dcafs running on the same system. Do note that practicality isn't the mean concern, showing what is (or isn't) possible is.  
@@ -642,7 +642,7 @@ Based on that the cmd becomes: `pf:cheat2,adde,resplit,:|append|i0:1i1`
 
 Check the result with `path:cheat2`.
 
-### C. Multiple filters in a single path
+### 4. Multiple filters in a single path
 
 So far we made a path for each filter, but it's actually the same when combining.
 ````xml
@@ -677,7 +677,7 @@ If this is unwanted behaviour, it's possible to override it.
 </paths>
 ````
 
-### D. Summary
+### 5. Summary
 
 #### Repeating the glossary
 
@@ -720,7 +720,7 @@ For consistency's sake, a lot of subcommands are repeated.
 Bonus!
 * The up/down arrow can be used to go through history of send commands.
 
-## D. Let's kick it up a notch
+## C. Let's kick it up a notch
 
 Now that we got the basics looked at, we'll expand on it. 
 
@@ -988,7 +988,6 @@ If the corresponding rtval isn't found def will be used instead (if no def is de
 
 This pretty much covers it (for now).
 
-
 #### Alternate src
 
 All the above was based on using a src to get data into a path, but a path could also create the data.  
@@ -1002,7 +1001,7 @@ The most basic example would be:
 ````
 Calling `path:custom` will print 'Hello World?' every second (1s is the default interval).
 
-On the other hand, this choosing a different interval:
+On the other hand, with a different interval:
 ````xml
 <paths>
     <path id="advexample">
@@ -1021,7 +1020,7 @@ Another alternative is to use a cmd as the src...
 ````
 When using `path:stupdate` in a telnet session, the result of `st` will be shown every 10s.
 
-### 4. How the data is stored in memory, rtvals
+### 3. How the data is stored in memory, rtvals
 
 Up till now the only rtval used are the integers. But there's also real, text and flag(boolean).
 So far to get data stored in memory, the only option was to go through store.  
