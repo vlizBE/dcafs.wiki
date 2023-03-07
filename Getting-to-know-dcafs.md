@@ -291,7 +291,7 @@ With `store:id,db,dbid:table` which becomes `store:dice,db,diceresults:dice`.
 
 The result:
 ```xml
-    <store db="diceresults:dice"  delimiter=":" group="d20s">
+    <store db="diceresults:dice"  delimiter=":" >
         <int id="rolled" index="1" unit=""/>
     </store>
     <!-- db can contain multiple id's separated with "," but the table structure must match between databases.
@@ -677,7 +677,6 @@ If this is unwanted behaviour, it's possible to override it.
 </paths>
 ````
 
-
 ### D. Summary
 
 #### Repeating the glossary
@@ -685,7 +684,7 @@ If this is unwanted behaviour, it's possible to override it.
 * `stream` tcp/udp/serial connection that can receive/transmit data
 * `source` any possible source of (processed) data
 * `command` a readable instruction that can affect any part of the program
-* `forward` an object that receives data from a source, does something with it and then gives it to a writable
+* `path` a series of steps that the data passes through to get processed
 
 #### About dataflow
 
@@ -719,7 +718,7 @@ For consistency's sake, a lot of subcommands are repeated.
 
 
 Bonus!
-* Using the up/down arrow can be used to go through history of send commands.
+* The up/down arrow can be used to go through history of send commands.
 
 ## D. Let's kick it up a notch
 
@@ -865,9 +864,9 @@ Problem is that giving actual useful examples is hard because it involves compon
 
 But, I assume that it's clear what it can be used for...?
 
-### 2. Generics and databases revisited
+### 2. Store and databases revisited
 
-What was shown so far was when dcafs needs to figure out the relationship between a table and a generic.  
+What was shown so far was when dcafs needs to figure out the relationship between a table and a store.  
 Which has the advantage of being easy to explain, but it's not the most performant option.
 
 Next a couple of alternative scenario's will be shown.
@@ -902,39 +901,46 @@ Anything new/added will be explained in the comments.
         <address>localhost:4000</address>
         <write when="hello">dicer:rolld6s</write> <!-- We also want to receive d6 results -->
     </stream>
-    <filters>
-        <filter id="d20s" src="raw:dice" label="generic:d20" type="start">d20</filter> <!-- redirect the d20's -->
-        <filter id="d6s"  src="raw:dice"  label="generic:d6"  type="start">d6</filter> <!-- redirect the d6's -->
-    </filters>
-  <generics>
-      <!-- If there's only one database, than this can be omitted from the db attribute -->
-      <generic delimiter=":" id="d20" db="d20s" group="d20s">
-          <integer index="1">rolld20</integer>
-      </generic>
-      <generic delimiter=":" id="d6" db="d6s" group="d6s">
-        <integer index="1">rolld6</integer>
-      </generic>
-  </generics>
+    <paths>
+        <path id="sort" src="raw:dice" delimiter=":">
+            <filter type="start">d20</filter> <!-- redirect the d20's -->
+            <store db="diceresults:d20s" group="d20s">
+                <integer index="1">rolld20</integer>
+            </store>
+            <!-- From this point, the data discarded by the previous filter is given -->
+            <filter type="start">d6</filter> <!-- redirect the d6's -->
+            <store db="diceresults:d6s" group="d6s">
+                <integer index="1">rolld6</integer>
+            </store>
+        </path>
+    </paths>
 </dcafs>  
  ````
 Start both dummy and then dcafs again.
 
 What will happen:
  * The dummy will be asked to also send d6 results over the same connection
- * Filters will make sure that the results are given to the correct generic
- * when d20 generic is called:
-   * the result will be added to rtvals as d20s_rolld20
-   * it will trigger diceresults.d20s to create a statement
-   * this will cause the table to look in the rtvals collection for d20s_rolld20
-   * if found, it will be used. If not, it will use null instead.
-   * the statement will be put in the database buffer
-* When the d6 generic is called it will be pretty much the same except for the other table and rtval
-
+ * The path will process the data so both stores are used when needed.
+   * If a d20 is received it will pass the first filter and thus be stored by the first store
+   * If a d6 is received it will be discarded by the first filter but passed on to the second one etc.
+  
 So the above shouldn't be anything new, next changes will be made.
 
 #### What if there's only a single table?
 
-Suppose the table actually looked like this.
+At the moment each store triggers an insert into its own table, but now those need to be combined.  
+
+Simplest option would be to provide the earlier mentioned rtval attribute:
+````xml
+    <table name="rolls">
+        <utcnow>timestamp</utcnow>
+        <integer rtval="d20s_rolld20">rolld20</integer>
+        <integer rtval="d6s_rolld6">rolld6</integer> <!-- column added to store the d6 -->
+    </table>
+````
+This tells dcafs to look for d20s_rolld20 instead of rolls_rolld20 etc.
+
+But suppose the table actually looked like this.
 ````xml
     <table name="rolls">
         <utcnow>timestamp</utcnow>
@@ -942,105 +948,31 @@ Suppose the table actually looked like this.
         <integer>rolld6</integer> <!-- column added to store the d6 -->
     </table>
 ````
-At the moment each generic triggers an insert into its own table, but now those need to be combined.  
-One way to do this is below.
+
+Then the groups of the stores need to be altered.
 ````xml
-    <generics>
-        <generic delimiter=":" id="d20" db="rolls" group="rolls">
-            <integer index="1">rolld20</integer>
-        </generic>
-        <generic delimiter=":" id="d6"  group="rolls">
-            <integer index="1">rolld6</integer>
-        </generic>
-    </generics>
+        <path id="sort" src="raw:dice" delimiter=":">
+    <filter type="start">d20</filter> <!-- redirect the d20's -->
+    <store db="diceresults:rolls" group="rolls">
+        <integer index="1">rolld20</integer>
+    </store>
+    <!-- From this point, the data discarded by the previous filter is given -->
+    <filter type="start">d6</filter> <!-- redirect the d6's -->
+    <store group="rolls">
+        <integer index="1">rolld6</integer>
+    </store>
+</path>
 ````
-If the d6 generic should be the trigger, just move the db attribute to it. If both generics have the db attribute, both will 
+If the d6 store should be the trigger, just move the db attribute to it. If both stores have the db attribute, both will 
 trigger a database insert.  
 This means that the rolls written to the database will be the ones that are currently in the rtvals collection and the
 timestamp will refer to the roll that initiated the trigger!   
 So if triggered by the d20 roll, the timestamp in the database is the timestamp of the d20 roll, the d6 
 entry will just be whatever is in rtvals at that time.
 
-An alternative way that does exactly the same thing uses the 'alias' functionality.
-````xml
-<dcafs>
-    <table name="rolls">
-        <utcnow>timestamp</utcnow>
-        <integer>rolld20</integer>
-        <integer alias="rolld6">rolld6</integer> <!-- Instead of looking for rolls_rolld6 look for rolld6 -->
-    </table>
-
-    <generics>
-        <generic delimiter=":" id="d20" db="rolls" group="rolls"> 
-            <integer index="1">rolld20</integer>
-        </generic>
-        <generic delimiter=":" id="d6">
-            <integer index="1">rolld6</integer> <!-- No table defined, so stored as 'rolld6' instead -->
-        </generic>
-    </generics>
-</dcafs>
-````
-> **Note:** If multiple generics should be used for the same table with data from the same sensor it's not guaranteed 
-> that the order the data arrives is the order that the generics are triggered if the processing of one message takes
+> **Note:** If multiple stores should be used for the same table with data from the same sensor it's not guaranteed 
+> that the order the data arrives is the order that the stores are triggered if the processing of one message takes
 > longer than the other one because processing happens multithreaded.
-
-The main purpose of alias is allowing overlap between multiple tables. Like the situation below.
-````xml
- <dcafs>
-    <table name="rolls">
-        <utcnow>timestamp</utcnow>
-        <integer>rolld20</integer>
-        <integer alias="d6s_rolld6">rolld6</integer> <!-- Instead of looking for rolls_rolld6 look for d6s_rolld6 -->
-    </table>
-    <table name="d6s"> <!-- Add an extra table for d6s -->
-        <utcnow>timestamp</utcnow>
-        <integer>rolld6</integer>
-    </table>
-    <generics>
-        <generic delimiter=":" id="d20" db="rolls" group="rolls">
-            <integer index="1">rolld20</integer>
-        </generic>
-        <generic delimiter=":" id="d6" db="d6s" group="d6s">
-            <integer index="1">rolld6</integer> <!-- Table defined, so stored as d6s_rolld6 in the rtvals -->
-        </generic>
-    </generics>
-</dcafs>
-````
-The above will write to both tables.
-
-#### The database looks in the rtvals collection, can't generic just give the data instead?
-Yes, but only in specific cases (which should be made clear because of the examples). 
-For this to be possible, the generic must match the table format **exactly**.
-
-Exactly means:
-* the order of the columns nodes and generic nodes must match 
-* every column node must be represented in the generic, there are multiple exceptions handled using filler nodes in 
-case the received data doesn't contain everything.
-````xml
-<generic>
-    <filler>timestamp</filler> <!-- generic builds the string representation of the date -->
-    <filler>epoch</filler> <!-- generic determines the epoch seconds -->
-    <filler>localdt</filler> <!--generic passes a datetime object with local timezone info -->
-    <filler>utcdt</filler> <!-- generic passes a datetime object with utc timezone info -->
-    <filler>any_other_words</filler> <!-- generic passes whatever is given -->
-</generic>
-````  
-A generic that contains 'filler' nodes will always be considered exact. Without such node
-the attribute 'exact' must be set to 'yes' (or true or 1).
-
-Using the above fillers, the generic's from the last example can be changed to:
-````xml
-<generics>
-    <generic delimiter=":" id="d20" dbid="diceresults" table="rolls">
-        <filler>timestamp</filler> <!-- so the value in the statement will be fe '2021-05-11 10:20:30.400' -->
-        <integer index="1">rolld20</integer>
-    </generic>
-    <generic delimiter=":" id="d6" dbid="diceresults" table="d6s">
-        <filler>utcdt</filler> <!-- alternatively SQLite will convert the given object to '2021-05-11T10:20:30.400' -->
-        <integer index="1">rolld6</integer> 
-    </generic>
-</generics>
-````
 
 #### What if the column needs a value that isn't always present?
 
@@ -1056,214 +988,45 @@ If the corresponding rtval isn't found def will be used instead (if no def is de
 
 This pretty much covers it (for now).
 
-### 3. Forwards expanded with paths
-
-Earlier we learned about the three forwards: FilterForward, MathForward and EditorForward.  
-Using these, the xml always ended up like this:
-````xml
-<dcafs>
-    <filters>
-        <filter id="lowroll" src="raw:dice" type="maxlength">5</filter>
-    </filters>
-    <editors>
-        <editor id="bump">
-            <edit type="resplit" >i0:1i1</edit>
-        </editor>
-    </editors>
-    <maths>
-        <math id="lessbump" delimiter=":">i1=i1-3</math>
-    </maths>
-</dcafs>
-````
-Because there are not that many forwards yet, it's still easy to keep an overview and follow the path the data takes...  
-But once these get more populated this will be harder and involve plenty of scrolling around.  
-This is where datapath's come in, below is how the above xml could be rewritten.
-````xml
-<dcafs>
-    <datapaths>
-        <path id="bump" src="raw:dice" delimiter=":">
-            <filter type="maxlength">5</filter>
-            <editor type="resplit">i0:1i1</editor>
-            <math>i1=i1-3</math>
-        </path>
-    </datapaths>
-</dcafs>
-````
-So what actually happens 'behind the scenes':
-1. The first step receives the src of the path
-2. The second step takes the first step as the source and uses the default delimiter of the path
-3. The third step gets the result of the second step and also uses the default delimiter
-
-So now if you want to see the result of this path, use `path:bump`. This is actually asking the data from the final step.
-To further decrease the size of settings.xml, it's possible to have paths in a separate xml.
-````xml
-<dcafs>
-    <datapaths>
-        <path id="bump" src="raw:dice" delimiter=":" import="paths/bump.xml"/>
-    </datapaths>
-</dcafs>
-````
-And then have that file contain
-````xml
-<dcafs>
-    <path id="bump" src="raw:dice" delimiter=":">
-        <filter type="maxlength">5</filter>
-        <editor type="resplit">i0:1i1</editor>
-        <math>i1=i1-3</math>
-    </path>
-</dcafs>
-````
-
-To further reduce scrolling around, it's possible to integrate a generic inside a path.
-````xml
-<dcafs>
-    <path id="bump" src="raw:dice" delimiter=":">
-        <filter type="maxlength">5</filter>
-        <editor type="resplit">i0:1i1</editor>
-        <math>i1=i1-3</math> <!-- followed by a generic:roll, so this will get label="generic:roll"-->
-        <generic id="roll" >
-            <real index="1">d20roll</real>
-        </generic>
-    </path>
-</dcafs>
-````
-Normally successive steps are given the data from the previous one, filters are an exception. Filters give their result  
-with `filter:id` but also their discards with `filter:!id`. A path will assume it's used to process a single (raw) src.  
-The main use case for that are sensors that output multiple strings like a gps: $GPGGA, $GPZDA, $GPVTG ...
-> Note: With two successive filters the second one will NOT receive the reverse. Reason being that it's assumed this
-> is an initial filtering 
-````xml
-<dcafs>
-    <datapaths>
-        <path id="gps" src="raw:gps">
-            <filter type="nmea">yes</filter>     <!-- Filter on valid NMEA checksum -->
-            <filter type="start">$GPGGA</filter> <!-- Receives valid nmea messages, only allows $GPGGA strings -->
-            <!-- Do stuff with $GPGGA -->
-            <filter type="start">$GPZDA</filter> <!-- Receives $GPZDA, $GPVTG ... only allows $GPZDA strings -->
-            <!-- Do stuff with $GPZDA -->
-            <filter type="start">$GPVTG</filter> <!-- only allow $GPVTG strings -->
-            <!-- Do stuff with $GPVTG -->
-        </path>
-    </datapaths>
-</dcafs>
-````
-#### Commands
-
-The basic structure of a path can be made with `pf:add,id,src,format,delimiter`.  
-The format is similar to how tables are added to a database in that it uses single letters.
-
-Those are:
-  * `E/M/F/G` a single Editor,Math, Filter or Generic node without any childnodes
-  * `e/m/f` same as previous buth with a chilnode (edit,op,rule) can be multiples for more childnodes
-  * `i`or `r` integer and real generic childnode    
-
-> Note: There's a second cmd to add a generic to a path, it's shown a below the next example
-
-Examples
-  * `eeEff` editor node with two child nodes followed by an editor node without childnodes and then filter with two childnodes
-  * `FffF` filter without, filter with two, filter without
-  * `iiGrr` generic with two integers with id being pathid_1, followed by another generic with two real nodes and id pathid_2
-
-To mimic the earlier path:
-````xml
-<dcafs>
-    <path id="bump" src="raw:d20s" delimiter=":">
-        <filter type="maxlength">5</filter>
-        <editor type="resplit">i0:1i1</editor>
-        <math>i1=i1-3</math> 
-        <generic id="roll" >
-            <real index="1">d20roll</real>
-        </generic>
-    </path>
-</dcafs>
-````
-The commands would be:  
-`pf:add,bump,raw:d20s,FEM,:`   
-followed by:  
-`pf:add,bump:roll,i1d20roll`, this adds a generic 'roll' to the path 'bump' using the same format as seen earlier for `gens:add`
-````xml
-<path delimiter=":" id="bump" src="raw:d20s" >
-      <filter type="">.</filter>
-      <editor type="">.</editor>
-      <math>i0=i0+1</math>
-      <generic id="roll">
-          <integer index="1">d20roll</integer>
-      </generic>
-</path>
-````
-The options for the filter, editor and math are too extensive to cover with cmds (for now), so those will need to be set manually in the xml.
 
 #### Alternate src
 
 All the above was based on using a src to get data into a path, but a path could also create the data.  
 The most basic example would be:
 ````xml
-<datapaths>
+<paths>
     <path id="custom">
         <customsrc>Hello World?</customsrc>
     </path>
-</datapaths>
+</paths>
 ````
 Calling `path:custom` will print 'Hello World?' every second (1s is the default interval).
 
 On the other hand, this choosing a different interval:
 ````xml
-<datapaths>
+<paths>
     <path id="advexample">
         <customsrc interval="3s">Hello World?</customsrc>
     </path>
-</datapaths>
+</paths>
 ````
 
 Another alternative is to use a cmd as the src...
 ````xml
-<datapaths>
+<paths>
     <path id="stupdate">
         <customsrc interval="10s">st</customsrc>
     </path>
-</datapaths>
+</paths>
 ````
 When using `path:stupdate` in a telnet session, the result of `st` will be shown every 10s.
 
-### 4. How the generics store the data, rtvals
+### 4. How the data is stored in memory, rtvals
 
-Up till now the only rtval used are the integers. But there's also real/double, text and flag(boolean).
-So far to get data stored in memory, the only option was to go through generics.  
+Up till now the only rtval used are the integers. But there's also real, text and flag(boolean).
+So far to get data stored in memory, the only option was to go through store.  
 There are however ways to bypass this.
 
-#### Labels
-
-The label real:x allows for direct storing in memory **if the data is just that value**.  
-So if the data only contains a number and doesn't need splitting or anything.
-````xml
-<dcafs>
-    <streams>
-        <stream id="tempsensor" type="tcp" >
-            <label>generic:temp</label>
-        </stream>
-    </streams>
-    <generics>
-        <generic id="temp">
-            <real index="0">indoortemp</real>
-        </generic>
-    </generics>
-
-    <!-- The same can be achieved using -->
-    <streams>
-        <stream id="tempsensor" type="tcp" >
-            <label>real:indoortemp</label>
-        </stream>
-    </streams>
-</dcafs>
-````
-But this doesn't allow writing to a database, which the generic one does... but a solution will be presented later.
-
-Going back to forward's of earlier, math can use labels:
-````xml
-<maths>
-    <math id="tempincr" label="real:offsettemp">i0=i0+5</math>
-</maths>
-````
 #### Commands
 
 For real rtvals, there are two commands available `reals:add,id,value` or `reals:update,id,value`. Add will 
@@ -1395,48 +1158,8 @@ Besides 'below', the other options are:
     </real>
 </rtvals>
 ````
-
-To get back to the (much) earlier mentioned generic replacement for database writing...
-````xml
-<dcafs>
-    <settings>
-        <databases>
-            <sqlite id="tempdb">
-                <table name="temptable">
-                    <utcnow>timestamp</utcnow>
-                    <real alias="indoortemp">temp</real>
-                    <real alias="offsettemp">offsettemp</real>
-                </table>
-            </sqlite>
-        </databases>
-        
-        <rtvals>
-            <real id="indoortemp">
-                <cmd>rv:update,offsettemp,$+5</cmd>
-            </real>
-            <real id="offsettemp">
-                <cmd>dbm:store,tempdb,temptable</cmd> <!-- Ask the database to fetch the data and write insert -->
-            </real>
-        </rtvals>
-    </settings>
-    <streams>
-        <stream id="tempsensor" type="tcp" >
-            <label>double:indoortemp</label>
-        </stream>
-    </streams>
-</dcafs>
-````
-So this will cause:
-1. Data arrives at the stream.
-2. The data is put in a datagram with label, double:indoortemp
-3. indoortemp will be asked to update 
-4. indoortemp checks for 'changed' cmds, but finds none, so updates the current value
-5. indoortemp triggers the 'always' cmds, this causes the cmd 'rv:update,offsettemp,$+5' to be run
-6. offsettemp updates to the new version and runs 'dbm:store,tempdb,temptable'
-7. The databasemanager asks tempdb to run an insert query on temptable based on current values
-
 #### Other cmds
-* `rtvals:group,groupid` will return a list of **all** rtvals belonging to requested id, fe. the earlier temps  
+* `rtvals:group,groupid` will return a list of **all** rtvals belonging to requested group, fe. the earlier temps  
   <b>Group: temps</b>  
   &nbsp;&nbsp;&nbsp;&nbsp;temp : -999°C  
   &nbsp;&nbsp;&nbsp;&nbsp;offsettemp : -999°C  
