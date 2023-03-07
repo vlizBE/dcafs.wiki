@@ -37,7 +37,6 @@ from the diceroller zip file. Open the regular `settings.xml` with an editor whi
 8. Optional: Install an SQLite viewer like [DB Browser for SQLite](https://sqlitebrowser.org/dl/)
 > Note: Dummy can be accessed via telnet if needed, it is listening on port 24 instead of the standard 23. Dcafs refuses to start if there is a telnet active on port 23. This prevents duplicate instances running.
 
-
 ## Interacting with Regular
 
 Connect to the 'regular' dcafs telnet. To do this, open PuTTY, select telnet as the protocol, use `localhost` as the ip and port `23` (be certain to change the connection type to telnet as the default is SSH).
