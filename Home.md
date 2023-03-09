@@ -3,6 +3,7 @@
 > Note: I'm still building this wiki, and it's far from complete (or in final form) as of 9 september 2021. 
 
 * To slowly be introduced to how dcafs works, follow: [Getting to know dcafs](Getting-to-know-dcafs)
+  * Same guide but for new version being worked on:  [Getting to know dcafs 1.1.0](Getting-to-know-dcafs2)
 * To look up more in depth information on a specific topic, check the links to the right.
 
 
