@@ -1038,15 +1038,6 @@ In addition, each rtval has a single command to update the value:
 
 These can be used in telnet etc.
 
-Or in a math forward:
-````xml
-<maths>
-    <math id="temps">
-        <op cmd="iv:temp,update,$">i0</op> <!-- $ will be replaced with the result of the op -->       
-    </math>
-</maths>
-````
-
 ### Reading rtvals
 
 We saw how to write to the rtvals but not how to read them:
@@ -1067,10 +1058,7 @@ This is possible in various places:
     <!-- These WILL FAIL if a real doesn't exist -->
 </examples>
 ````
-* There are some more, but those haven't been introduced yet.
-
-> Note: Just FYI, a math op will check if the command it needs to execute is a reals command, and if so will directly
-> apply it instead of issuing the command. So behind the scenes the command way and the {r:xxx} actually run the same code.
+>Note: Although the above math can be used to update the val, it's probably better to use a store for that.
 
 #### XML
 
