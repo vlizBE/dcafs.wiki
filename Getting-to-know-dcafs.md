@@ -193,7 +193,7 @@ The result of those commands can be seen in the settings.xml.
     <eol>crlf</eol>
     <address>localhost:4000</address>
     <store delimiter=":">
-        <int name="rolled" index="1" unit=""/> <!-- unit isn't used for now -->
+        <int index="1" unit="">rolled</int> <!-- unit isn't used for now -->
     </store>
 </stream>
 ```
@@ -336,7 +336,7 @@ the `dbm:reload,diceresults` command again to apply it.
 Just like the sqlite node, the store node also hides default attributes.
 ````xml
 <store delimiter=":" group="dice">
-    <int name="rolled" index="1" unit=""/>
+    <int index="1" unit="">rolled</int>
 </store>
 ````
 The general rule is that if an attribute is defined in a node, the childnodes take the same value if it isn't defined.  
@@ -345,13 +345,13 @@ So because int doesn't have a group node, it takes the value from the store node
 Because all the rtval can belong to the other group, just using `store:dice,group,d20s` makes the changes.
 ````xml
 <store delimiter=":" group="d20s">
-    <int name="rolled" index="1" unit=""/>
+    <int index="1" unit="">rolled</int>
 </store>
 ````
 Another option would have been:
 ````xml
 <store delimiter=":">
-    <int group="d20s" name="rolled" index="1" unit=""/>
+    <int group="d20s" index="1" unit="">rolled</int>
 </store>
 ````
 
@@ -511,7 +511,7 @@ All the cmds start with `pf:pathid,store,`, using !! again `pf:cheat,store,!!`
 
 ````xml
 <store db="diceresults:dice" delimiter=":" group="dice">
-    <int index="1" name="rolled" unit=""/>
+    <int index="1" unit="">rolled</int>
 </store>
 ````
 Now when you check the rtvals or the database, results below 10 shouldn't appear anymore. But in the database, it might
@@ -543,7 +543,7 @@ Below is how it will look in xml.
         <filter type="maxlength">5</filter>
         <math>i1=i1+5</math>
         <store db="diceresults:dice" delimiter=":" group="dice">
-            <int index="1" name="rolled" unit=""/>
+            <int index="1" unit="">rolled</int>
         </store>
     </path>
 </paths>
@@ -648,14 +648,14 @@ So far we made a path for each filter, but it's actually the same when combining
 <path delimiter=":" id="cheat" src="raw:dice">
     <filter type="minlength">6</filter>
     <store db="diceresults:dice" delimiter=":" group="dice">
-        <int index="1" name="rolled" unit=""/>
+        <int index="1" unit="">rolled</int>
     </store>
     <!-- because the previous step was a 'store', dcafs assumes you're done with the filtered data -->
     <!-- So the next step will get the discarded data -->
     <filter type="maxlength">5</filter>
     <math>i1=i1+5</math>
     <store db="diceresults:dice" delimiter=":" group="dice">
-        <int index="1" name="rolled" unit=""/>
+        <int index="1" unit="">rolled</int>
     </store>
 </path>
 ````
@@ -667,7 +667,7 @@ If this is unwanted behaviour, it's possible to override it.
     <path delimiter=":" id="cheat" src="raw:dice">
         <filter id="f1" type="minlength">6</filter> <!--  the filter was given an id -->
         <store db="diceresults:dice" delimiter=":" group="dice">
-            <int index="1" name="rolled" unit=""/>
+            <int index="1" unit="">rolled</int>
         </store>
         <!-- because the previous step was a 'store', dcafs assumes you're done with the filtered data -->
         <!-- So the next step will get the discarded data -->
@@ -1023,33 +1023,26 @@ When using `path:stupdate` in a telnet session, the result of `st` will be shown
 
 Up till now the only rtval used are the integers. But there's also real, text and flag(boolean).
 So far to get data stored in memory, the only option was to go through store.  
-There are however ways to bypass this.
+It's possible to create a 'global' store of rtvals using the same commands as earlier.
 
 #### Commands
 
-For real rtvals, there are two commands available `reals:add,id,value` or `reals:update,id,value`. Add will 
-create the variable (if needed) but update needs it to exist already. Shorter alternatives are `rv:add,id,value`
-and `rv:update,id,value`in which rv stands for realVal. 
+Same as before, the listing is shown with `store:?`. The only difference now is that 'global' is used instead of
+the streamid to refer to the 'global' store.
 
-### Other Rtvals
-
-So far only reals and integers were used, but there are actually two other options: texts, flags.
-For texts, the label is `text:id`, the commands `texts:new,id,value` and `texts:update,id,value` or `tv:new,id,value` 
-and `tv:update,id,value` with tv being textVal.
-
-For flags (booleans), `flags:new,id,value` and `flags:update,id,value` or `fv:new,id,value` and `fv:update,id,value`
-with fv being flagVal. FlagVal don't have a label option.
+In addition, each rtval has a single command to update the value:
+* realval: `rv:id,update,expression`, expression means operations and values are allowed (and references to other reals)
+* intval: `iv:id,update,expression`, same as real
+* flagval: `fv:id,update,state`, state is anything that can be parsed to a valid bool (0/1,yes/no,true/false)
+* textval: `tv:id,update,value`, value is pretty much anything
 
 These can be used in telnet etc.
 
 Or in a math forward:
 ````xml
 <maths>
-    <math id="tempincr" label="real:temp">i0=i0+5</math> <!-- Only possible if the result is a single number -->
-    <!-- So it's also possible to -->
     <math id="temps">
-        <op cmd="rv:new,temp,$">i0</op> <!-- $ will be replaced with the result of the op -->
-        <op cmd="rv:add,offsettemp,$">i0=i0+5</op>
+        <op cmd="iv:temp,update,$">i0</op> <!-- $ will be replaced with the result of the op -->       
     </math>
 </maths>
 ````
@@ -1063,9 +1056,8 @@ We saw how to write to the rtvals but not how to read them:
 * flag: {f:id} or {flag:id}
 
 This is possible in various places:
-* cmd: Allows both r and f `rv:new,offsettemp,{r:temp}+5*{f:withoffset}` do note that new will also resolve all 
-references while update will fail if any are missing.
-* forward:
+* cmd: Allows both r and f `rv:offsettemp,update,{r:temp}+5*{f:withoffset}` do note that offsettemp **must** already exist.
+* forwards:
 ````xml
 <examples>
     <math>{r:offsettemp},i0={r:temp}+5*{f:withoffset}</math>
@@ -1086,23 +1078,12 @@ Rtvals also have their own xml structure to prepare them in advance and add some
 ````xml
 <rtvals>
     <group id="temps"> <!-- Multiple rtvals can belong to a single group -->
-        <real id="temp"/>  <!-- Without metadata -->      
-        <real id="offsettemp" unit="°C" default="-999"/> <!-- With the unit and start value as metadata-->
+        <real>temp</real>  <!-- Without metadata -->      
+        <real unit="°C" default="-999">offsettemp</real> <!-- With the unit and start value as metadata-->       
     </group>
-    <!-- Other option, the atribute id actually derives as group_name -->
-    <real id="temps_temp"/>  <!-- Without metadata -->
-    <real id="temps_offsettemp" unit="°C" default="-999"/> <!-- With the unit and start value as metadata-->
-    
-    <flag id="temps_serviced" default="no"/>
-    <!-- The text one is limited to just id and default -->
-    <text id="temps_location" default="outdoor"/>
-    
-    <!-- So cleaning it up -->
-    <group id="temps" realdefault="-999"> <!-- all reals will use -999 as default -->
-        <real id="temp"/>  <!-- Without metadata -->
-        <real id="offsettemp" unit="°C"/> <!-- With the unit and start value as metadata-->
-        <text id="location" default="outdoor"/> <!-- global default would be textdefault -->
-        <flag id="serviced" default="no"/> <!-- global default would be flagdefault -->
+    <group id="info">
+      <text default="outdoor">location</text> 
+      <flag default="no">serviced</flag> 
     </group>
 </rtvals>
 ````
@@ -1112,33 +1093,36 @@ Rtvals also have their own xml structure to prepare them in advance and add some
 
 ````xml
 <rtvals>
-    <real id="humidity" options="scale:1,history:10" />
+  <group id="">
+        <real options="scale:1,history:10" >humidity</real>  
+  </group>
 </rtvals>
 ````
 
 #### Triggers
 
 As usual these (except text) allow for triggered commands. So combining the earlier seen things...
+Just like with math, '$' will be replaced with the updated value.
 ````xml
 <rtvals>
     <group id="temps">
-        <real name="temp">  <!-- Without metadata -->
-            <cmd>rv:update,temps_offsettemp,$+5</cmd> <!-- When temp is updated, offsettemp will be calculated -->
+        <real unit="°C" default="-999">offsettemp</real>  
+        <real name="temp">  <!-- Because there are childnodes, the name of the real is now an attribute -->
+            <cmd>rv:temps_offsettemp,update,$+5</cmd> <!-- When temp is updated, offsettemp will be calculated -->
             <!-- $ is replaced with the new value of temp -->
-            <cmd>rv:update,temps_offsettemp,$+{r:offset}</cmd> <!-- Is also allowed if offset exists -->
-        </real>
-        <real name="offsettemp" unit="°C" default="-999"/> <!-- With metadata -->
-    </group>
-    <real id="humidity"/>
+            <cmd>rv:temps_offsettemp,update,$+{r:offset}</cmd> <!-- Is also allowed if offset exists -->
+        </real> 
+        <int name="otherval" unit="°C"/> <!-- It's also allowed to use name attribute when there are no childnodes -->
+    </group>  
 </rtvals>
 ````
 So a command can be issued everytime a value is set, that is the default trigger...  
 All options:
 ````xml
 <real>
-    <cmd when="always">rv:update,temps_offsettemp,$+5</cmd> <!-- default is always execute -->
-    <cmd when="changed">rv:update,temps_offsettemp,$+5</cmd> <!-- only run if the new value is different from the previous one -->
-    <cmd when="below x">rv:update,temps_offsettemp,$+5</cmd> <!-- runs once if the value drops below x, reset when going above -->
+    <cmd when="always">rv:temps_offsettemp,update,$+5</cmd> <!-- default is always execute -->
+    <cmd when="changed">rv:temps_offsettemp,update,$+5</cmd> <!-- only run if the new value is different from the previous one -->
+    <cmd when="below x">rv:temps_offsettemp,update,$+5</cmd> <!-- runs once if the value drops below x, reset when going above -->
 </real>
 ````
 Besides 'below', the other options are:
@@ -1148,12 +1132,17 @@ Besides 'below', the other options are:
 - (not) between x and y
 - (not) equals x
 
-> Note: It's really easy to create an endless loop with this, the user is responsible for not causing it!
+> Notes:   
+> (1) It's really easy to create an endless loop with this, the user is responsible for not causing it!  
+> (2) I'd rather have used logical symbols like <,>,>= etc but some of them aren't allowed in xml
+
 ````xml
 <rtvals>
-    <real name="temp">  <!-- Without metadata -->
-        <cmd>rv:update,temp,$+5</cmd> <!-- Endlessly increase temp with 5 -->
-    </real>
+    <group id="temps">
+        <real name="temp">  
+            <cmd>rv:update,temp,$+5</cmd> <!-- Endlessly increase temp with 5 -->
+        </real>  
+    </group>   
 </rtvals>
 ````
 #### Other cmds
