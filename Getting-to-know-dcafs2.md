@@ -24,30 +24,43 @@ And some important commands:
 * To get an overview/status of all the streams,databases and such, use `st`
 * To shut down the instance of dcafs, `sd:reason` fe. `sd:updating to new version`
 
-## Setup & startup
-1. Download the latest release version of dcafs from the [dcafs releases page](https://github.com/vlizBE/dcafs/releases). Pick the zip file that contains all files.
+### Setup & startup
+1. Download the latest release version of dcafs from the [dcafs releases page](https://github.com/vlizBE/dcafs/releases/tag/1.1.0pre). Pick the zip file that contains all files.
 2. Extract it to a working folder, make a second copy of it and rename that one to dummy. Keep the original.
 3. Download the [Diceroller](examples/Diceroller.zip) package
 4. Extract the content into the dummy folder (fe. settings.xml should be on the same level as the .jar)
 5. From now on, the dcafs version that generates the dummy (diceroller) data will be called "dummy", the other one we'll call "regular"
 6. Start both the regular and dummy dcafs (double-click on their respective .jar files). If your firewall (Windows Defender, ...) ask permissions you'll have to grant them.
 > Note: If you get a JNI error message, this likely means that it's not using the correct version of Java
-7. A `settings.xml` should be generated in the regular folder. The dummy version already had the settings file we copied
-   from the diceroller zip file. Open the regular `settings.xml` with an editor which updates on external changes (fe. Notepad++, Visual Studio Code, ...)
+7. A `settings.xml` should be generated in the regular folder. 
 8. Optional: Install an SQLite viewer like [DB Browser for SQLite](https://sqlitebrowser.org/dl/)
 > Note: Dummy can be accessed via telnet if needed, it is listening on port 24 instead of the standard 23. Dcafs refuses to start if there is a telnet active on port 23. This prevents duplicate instances running.
 
+### Workspace layout
+
+The following is the recommended setup for setting up dcafs in general:
+* Have two dcafs telnet instances open
+  * Open PuTTY, select telnet as the protocol, use `localhost` as the ip, keep the default port.
+     * Localhost means that dcafs is running on your PC/laptop 'locally'.
+     * Type 'dcafs' in the saved session and click 'Save'.
+  * Once open, right-click on the title bar and select 'Duplicate instance'. The opens a second instance.
+    * You'll probably want to make this window larger (or adjust it accordingly later)
+    * There's no real limit to the amount of instances.
+  * The idea is to use one window for showing long term info (like help etc. or data updates) and the other to issue other commands
+* Keep the settings.xml open and visible, [notepad++](https://notepad-plus-plus.org/downloads/v8.5/) is a suitable lightweight editor
+  *  It's possible to have it auto-update on changes done by dcafs
+     *  Settings -> Preferences -> MISC. -> Update silently (checkbox) -> (click close)
+  *  Working with xml is made a lot easier by installing the XML tools plugin
+     * Plugins -> Plugin Admin -> search for 'XML tools' (click next) -> click checkbox -> install
+     * This will auto-close nodes (something that's easily forgotten)
+
+
 ## Interacting with Regular
 
-Connect to the 'regular' dcafs telnet. To do this, open PuTTY, select telnet as the protocol, use `localhost` as the ip and port `23` (be certain to change the connection type to telnet as the default is SSH).
-Localhost means that dcafs is running on your PC/laptop 'locally'.
+Connect to the 'regular' dcafs telnet. 
 
 As a first step type `help`, which would result in the screen below:
 [[images/helpCmd.jpg]]
-
-It's often handy to have two instances of the telnet interface open at the same time.  
-To do this, right-click the putty title bar and select 'Duplicate session'.
-This is most commonly done to see 'help/info/updates' in one instance and execute cmds in another.
 
 For the sake of consistency, we'll follow the 'recommend workflow' from the help.
 
