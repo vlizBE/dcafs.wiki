@@ -3,7 +3,6 @@
 > Note: I'm still building this wiki, and it's far from complete (or in final form) as of 9 september 2021. 
 
 * To slowly be introduced to how dcafs works, follow: [Getting to know dcafs](Getting-to-know-dcafs)
-  * Same guide but for new version being worked on:  [Getting to know dcafs 1.1.0](Getting-to-know-dcafs2)
 * To look up more in depth information on a specific topic, check the links to the right.
 
 
@@ -13,12 +12,12 @@ Starting from 0.10.0 I'll list new note-worthy functionality that has been added
 integrate it in the getting to know etc. Pretty much a 'if you don't read the changelog, you should at least now about 
 this'.
 
-### 1.0.8
+### 1.2.0
 - (Re)loading Taskmanager scripts now gives feedback in the telnet interface instead of only the logs.
 - Now possible to use `CTRL+s` in telnet to send something without eol, mainly usefull to interact
 with a sensor CLI. Related is that `\e` is replaced with \x1B or ESC.
 
-### 1.0.7
+### 1.1.0
 - Added the optional node 'store' to a stream, this allows for processing inside the acquire thread.
   This is as an alternative to the real/int/text label and some of the generic uses.
 ````xml
