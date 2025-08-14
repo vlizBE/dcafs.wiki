@@ -43,26 +43,35 @@ from the diceroller zip file. Open the regular `settings.xml` with an editor whi
 
 Setup your OS with network connection and ssh into the Pi. 
 Run the following commands: 
-`sudo apt update`
-`sudo apt upgrade`
-`sudo apt install default-jdk`
-`sudo apt install telnet`
-`sudo mkdir dcafs`
-`cd dcafs`
+```
+sudo apt update
+sudo apt upgrade
+sudo apt install default-jdk
+sudo apt install telnet
+```
 
 Get DCAFS from the [dcafs releases page](https://github.com/vlizBE/dcafs/releases).
-`curl -L -O "https://github.com/vlizBE/dcafs/releases/download/1.2.12/dcafs-1.2.12.zip"`
+```
+curl -L -O "https://github.com/vlizBE/dcafs/releases/download/1.2.12/dcafs-1.2.12.zip"
+unzip dcafs-1.2.12.zip
+cd dcafs-1.2.12
+```
 
 Additionally, download the [install as a service](https://github.com/vlizBE/dcafs/blob/main/install_as_service.sh) and the [uninstall service](https://github.com/vlizBE/dcafs/blob/main/uninstall_dcafs_service.sh) scripts. 
-`curl --output install_as_service.sh "https://raw.githubusercontent.com/vlizBE/dcafs/refs/heads/main/install_as_service.sh"`
-`curl --output uninstall_dcafs_service.sh "https://raw.githubusercontent.com/vlizBE/dcafs/refs/heads/main/uninstall_dcafs_service.sh"`
+
+```
+curl --output install_as_service.sh "https://raw.githubusercontent.com/vlizBE/dcafs/refs/heads/main/install_as_service.sh"
+curl --output uninstall_dcafs_service.sh "https://raw.githubusercontent.com/vlizBE/dcafs/refs/heads/main/uninstall_dcafs_service.sh"
+```
 
 Now run the install...
-`sudo ./install_as_service.sh`
-
+```
+sudo ./install_as_service.sh
+```
 If this worked, you should be able to access the DCAFS terminal:
-`telnet localhost`
-
+```
+telnet localhost
+```
 ## Interacting with Regular
 
 Connect to the 'regular' dcafs telnet. To do this, open PuTTY, select telnet as the protocol, use `localhost` as the ip and port `23` (be certain to change the connection type to telnet as the default is SSH).
