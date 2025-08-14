@@ -38,6 +38,30 @@ from the diceroller zip file. Open the regular `settings.xml` with an editor whi
 8. Optional: Install an SQLite viewer like [DB Browser for SQLite](https://sqlitebrowser.org/dl/)
 > Note: Dummy can be accessed via telnet if needed, it is listening on port 24 instead of the standard 23. Dcafs refuses to start if there is a telnet active on port 23. This prevents duplicate instances running.
 
+## Raspberry Pi Installation 
+(Tested on Bookworm Lite on Raspberry Pi 3 with DCAFS 1.2.12)
+
+Setup your OS with network connection and ssh into the Pi. 
+Run the following commands: 
+`sudo apt update`
+`sudo apt upgrade`
+`sudo apt install default-jdk`
+`sudo apt install telnet`
+`sudo mkdir dcafs`
+`cd dcafs`
+
+Get DCAFS from the [dcafs releases page](https://github.com/vlizBE/dcafs/releases).
+`curl -L -O "https://github.com/vlizBE/dcafs/releases/download/1.2.12/dcafs-1.2.12.zip"`
+
+Additionally, download the [install as a service](https://github.com/vlizBE/dcafs/blob/main/install_as_service.sh) and the [uninstall service](https://github.com/vlizBE/dcafs/blob/main/uninstall_dcafs_service.sh) scripts. 
+`curl --output install_as_service.sh "https://raw.githubusercontent.com/vlizBE/dcafs/refs/heads/main/install_as_service.sh"`
+`curl --output uninstall_dcafs_service.sh "https://raw.githubusercontent.com/vlizBE/dcafs/refs/heads/main/uninstall_dcafs_service.sh"`
+
+Now run the install...
+`sudo ./install_as_service.sh`
+
+If this worked, you should be able to access the DCAFS terminal:
+`telnet localhost`
 
 ## Interacting with Regular
 
